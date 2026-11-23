@@ -29,3 +29,5 @@ android/.kotlin/
 .idea/
 /dist/
 web/dist/
+
+# Private notes (real hostnames)
