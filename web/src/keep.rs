@@ -974,10 +974,17 @@ pub(crate) fn admin_error(e: &net::Error) -> String {
     }
 }
 
-/// The next value of a cycling choice ("Max days: ∞ → 7 → 30 → 90 → ∞"), as on the apps.
-pub fn cycle(options: &[Option<u32>], current: Option<u32>) -> Option<u32> {
-    let at = options.iter().position(|o| *o == current);
-    options[at.map_or(0, |i| (i + 1) % options.len())]
+/// The choices of a limit: none, the usual values, and the current one when it was set to
+/// another value elsewhere (so the list shows it).
+fn limit_options(usual: &[u32], current: Option<u32>) -> Vec<Option<u32>> {
+    let mut out: Vec<Option<u32>> = std::iter::once(None)
+        .chain(usual.iter().copied().map(Some))
+        .collect();
+    if !out.contains(&current) {
+        out.push(current);
+        out[1..].sort();
+    }
+    out
 }
 
 fn limit(v: Option<u32>) -> String {
@@ -1060,8 +1067,15 @@ pub fn Admin() -> impl IntoView {
                 return;
             };
             match k.admin_set_rights(&user_key, &r).await {
-                Ok(nu) => replace(nu),
-                Err(e) => message.set(Some(admin_error(&e))),
+                Ok(nu) => {
+                    message.try_set(None);
+                    replace(nu)
+                }
+                Err(e) => {
+                    message.try_set(Some(admin_error(&e)));
+                    // The lists show the saved rights again, not the refused choice.
+                    users.try_update(|_| {});
+                }
             }
         });
     };
@@ -1071,8 +1085,14 @@ pub fn Admin() -> impl IntoView {
                 return;
             };
             match k.admin_link_seerr(&user_key, seerr).await {
-                Ok(nu) => replace(nu),
-                Err(e) => message.set(Some(admin_error(&e))),
+                Ok(nu) => {
+                    message.try_set(None);
+                    replace(nu)
+                }
+                Err(e) => {
+                    message.try_set(Some(admin_error(&e)));
+                    users.try_update(|_| {});
+                }
             }
         });
     };
@@ -1111,7 +1131,7 @@ pub fn Admin() -> impl IntoView {
         });
     };
     view! {
-        {move || message.get().map(|m| view! { <p class="accent">{m}</p> })}
+        {move || message.get().map(|m| view! { <ErrorText text=m /> })}
         <section class="group">
             <h2>{tr!("People")}</h2>
             {move || match users.get() {
@@ -1132,15 +1152,31 @@ pub fn Admin() -> impl IntoView {
                             </div>
                             <div class="muted small">{tr!("{server} · {count} kept forever", server = server, count = u.forever_count)}</div>
                             <div class="actions tight">
-                                <button class="small" class:selected=!r.can_keep_forever on:click=move |_| {
-                                    set_rights(k1.clone(), Rights { can_keep_forever: !r1.can_keep_forever, ..r1.clone() })
-                                }>{if r.can_keep_forever { tr!("Forever allowed") } else { tr!("Forever blocked") }}</button>
-                                <button class="small" on:click=move |_| {
-                                    set_rights(k2.clone(), Rights { max_forever: cycle(&[None, Some(5), Some(10), Some(25)], r2.max_forever), ..r2.clone() })
-                                }>{tr!("Max forever: {limit}", limit = limit(r.max_forever))}</button>
-                                <button class="small" on:click=move |_| {
-                                    set_rights(k3.clone(), Rights { max_keep_days: cycle(&[None, Some(7), Some(30), Some(90)], r3.max_keep_days), ..r3.clone() })
-                                }>{tr!("Max days: {limit}", limit = limit(r.max_keep_days))}</button>
+                                // Each right shows its choices (a list), not a value changed by each click.
+                                <select class="chip small" aria-label=tr!("Keep forever") on:change=move |ev| {
+                                    set_rights(k1.clone(), Rights { can_keep_forever: event_target_value(&ev) == "1", ..r1.clone() })
+                                }>
+                                    <option value="1" selected=r.can_keep_forever>{tr!("Forever allowed")}</option>
+                                    <option value="0" selected=!r.can_keep_forever>{tr!("Forever blocked")}</option>
+                                </select>
+                                <select class="chip small" aria-label=tr!("Most titles kept forever") on:change=move |ev| {
+                                    set_rights(k2.clone(), Rights { max_forever: event_target_value(&ev).parse().ok(), ..r2.clone() })
+                                }>
+                                    {limit_options(&[5, 10, 25], r.max_forever).into_iter().map(|v| view! {
+                                        <option value=v.map(|n| n.to_string()).unwrap_or_default() selected=v == r.max_forever>
+                                            {tr!("Max forever: {limit}", limit = limit(v))}
+                                        </option>
+                                    }).collect_view()}
+                                </select>
+                                <select class="chip small" aria-label=tr!("Longest keep in days") on:change=move |ev| {
+                                    set_rights(k3.clone(), Rights { max_keep_days: event_target_value(&ev).parse().ok(), ..r3.clone() })
+                                }>
+                                    {limit_options(&[7, 30, 90], r.max_keep_days).into_iter().map(|v| view! {
+                                        <option value=v.map(|n| n.to_string()).unwrap_or_default() selected=v == r.max_keep_days>
+                                            {tr!("Max days: {limit}", limit = limit(v))}
+                                        </option>
+                                    }).collect_view()}
+                                </select>
                                 {move || (!seerr_users.with(Vec::is_empty)).then(|| {
                                     let k4 = k4.clone();
                                     view! {
@@ -1159,7 +1195,7 @@ pub fn Admin() -> impl IntoView {
                     }
                 }).collect_view().into_any(),
             }}
-            <p class="muted small">{tr!("Everyone can keep forever by default. Click a value to change it.")}</p>
+            <p class="muted small">{tr!("Everyone can keep forever by default.")}</p>
         </section>
         <section class="group">
             <h2>{tr!("Leaving soon countdown")}</h2>
@@ -1426,11 +1462,13 @@ mod tests {
     }
 
     #[test]
-    fn limits_cycle_and_wrap() {
-        let opts = [None, Some(7), Some(30), Some(90)];
-        assert_eq!(cycle(&opts, None), Some(7));
-        assert_eq!(cycle(&opts, Some(90)), None);
-        // An odd value set elsewhere starts the cycle over.
-        assert_eq!(cycle(&opts, Some(12)), None);
+    fn limit_choices_show_the_current_one() {
+        assert_eq!(limit_options(&[7, 30], None), [None, Some(7), Some(30)]);
+        assert_eq!(limit_options(&[7, 30], Some(30)), [None, Some(7), Some(30)]);
+        // An odd value set elsewhere is in the list, in its place.
+        assert_eq!(
+            limit_options(&[7, 30], Some(12)),
+            [None, Some(7), Some(12), Some(30)]
+        );
     }
 }
