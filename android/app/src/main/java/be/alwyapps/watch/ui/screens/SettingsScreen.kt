@@ -335,6 +335,9 @@ private fun ServersSection(onAccountChanged: (String?) -> Unit) {
             onConfirm = {
                 core.removeAccount(a.id)
                 ctx.services.tokens.remove(a.id)
+                // Plex: the account's plex.tv tokens too (they were left on the device).
+                ctx.services.tokens.remove("${a.id}:plextv")
+                ctx.services.tokens.remove("${a.id}:plexhome")
                 // Signed in again later, "Are these both you?" may ask again for it.
                 Identity.forgetAccount(ctx, a.id)
                 version++
