@@ -102,28 +102,49 @@ struct SearchView: View {
         // Typing: wait for a pause before asking the servers.
         try? await Task.sleep(nanoseconds: 300_000_000)
         if Task.isCancelled { return }
-        var found: [OwnedItem] = []
+        let core = model.core
+        // Requests are asked at the same time as the servers (filtered once both answered).
+        let seerrSearch: Task<[SeerrResult], Error>? = core.seerrActive() ? Task { try await core.seerrSearch(query: q) } : nil
+        // Every server at once; then in the accounts' order: the preferred server first, its
+        // copy wins when a title is on several.
+        let accounts = model.listAccounts()
+        var perAccount = [[OwnedItem]](repeating: [], count: accounts.count)
         var failed: String?
-        // Preferred server first: its copy wins when a title is on several.
-        for a in model.listAccounts() {
-            do {
-                found += try await model.core.search(accountId: a, query: q, limit: 60).map { OwnedItem(account: a, item: $0) }
-            } catch {
-                if error is CancellationError { return }
-                failed = message(error)
+        await withTaskGroup(of: (Int, [Item]?, String?).self) { group in
+            for (i, a) in accounts.enumerated() {
+                group.addTask {
+                    do {
+                        let items = try await core.search(accountId: a, query: q, limit: 60)
+                        return (i, items, nil)
+                    } catch {
+                        return (i, nil, message(error))
+                    }
+                }
+            }
+            for await (i, items, reason) in group {
+                if let items {
+                    perAccount[i] = items.map { OwnedItem(account: accounts[i], item: $0) }
+                } else {
+                    failed = reason
+                }
             }
         }
-        if Task.isCancelled { return }
+        let found = perAccount.flatMap { $0 }
+        if Task.isCancelled {
+            seerrSearch?.cancel()
+            return
+        }
         var seen = Set<String>()
         results = found.filter { seen.insert(sameAs(item: $0.item)).inserted }
         error = found.isEmpty ? failed : nil
-        if model.core.seerrActive() {
+        if let seerrSearch {
             do {
                 // Everything that exists, minus what the library results already show.
                 let have = Set(results.compactMap { $0.item.providerIds.tmdb })
                 let norm = { (t: String) in t.lowercased().filter { $0.isLetter || $0.isNumber } }
                 let names = Set(results.map { norm($0.item.title) })
-                let all = try await model.core.seerrSearch(query: q)
+                let all = try await seerrSearch.value
+                if Task.isCancelled { return }
                 requestable = Array(all.filter { !have.contains(String($0.tmdbId)) && !names.contains(norm($0.title)) }.prefix(30))
                 seerrError = nil
             } catch {
