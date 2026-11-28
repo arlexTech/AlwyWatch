@@ -173,6 +173,9 @@ struct State {
     player_item: Option<(String, String)>,
     /// A title is being started (asking the server): another Play press waits for it.
     player_starting: bool,
+    /// The next episode is starting in the player left on (no flash back to the page): set
+    /// until it shows; if it can't start, the player closes then.
+    player_handover: bool,
     /// The size picked in the player's quality menu (None: the original file), kept for
     /// the next titles, and the menu's choices for the title playing.
     quality: Option<Quality>,
@@ -237,7 +240,15 @@ struct Starting(std::rc::Weak<App>);
 impl Drop for Starting {
     fn drop(&mut self) {
         if let Some(t) = self.0.upgrade() {
-            t.state.borrow_mut().player_starting = false;
+            let handover = {
+                let mut st = t.state.borrow_mut();
+                st.player_starting = false;
+                std::mem::take(&mut st.player_handover)
+            };
+            // The next episode didn't start: the player left on for it closes.
+            if handover {
+                t.player_view_off();
+            }
         }
     }
 }
@@ -330,6 +341,7 @@ impl App {
                 stack: vec![],
                 seerr_requesting: false,
                 player_starting: false,
+                player_handover: false,
                 scroll: vec![],
                 grid: None,
                 grid_model: Rc::new(VecModel::default()),
@@ -3698,6 +3710,8 @@ impl App {
             default_audio: None,
         };
         let auto_skip_intro = setting("player.auto_skip_intro").as_deref() == Some("1");
+        let audio_device = setting(playback::AUDIO_DEVICE).unwrap_or_default();
+        let volume = setting(playback::VOLUME).and_then(|v| v.parse().ok());
         let auto_next = setting("player.auto_next").as_deref() != Some("0");
         let secs = |k: &str, default: u64| {
             setting(k)
@@ -3881,6 +3895,8 @@ impl App {
                     },
                 },
                 spdif,
+                audio_device,
+                volume,
                 segments: segments.unwrap_or_default(),
                 has_next: next.is_some(),
                 has_previous: previous.is_some(),
@@ -3946,7 +3962,16 @@ impl App {
                                 t.show(r);
                             }
                             t.state.borrow_mut().player_notes = None;
-                            t.player_closed();
+                            let then = match go {
+                                Some(player::Go::Next) => next.map(|n| (n, false)),
+                                Some(player::Go::Previous) => previous.map(|p| (p, false)),
+                                None if finished => next.map(|n| (n, true)),
+                                None => None,
+                            };
+                            // Another episode follows: the player stays on (black, its title)
+                            // until it shows, instead of flashing back to the page.
+                            let follows = then.is_some() && error.is_none();
+                            t.player_closed_keeping(follows);
                             let in_room = t.in_room();
                             t.room_player_gone();
                             // Said on the page the viewer is back on (after `show` cleared it);
@@ -3966,19 +3991,22 @@ impl App {
                                 );
                                 return;
                             }
-                            let then = match go {
-                                Some(player::Go::Next) => next.map(|n| (n, false)),
-                                Some(player::Go::Previous) => previous.map(|p| (p, false)),
-                                None if finished => next.map(|n| (n, true)),
-                                None => None,
-                            };
                             // Playback over: the next one starts as a press ("Are you still
                             // watching?" counts across the episodes that follow each other).
                             if then.is_none() {
                                 t.state.borrow_mut().player_input = None;
                             }
                             match then {
-                                Some((n, from_start)) => t.play_for(acct, n, from_start),
+                                Some((n, from_start)) => {
+                                    t.state.borrow_mut().player_handover = true;
+                                    t.play_for(acct, n, from_start);
+                                    // Refused (one already starting): nothing will show.
+                                    if !t.state.borrow().player_starting
+                                        && std::mem::take(&mut t.state.borrow_mut().player_handover)
+                                    {
+                                        t.player_view_off();
+                                    }
+                                }
                                 None if in_room => t.room_player_closed(None),
                                 None => {}
                             }
@@ -6280,14 +6308,7 @@ impl App {
         on!(on_window_close, |a| {
             let _ = a.ui().hide();
         });
-        // Wayland title bars (drawn by the app through winit) ignore touch: no frame there, the
-        // top bar has the window's buttons and moves the window.
-        on!(on_window_drag, |a| {
-            use slint::winit_030::WinitWindowAccessor;
-            a.ui().window().with_winit_window(|w| {
-                let _ = w.drag_window();
-            });
-        });
+        // Wayland title bars (drawn by the app through winit) ignore touch.
         self.ui().set_window_controls(
             cfg!(target_os = "linux")
                 && std::env::var_os("WAYLAND_DISPLAY").is_some()

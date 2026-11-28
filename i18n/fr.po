@@ -18,7 +18,6 @@ msgid "You can turn this question off in Settings."
 msgstr "Vous pouvez désactiver cette question dans les paramètres."
 
 #: android/app/src/main/java/be/alwyapps/watch/MainActivity.kt
-#: desktop/ui/app.slint
 msgid "Quit"
 msgstr "Quitter"
 
@@ -6497,6 +6496,10 @@ msgid "Track {id}"
 msgstr "Piste {id}"
 
 #: desktop/src/player.rs
+msgid "System default"
+msgstr "Par défaut du système"
+
+#: desktop/src/player.rs
 msgid "Unknown language"
 msgstr "Langue inconnue"
 
@@ -8709,6 +8712,10 @@ msgid "Now: {}"
 msgstr "Maintenant : {}"
 
 #: desktop/ui/app.slint
+msgid "SOUND OUTPUT"
+msgstr "SORTIE AUDIO"
+
+#: desktop/ui/app.slint
 msgid "Nothing in progress or recently added."
 msgstr "Rien en cours ni ajouté récemment."
 
@@ -9193,14 +9200,6 @@ msgid "SERVER STATUS"
 msgstr "ÉTAT DU SERVEUR"
 
 #: desktop/ui/app.slint
-msgid "Minimize"
-msgstr "Réduire"
-
-#: desktop/ui/app.slint
-msgid "Maximize"
-msgstr "Agrandir"
-
-#: desktop/ui/app.slint
 msgid "Your avatar"
 msgstr "Votre avatar"
 
@@ -9350,6 +9349,12 @@ msgstr "Ce fichier ne peut pas être lu sur cet appareil."
 #: ios/AlwyWatch/Sync.swift
 msgid "Keep AlwyWatch open until it ends: iOS pauses it shortly after you leave the app."
 msgstr "Gardez AlwyWatch ouvert jusqu'à la fin : iOS le met en pause peu après que vous quittez l'app."
+
+#~ msgid "Minimize"
+#~ msgstr "Réduire"
+
+#~ msgid "Maximize"
+#~ msgstr "Agrandir"
 
 #~ msgid "Up next: {title}"
 #~ msgstr "À suivre : {title}"
