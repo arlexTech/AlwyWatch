@@ -58,8 +58,12 @@ pub fn LanguageSetting() -> impl IntoView {
             <div class="row">
                 <span>{i18n::tr!("Language")}</span>
                 <select class="chip" aria-label=i18n::tr!("Language") prop:value=current on:change=change>
-                    <option value="">{i18n::tr!("Same as the browser")}</option>
-                    {i18n::languages().into_iter().map(|(code, name)| view! { <option value=code>{name}</option> }).collect_view()}
+                    // `selected` on the options: the value set above comes before them.
+                    <option value="" selected=current.is_empty()>{i18n::tr!("Same as the browser")}</option>
+                    {i18n::languages().into_iter().map(|(code, name)| {
+                        let on = code == current;
+                        view! { <option value=code selected=on>{name}</option> }
+                    }).collect_view()}
                 </select>
             </div>
             <p class="muted small">{i18n::tr!("Kept in this browser.")}</p>

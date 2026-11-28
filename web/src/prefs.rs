@@ -192,9 +192,13 @@ pub fn countdown_left(countdown_s: u32, from_ms: u64, pos_ms: u64) -> u32 {
 #[component]
 pub fn PlaybackSettings() -> impl IntoView {
     let prefs = RwSignal::new(load());
+    // From what is stored now: a sync from the other devices since this page opened is not
+    // written back over (and pushed to them again).
     let change = move |f: &dyn Fn(&mut PlayerPrefs)| {
-        prefs.update(|p| f(p));
-        save(&prefs.get_untracked());
+        let mut p = load();
+        f(&mut p);
+        save(&p);
+        prefs.set(p);
     };
     view! {
         <section class="group">
@@ -211,10 +215,10 @@ pub fn PlaybackSettings() -> impl IntoView {
             </label>
             <div class="row">
                 <span>{tr!("Next episode countdown")}</span>
-                <select class="chip" aria-label=tr!("Next episode countdown")
+                <select class="chip" aria-label=tr!("Next episode countdown") disabled=move || prefs.with(|p| !p.auto_next)
                     prop:value=move || prefs.with(|p| p.countdown_s.to_string())
                     on:change=move |ev| { let s: u32 = event_target_value(&ev).parse().unwrap_or(10); change(&|p| p.countdown_s = s) }>
-                    {[5u32, 10, 15, 30].map(|s| view! { <option value=s.to_string()>{trn!("{n} second", "{n} seconds", s)}</option> }).collect_view()}
+                    {[5u32, 10, 15, 30].map(|s| view! { <option value=s.to_string() selected=move || prefs.with(|p| p.countdown_s == s)>{trn!("{n} second", "{n} seconds", s)}</option> }).collect_view()}
                 </select>
             </div>
         </section>
@@ -225,7 +229,7 @@ pub fn PlaybackSettings() -> impl IntoView {
                 <select class="chip" aria-label=tr!("Skip back")
                     prop:value=move || prefs.with(|p| p.seek_back_s.to_string())
                     on:change=move |ev| { let s: u32 = event_target_value(&ev).parse().unwrap_or(10); change(&|p| p.seek_back_s = s) }>
-                    {[5u32, 10, 15, 30].map(|s| view! { <option value=s.to_string()>{seconds(s)}</option> }).collect_view()}
+                    {[5u32, 10, 15, 30].map(|s| view! { <option value=s.to_string() selected=move || prefs.with(|p| p.seek_back_s == s)>{seconds(s)}</option> }).collect_view()}
                 </select>
             </div>
             <div class="row">
@@ -233,7 +237,7 @@ pub fn PlaybackSettings() -> impl IntoView {
                 <select class="chip" aria-label=tr!("Skip forward")
                     prop:value=move || prefs.with(|p| p.seek_forward_s.to_string())
                     on:change=move |ev| { let s: u32 = event_target_value(&ev).parse().unwrap_or(30); change(&|p| p.seek_forward_s = s) }>
-                    {[10u32, 15, 30, 60].map(|s| view! { <option value=s.to_string()>{seconds(s)}</option> }).collect_view()}
+                    {[10u32, 15, 30, 60].map(|s| view! { <option value=s.to_string() selected=move || prefs.with(|p| p.seek_forward_s == s)>{seconds(s)}</option> }).collect_view()}
                 </select>
             </div>
             <div class="row">
@@ -241,7 +245,7 @@ pub fn PlaybackSettings() -> impl IntoView {
                 <select class="chip" aria-label=tr!("Rewind when resuming")
                     prop:value=move || prefs.with(|p| p.resume_rewind_s.to_string())
                     on:change=move |ev| { let s: u32 = event_target_value(&ev).parse().unwrap_or(0); change(&|p| p.resume_rewind_s = s) }>
-                    {[0u32, 5, 10, 30].map(|s| view! { <option value=s.to_string()>{seconds(s)}</option> }).collect_view()}
+                    {[0u32, 5, 10, 30].map(|s| view! { <option value=s.to_string() selected=move || prefs.with(|p| p.resume_rewind_s == s)>{seconds(s)}</option> }).collect_view()}
                 </select>
             </div>
             <div class="row">
@@ -249,8 +253,8 @@ pub fn PlaybackSettings() -> impl IntoView {
                 <select class="chip" aria-label=tr!("Are you still watching?")
                     prop:value=move || prefs.with(|p| p.still_watching_h.to_string())
                     on:change=move |ev| { let h: u32 = event_target_value(&ev).parse().unwrap_or(2); change(&|p| p.still_watching_h = h) }>
-                    <option value="0">{tr!("Never")}</option>
-                    {[2u32, 3, 4].map(|h| view! { <option value=h.to_string()>{trn!("After {n} hour", "After {n} hours", h)}</option> }).collect_view()}
+                    <option value="0" selected=move || prefs.with(|p| p.still_watching_h == 0)>{tr!("Never")}</option>
+                    {[2u32, 3, 4].map(|h| view! { <option value=h.to_string() selected=move || prefs.with(|p| p.still_watching_h == h)>{trn!("After {n} hour", "After {n} hours", h)}</option> }).collect_view()}
                 </select>
             </div>
         </section>
@@ -280,9 +284,13 @@ pub fn PlaybackSettings() -> impl IntoView {
 #[component]
 pub fn AudioSettings() -> impl IntoView {
     let prefs = RwSignal::new(load());
+    // From what is stored now: a sync from the other devices since this page opened is not
+    // written back over (and pushed to them again).
     let change = move |f: &dyn Fn(&mut PlayerPrefs)| {
-        prefs.update(|p| f(p));
-        save(&prefs.get_untracked());
+        let mut p = load();
+        f(&mut p);
+        save(&p);
+        prefs.set(p);
     };
     let browser = language_name(&browser_language());
     view! {
@@ -293,8 +301,8 @@ pub fn AudioSettings() -> impl IntoView {
                 <select class="chip" aria-label=tr!("Audio language")
                     prop:value=move || prefs.with(|p| p.audio_lang.clone())
                     on:change=move |ev| { let l = event_target_value(&ev); change(&|p| p.audio_lang = l.clone()) }>
-                    <option value="">{tr!("Original")}</option>
-                    {LANGUAGES.iter().map(|(code, ..)| view! { <option value=*code>{language_label(code)}</option> }).collect_view()}
+                    <option value="" selected=move || prefs.with(|p| p.audio_lang.is_empty())>{tr!("Original")}</option>
+                    {LANGUAGES.iter().map(|(code, ..)| view! { <option value=*code selected=move || prefs.with(|p| p.audio_lang == *code)>{language_label(code)}</option> }).collect_view()}
                 </select>
             </div>
             <div class="row">
@@ -302,10 +310,10 @@ pub fn AudioSettings() -> impl IntoView {
                 <select class="chip" aria-label=tr!("Subtitles")
                     prop:value=move || prefs.with(|p| p.sub_mode.clone())
                     on:change=move |ev| { let m = event_target_value(&ev); change(&|p| p.sub_mode = m.clone()) }>
-                    <option value="auto">{tr!("Automatic")}</option>
-                    <option value="forced">{tr!("Only foreign-language parts")}</option>
-                    <option value="always">{tr!("Always")}</option>
-                    <option value="off">{tr!("Off")}</option>
+                    <option value="auto" selected=move || prefs.with(|p| p.sub_mode == "auto")>{tr!("Automatic")}</option>
+                    <option value="forced" selected=move || prefs.with(|p| p.sub_mode == "forced")>{tr!("Only foreign-language parts")}</option>
+                    <option value="always" selected=move || prefs.with(|p| p.sub_mode == "always")>{tr!("Always")}</option>
+                    <option value="off" selected=move || prefs.with(|p| p.sub_mode == "off")>{tr!("Off")}</option>
                 </select>
             </div>
             <div class="row">
@@ -313,8 +321,8 @@ pub fn AudioSettings() -> impl IntoView {
                 <select class="chip" aria-label=tr!("Subtitle language")
                     prop:value=move || prefs.with(|p| p.sub_lang.clone())
                     on:change=move |ev| { let l = event_target_value(&ev); change(&|p| p.sub_lang = l.clone()) }>
-                    <option value="">{tr!("Browser language ({language})", language = browser)}</option>
-                    {LANGUAGES.iter().map(|(code, ..)| view! { <option value=*code>{language_label(code)}</option> }).collect_view()}
+                    <option value="" selected=move || prefs.with(|p| p.sub_lang.is_empty())>{tr!("Browser language ({language})", language = browser)}</option>
+                    {LANGUAGES.iter().map(|(code, ..)| view! { <option value=*code selected=move || prefs.with(|p| p.sub_lang == *code)>{language_label(code)}</option> }).collect_view()}
                 </select>
             </div>
             <p class="muted small">{tr!("Subtitles the browser can't draw (styled or image ones) are added to the picture by the server. A movie's or show's own choice, made here or in the apps, comes first.")}</p>
@@ -326,8 +334,8 @@ pub fn AudioSettings() -> impl IntoView {
                 <select class="chip" aria-label=tr!("Colour")
                     prop:value=move || prefs.with(|p| p.sub_color.clone())
                     on:change=move |ev| { let c = event_target_value(&ev); change(&|p| p.sub_color = c.clone()) }>
-                    <option value="white">{tr!("White")}</option>
-                    <option value="yellow">{tr!("Yellow")}</option>
+                    <option value="white" selected=move || prefs.with(|p| p.sub_color == "white")>{tr!("White")}</option>
+                    <option value="yellow" selected=move || prefs.with(|p| p.sub_color == "yellow")>{tr!("Yellow")}</option>
                 </select>
             </div>
             <label class="row toggle">

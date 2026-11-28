@@ -479,16 +479,18 @@ pub fn Library() -> impl IntoView {
                 state::save("aw.lib.sort", &v);
                 set1(v, genre.get_untracked(), unwatched.get_untracked());
             }>
-                <option value="title">{tr!("A to Z")}</option>
-                <option value="added">{tr!("Recently added")}</option>
-                <option value="released">{tr!("Newest releases")}</option>
-                <option value="rating">{tr!("Best rated")}</option>
-                <option value="random">{tr!("Random")}</option>
+                // `selected` on the options: a select's value set before its options don't exist
+                // yet is lost (the first one shows).
+                {[("title", tr!("A to Z")), ("added", tr!("Recently added")), ("released", tr!("Newest releases")),
+                  ("rating", tr!("Best rated")), ("random", tr!("Random"))].map(|(v, name)| view! {
+                    <option value=v selected=move || sort.get() == v>{name}</option>
+                }).collect_view()}
             </select>
             <select class="chip" aria-label=tr!("Genre") prop:value=move || genre.get() on:change=move |ev| set2(sort.get_untracked(), event_target_value(&ev), unwatched.get_untracked())>
-                <option value="">{tr!("All genres")}</option>
-                {move || genres.get().flatten().unwrap_or_default().into_iter().map(|g| view! {
-                    <option value=g.id>{g.name}</option>
+                <option value="" selected=move || genre.get().is_empty()>{tr!("All genres")}</option>
+                {move || genres.get().flatten().unwrap_or_default().into_iter().map(|g| {
+                    let id = g.id.clone();
+                    view! { <option value=g.id selected=move || genre.get() == id>{g.name}</option> }
                 }).collect_view()}
             </select>
             <button class="chip" class:selected=move || unwatched.get() on:click=move |_| set3(sort.get_untracked(), genre.get_untracked(), !unwatched.get_untracked())>{tr!("Not watched")}</button>
