@@ -1511,12 +1511,13 @@ impl App {
             this.seerr_cards(cards, AppWindow::set_seerr_mine);
             this.ui().set_seerr_mine_loaded(true);
         };
-        if let Ok(Some(list)) = self.core.cached_seerr_requests(false) {
+        let all = self.ui().get_seerr_everyone();
+        if let Ok(Some(list)) = self.core.cached_seerr_requests(all) {
             render(self, list);
         }
         let (core, this) = (self.core.clone(), Rc::downgrade(self));
         slint::spawn_local(async move {
-            let r = core.refresh_seerr_requests(false, false).await;
+            let r = core.refresh_seerr_requests(false, all).await;
             // Lists the servers' titles ahead, so opening a request is instant.
             if let Some(first) = r.as_ref().ok().and_then(|l| l.first()) {
                 let (kind, tmdb) = (first.media_type, first.tmdb_id);
@@ -1527,8 +1528,15 @@ impl App {
                 .ok();
             }
             let Some(t) = this.upgrade() else { return };
+            // Switched between mine and everyone's meanwhile: that list's answer is coming.
+            if t.ui().get_seerr_everyone() != all {
+                return;
+            }
             match r {
                 Ok(list) => render(&t, list),
+                Err(CoreError::Unauthorized) if all => t.ui().set_seerr_message(sstr(tr!(
+                    "Only request managers can see everyone's requests."
+                ))),
                 Err(e) => t.ui().set_seerr_message(sstr(e.to_string())),
             }
         })
@@ -1541,6 +1549,7 @@ impl App {
             st.search_gen += 1;
             st.search_gen
         };
+        self.ui().set_seerr_no_results(SharedString::new());
         if text.chars().count() < 2 {
             self.ui().set_seerr_results(ModelRc::default());
             return;
@@ -1554,7 +1563,7 @@ impl App {
             {
                 return;
             }
-            let r = core.seerr_search(text).await;
+            let r = core.seerr_search(text.clone()).await;
             let Some(t) = this.upgrade() else { return };
             // A slower earlier search must not replace the results of what is typed now.
             if t.state.borrow().search_gen != generation {
@@ -1562,6 +1571,9 @@ impl App {
             }
             match r {
                 Ok(results) => {
+                    if results.is_empty() {
+                        t.ui().set_seerr_no_results(sstr(&text));
+                    }
                     let cards = Self::result_cards(&results);
                     t.seerr_cards(cards, AppWindow::set_seerr_results);
                 }
@@ -1821,8 +1833,9 @@ impl App {
                 }
             })
             .collect();
-        self.ui()
-            .set_seerr_seasons(ModelRc::new(VecModel::from(rows)));
+        let ui = self.ui();
+        ui.set_seerr_selected(rows.iter().filter(|r| r.selected).count() as i32);
+        ui.set_seerr_seasons(ModelRc::new(VecModel::from(rows)));
     }
 
     fn seerr_request(self: &Rc<Self>, all: bool) {
@@ -6568,6 +6581,16 @@ impl App {
         });
         on!(on_seerr_bridge, |a| a.seerr_bridge(false));
         on!(on_seerr_search, |a, t| a.seerr_search(t.into()));
+        on!(on_seerr_scope, |a, all| {
+            let ui = a.ui();
+            if ui.get_seerr_everyone() != all {
+                ui.set_seerr_everyone(all);
+                ui.set_seerr_message(SharedString::new());
+                ui.set_seerr_mine(ModelRc::default());
+                ui.set_seerr_mine_loaded(false);
+                a.load_seerr_requests();
+            }
+        });
         on!(on_seerr_open, |a, key| a.seerr_open(key.into()));
         on!(on_seerr_toggle_season, |a, n| {
             if let Ok(n) = n.parse::<u32>() {
