@@ -177,6 +177,7 @@ pub fn Leaving() -> impl IntoView {
     view! {
         <h1>{tr!("Leaving soon")}</h1>
         <p class="muted">{tr!("What the server will delete, soonest first. Keep what you want to watch or love.")}</p>
+        <p class="muted small">{tr!("Everyone's choices count and the longest one wins. “Fine to delete”: it only goes if nobody else keeps it.")}</p>
         <div class="actions">
             <A href="/leaving/sort" attr:class="button primary">{tr!("Swipe them!")}</A>
             <Show when=move || state::ctx().keep.get().is_some_and(|k| k.is_admin)>
@@ -192,6 +193,10 @@ pub fn Leaving() -> impl IntoView {
         {move || (items.with(Option::is_none) && error.with(Option::is_none)).then(|| view! { <Loading /> })}
         {move || (items.with(|i| i.as_ref().is_some_and(Vec::is_empty))).then(|| view! {
             <p class="muted">{tr!("Nothing is leaving. Nothing to do.")}</p>
+        })}
+        // A filter that leaves nothing: say so instead of a blank page.
+        {move || (items.with(|i| i.as_ref().is_some_and(|i| !i.is_empty())) && shown().is_empty()).then(|| view! {
+            <p class="muted">{if filter.get() == "undecided" { tr!("You've decided on every title.") } else { tr!("You keep none of these titles.") }}</p>
         })}
         // Keyed rows: a vote updates its own row, the others (and the focus) stay put.
         <div class="leaving">
@@ -269,7 +274,10 @@ fn LeavingRow(item: LeavingItem, items: RwSignal<Option<Vec<LeavingItem>>>) -> i
             {poster}
             <div class="leaving-info">
                 {title}
-                <span class="muted">{year}" · "{move || now.with(|i| i.as_ref().map(status))}</span>
+                <span class="muted">{move || {
+                    let st = now.with(|i| i.as_ref().map(status)).unwrap_or_default();
+                    [year.clone().unwrap_or_default(), st].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" · ")
+                }}</span>
                 {move || now.with(|i| {
                     let keepers = i.as_ref().map_or(0, |i| i.counts.forever + i.counts.until_watched + i.counts.days);
                     (keepers > 0).then(|| view! { <span class="muted small">{trn!("{n} keeps it", "{n} keep it", keepers)}</span> })
@@ -283,8 +291,19 @@ fn LeavingRow(item: LeavingItem, items: RwSignal<Option<Vec<LeavingItem>>>) -> i
 
 /// The keep choices of a Leaving soon title (its row, and the title page's keep panel).
 #[component]
-fn KeepChoices(item: LeavingItem, on_voted: Callback<LeavingItem>) -> impl IntoView {
+fn KeepChoices(
+    item: LeavingItem,
+    on_voted: Callback<LeavingItem>,
+    /// The rule of the votes under the buttons (the title page; Leaving soon says it once).
+    #[prop(optional)]
+    hint: bool,
+    /// A way out without choosing (the title page opens the choices on demand).
+    #[prop(optional)]
+    on_cancel: Option<Callback<()>>,
+) -> impl IntoView {
     let key = item.key.clone();
+    // The choice made, marked on its button.
+    let picked = RwSignal::new(vote_choice(&item));
     let busy = RwSignal::new(false);
     let error = RwSignal::new(None::<String>);
     // "Remove my choice" follows the votes made here (the row isn't rebuilt).
@@ -304,6 +323,7 @@ fn KeepChoices(item: LeavingItem, on_voted: Callback<LeavingItem>) -> impl IntoV
             match res {
                 Ok(updated) => {
                     voted.try_set(updated.my_vote.is_some());
+                    picked.try_set(vote_choice(&updated));
                     // The page may have gone meanwhile.
                     let _ = on_voted.try_run(updated);
                 }
@@ -320,6 +340,8 @@ fn KeepChoices(item: LeavingItem, on_voted: Callback<LeavingItem>) -> impl IntoV
         reminder_days: None,
         reason: None,
     };
+    let is = move |kind: VoteKind, days: Option<i64>| move || picked.get() == Some((kind, days));
+    let pressed = move |kind, days| move || is(kind, days)().to_string();
     let (v1, v2, v3, v4, v5, v6) = (
         vote.clone(),
         vote.clone(),
@@ -330,21 +352,40 @@ fn KeepChoices(item: LeavingItem, on_voted: Callback<LeavingItem>) -> impl IntoV
     );
     view! {
         <div class="actions">
-            <button class="small" disabled=move || busy.get() on:click=move |_| v1(Some(req(VoteKind::KeepUntilWatched, None)))>{tr!("Until I watch it")}</button>
-            <button class="small" disabled=move || busy.get() on:click=move |_| v3(Some(req(VoteKind::KeepDays, Some(30))))>{tr!("Keep 30 days")}</button>
-            <button class="small" disabled=move || busy.get() on:click=move |_| v6(Some(req(VoteKind::KeepDays, Some(7))))>{tr!("Keep 7 days")}</button>
-            <button class="small" disabled=move || busy.get() on:click=move |_| v2(Some(req(VoteKind::KeepForever, None)))>{tr!("Keep forever")}</button>
-            <button class="small" disabled=move || busy.get() on:click=move |_| v4(Some(req(VoteKind::DontCare, None)))>{tr!("Fine to delete")}</button>
+            <button class="small" class:selected=is(VoteKind::KeepUntilWatched, None) aria-pressed=pressed(VoteKind::KeepUntilWatched, None) disabled=move || busy.get() on:click=move |_| v1(Some(req(VoteKind::KeepUntilWatched, None)))>{tr!("Until I watch it")}</button>
+            <button class="small" class:selected=is(VoteKind::KeepDays, Some(30)) aria-pressed=pressed(VoteKind::KeepDays, Some(30)) disabled=move || busy.get() on:click=move |_| v3(Some(req(VoteKind::KeepDays, Some(30))))>{tr!("Keep 30 days")}</button>
+            <button class="small" class:selected=is(VoteKind::KeepDays, Some(7)) aria-pressed=pressed(VoteKind::KeepDays, Some(7)) disabled=move || busy.get() on:click=move |_| v6(Some(req(VoteKind::KeepDays, Some(7))))>{tr!("Keep 7 days")}</button>
+            <button class="small" class:selected=is(VoteKind::KeepForever, None) aria-pressed=pressed(VoteKind::KeepForever, None) disabled=move || busy.get() on:click=move |_| v2(Some(req(VoteKind::KeepForever, None)))>{tr!("Keep forever")}</button>
+            <button class="small" class:selected=is(VoteKind::DontCare, None) aria-pressed=pressed(VoteKind::DontCare, None) disabled=move || busy.get() on:click=move |_| v4(Some(req(VoteKind::DontCare, None)))>{tr!("Fine to delete")}</button>
             {move || voted.get().then(|| {
                 let v5 = v5.clone();
                 view! {
                     <button class="small subtle" disabled=move || busy.get() on:click=move |_| v5(None)>{tr!("Remove my choice")}</button>
                 }
             })}
+            {on_cancel.map(|c| view! {
+                <button class="small subtle" disabled=move || busy.get() on:click=move |_| c.run(())>{tr!("Cancel")}</button>
+            })}
         </div>
-        <p class="muted small">{tr!("Everyone's choices count and the longest one wins. “Fine to delete”: it only goes if nobody else keeps it.")}</p>
+        {hint.then(|| view! {
+            <p class="muted small">{tr!("Everyone's choices count and the longest one wins. “Fine to delete”: it only goes if nobody else keeps it.")}</p>
+        })}
         {move || error.get().map(|e| view! { <ErrorText text=e /> })}
     }
+}
+
+/// The user's vote as its button: the kind, and for a few days how many were asked (the server
+/// counts them from the later of the vote and the deletion date).
+fn vote_choice(i: &LeavingItem) -> Option<(VoteKind, Option<i64>)> {
+    let v = i.my_vote.as_ref()?;
+    let days = (v.kind == VoteKind::KeepDays)
+        .then(|| {
+            let base = i.deletion_date.unwrap_or(v.created_at).max(v.created_at);
+            v.until
+                .map(|u| ((u - base) as f64 / 86_400.0).round() as i64)
+        })
+        .flatten();
+    Some((v.kind, days))
 }
 
 /// "Kept forever", "Kept until 2 people have watched it", "Leaves 3 Dec 2026"… (as Android).
@@ -539,7 +580,8 @@ pub fn KeepPanel(item: media_api::Item) -> impl IntoView {
                     {(!detail.is_empty()).then(|| view! { <p class="muted small">{detail}</p> })}
                     <p>{mine(&e).unwrap_or_else(|| tr!("You haven't chosen anything"))}</p>
                     {move || if choosing.get() {
-                        view! { <KeepChoices item=e.clone() on_voted=on_voted /> }.into_any()
+                        view! { <KeepChoices item=e.clone() on_voted=on_voted hint=true
+                            on_cancel=Callback::new(move |()| choosing.set(false)) /> }.into_any()
                     } else {
                         view! {
                             <div class="actions">
@@ -746,11 +788,15 @@ pub fn Triage() -> impl IntoView {
             Err(e) => error.set(Some(state::plain_keep(&e))),
         }
     });
-    let vote = move |r: VoteRequest| {
+    // `shown`: the card a button was on. A double click lands on the next card, unseen: ignored.
+    let vote = move |shown: Option<String>, r: VoteRequest| {
         let Some(item) = queue.with_untracked(|q| q.as_ref().and_then(|q| q.first().cloned()))
         else {
             return;
         };
+        if shown.is_some_and(|k| k != item.key) {
+            return;
+        }
         let Some(k) = state::ctx().keep_client() else {
             return error.set(Some(no_keep()));
         };
@@ -787,12 +833,17 @@ pub fn Triage() -> impl IntoView {
             }
         });
     };
-    let until = move || vote(vote_req(VoteKind::KeepUntilWatched, None, Some(7), None));
-    let forever = move || vote(vote_req(VoteKind::KeepForever, None, None, None));
-    let days = move || vote(vote_req(VoteKind::KeepDays, Some(30), None, None));
-    let dont = move || vote(vote_req(VoteKind::DontCare, None, None, None));
+    let until = move |k| vote(k, vote_req(VoteKind::KeepUntilWatched, None, Some(7), None));
+    let forever = move |k| vote(k, vote_req(VoteKind::KeepForever, None, None, None));
+    let days = move |k| vote(k, vote_req(VoteKind::KeepDays, Some(30), None, None));
+    let dont = move |k| vote(k, vote_req(VoteKind::DontCare, None, None, None));
     let card = NodeRef::<leptos::html::Div>::new();
     let on_key = move |ev: web_sys::KeyboardEvent| {
+        // A held arrow would decide one title after the other, unseen.
+        if ev.repeat() {
+            ev.prevent_default();
+            return;
+        }
         match ev.key().as_str() {
             // The title's page (its link inside the card).
             "Enter" => {
@@ -805,9 +856,9 @@ pub fn Triage() -> impl IntoView {
                     a.click();
                 }
             }
-            "ArrowLeft" => dont(),
-            "ArrowRight" => until(),
-            "ArrowUp" => forever(),
+            "ArrowLeft" => dont(None),
+            "ArrowRight" => until(None),
+            "ArrowUp" => forever(None),
             _ => return,
         }
         ev.prevent_default();
@@ -899,10 +950,12 @@ pub fn Triage() -> impl IntoView {
                                     <p class="muted small">{trn!("{n} person keeps it", "{n} people keep it", keepers)}</p>
                                 })}
                                 <div class="actions">
-                                    <button class="primary" on:click=move |_| until()>{tr!("Until I watch it")}</button>
-                                    <button on:click=move |_| forever()>{tr!("♥ Forever")}</button>
-                                    <button on:click=move |_| days()>{tr!("Keep 30 days")}</button>
-                                    <button on:click=move |_| dont()>{tr!("✕ Fine to delete")}</button>
+                                    {let (k1, k2, k3, k4) = (item.key.clone(), item.key.clone(), item.key.clone(), item.key.clone()); view! {
+                                    <button class="primary" on:click=move |_| until(Some(k1.clone()))>{tr!("Until I watch it")}</button>
+                                    <button on:click=move |_| forever(Some(k2.clone()))>{tr!("♥ Forever")}</button>
+                                    <button on:click=move |_| days(Some(k3.clone()))>{tr!("Keep 30 days")}</button>
+                                    <button on:click=move |_| dont(Some(k4.clone()))>{tr!("✕ Fine to delete")}</button>
+                                    }}
                                 </div>
                             </div>
                         </div>
