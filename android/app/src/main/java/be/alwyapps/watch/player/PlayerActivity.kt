@@ -215,6 +215,10 @@ class PlayerActivity : ComponentActivity() {
                                 lastInteraction = android.os.SystemClock.uptimeMillis()
                                 player?.play()
                             },
+                            onCancelCountdown = {
+                                countdownCancelled = true
+                                ui.upNextIn = null
+                            },
                         )
                         if (ui.roomDialog && ::core.isInitialized) {
                             androidx.compose.runtime.CompositionLocalProvider(be.alwyapps.watch.ui.LocalCore provides core) {

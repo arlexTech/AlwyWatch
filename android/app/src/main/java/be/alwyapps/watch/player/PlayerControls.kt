@@ -228,6 +228,7 @@ fun PlayerOverlay(
     onServerTrackPicked: (be.alwyapps.watch.core.media.StreamKind, Long?) -> Unit = { _, _ -> },
     onQualityPicked: (be.alwyapps.watch.core.media.Quality?) -> Unit = {},
     onStillWatching: () -> Unit = {},
+    onCancelCountdown: () -> Unit = {},
 ) {
     if (ui.stillWatching && !ui.pip) {
         androidx.compose.material3.AlertDialog(
@@ -520,12 +521,17 @@ fun PlayerOverlay(
         ) {
             val focus = remember { FocusRequester() }
             val label = prompt ?: return@AnimatedVisibility
-            LaunchedEffect(label) { runCatching { focus.requestFocus() } }
-            Box(Modifier.focusRequester(focus)) {
-                if (ui.nearEnd) {
-                    PillButton(Icons.SkipNext, label, onNext)
-                } else {
-                    PillButton(Icons.SkipNext, label, onSkip)
+            // Not on every second of the countdown: focus moved to "Keep watching" must stay there.
+            LaunchedEffect(if (ui.nearEnd) "next${ui.upNextIn == null}" else label) { runCatching { focus.requestFocus() } }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                // A running countdown: a visible way to stay on this episode (Back does it too).
+                if (ui.nearEnd && ui.upNextIn != null) PillButton(Icons.Close, tr("Keep watching"), onCancelCountdown)
+                Box(Modifier.focusRequester(focus)) {
+                    if (ui.nearEnd) {
+                        PillButton(Icons.SkipNext, label, onNext)
+                    } else {
+                        PillButton(Icons.SkipNext, label, onSkip)
+                    }
                 }
             }
         }
