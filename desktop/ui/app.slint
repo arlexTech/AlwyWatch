@@ -2057,6 +2057,8 @@ export component AppWindow inherits Window {
     in property <bool> link-busy;
     in property <string> link-message;
     in property <string> unlink-question;
+    // "Unlink sam?" (the sign-in's name, as in the other apps).
+    in property <string> unlink-title;
     // Cropper of an uploaded picture: the picture's place under the round frame (viewport
     // 360 px, frame 300 px).
     in property <bool> crop-open;
@@ -4785,7 +4787,7 @@ export component AppWindow inherits Window {
                     padding: 28px;
                     spacing: 14px;
                     Text {
-                        text: root.link-dialog == "ask" ? @tr("Are these both you?") : @tr("Unlink this sign-in?");
+                        text: root.link-dialog == "ask" ? @tr("Are these both you?") : root.unlink-title;
                         color: Palette.text;
                         font-size: 22px;
                         font-weight: 800;

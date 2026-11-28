@@ -619,6 +619,7 @@ impl App {
         };
         let ui = self.ui();
         ui.set_unlink_question(sstr(unlink_question(&i)));
+        ui.set_unlink_title(sstr(tr!("Unlink {name}?", name = i.media_name.clone())));
         ui.set_link_busy(false);
         ui.set_link_message(SharedString::new());
         self.state.borrow_mut().links.asking = Some(Asking::Unlink(i));
