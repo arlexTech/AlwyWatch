@@ -34,7 +34,8 @@ pub struct State {
     /// The titles of the library Maintainerr manages, by provider id (to keep a title that is
     /// in no deletion list).
     library: tokio::sync::Mutex<Option<(Instant, Arc<LibraryIndex>)>>,
-    /// Serialises Maintainerr writes (it has its own lock and answers 409 when busy).
+    /// Serialises Maintainerr writes (it has its own lock and answers 409 when busy), and
+    /// keeps them out of a sync between its reading and its storing.
     write_lock: tokio::sync::Mutex<()>,
     /// Pending device-to-device transfers (in memory only).
     pub transfers: Arc<crate::transfer::Transfers>,
@@ -197,6 +198,10 @@ impl State {
 
     /// Snapshots every collection item (deletion date, ids, poster) and fills titles.
     pub async fn sync(&self) -> Result<usize, String> {
+        // No Maintainerr write between reading the lists and storing them: a postpone made
+        // meanwhile would be overwritten by the older date, and the reconciler would then
+        // postpone the same title again.
+        let between_writes = self.write_lock.lock().await;
         let collections = self
             .maintainerr
             .collections()
@@ -243,6 +248,7 @@ impl State {
         self.db
             .replace_collection_items(&new)
             .map_err(|e| e.to_string())?;
+        drop(between_writes);
         // Titles: fetched once per item (Maintainerr only returns ids in collections).
         loop {
             let missing = self.db.items_missing_meta(50).map_err(|e| e.to_string())?;
