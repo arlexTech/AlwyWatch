@@ -513,7 +513,7 @@ fn JellyfinForm(entry: ServerEntry, served: Vec<ServerEntry>) -> impl IntoView {
                 on:input=move |ev| pass.set(event_target_value(&ev)) /></label>
             <div class="actions">
                 <button class="primary" type="submit" disabled=move || busy.get()>{tr!("Sign in")}</button>
-                <button type="button" on:click=quick>{tr!("Use a code from another Jellyfin app (Quick Connect)")}</button>
+                <button type="button" disabled=move || busy.get() on:click=quick>{tr!("Use a code from another Jellyfin app (Quick Connect)")}</button>
             </div>
             {move || code.get().map(|k| view! {
                 <p class="code-hint">{
