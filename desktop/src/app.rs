@@ -1479,8 +1479,10 @@ impl App {
         match a {
             Availability::Available => tr!("Available"),
             Availability::PartiallyAvailable => tr!("Partly available"),
-            Availability::Processing => tr!("Downloading"),
-            Availability::Pending => tr!("Requested"),
+            // Seerr's "processing" is approved, not on the server yet (not necessarily
+            // downloading: a result says so with its progress), as on Android and iOS.
+            Availability::Processing => tr!("Requested"),
+            Availability::Pending => tr!("Waiting for approval"),
             Availability::Blocklisted => tr!("Blocked"),
             _ => String::new(),
         }
@@ -1781,14 +1783,15 @@ impl App {
         results
             .iter()
             .map(|r| {
-                let sub = [
-                    r.year.clone().unwrap_or_default(),
-                    Self::availability_label(r.availability),
-                ]
-                .into_iter()
-                .filter(|s| !s.is_empty())
-                .collect::<Vec<_>>()
-                .join(" · ");
+                let state = match r.download_progress {
+                    Some(p) => tr!("Downloading {percent}%", percent = (p * 100.0) as u32),
+                    None => Self::availability_label(r.availability),
+                };
+                let sub = [r.year.clone().unwrap_or_default(), state]
+                    .into_iter()
+                    .filter(|s| !s.is_empty())
+                    .collect::<Vec<_>>()
+                    .join(" · ");
                 (
                     format!("{:?}:{}", r.media_type, r.tmdb_id),
                     r.title.clone(),
