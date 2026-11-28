@@ -226,10 +226,37 @@ pub fn ProfileMenu() -> impl IntoView {
         .find(|p| p.id == me)
         .map(|p| p.name.clone())
         .unwrap_or_default();
+    // A menu: it closes on a choice, a click elsewhere, or Escape.
+    let menu = NodeRef::<leptos::html::Details>::new();
+    let close = move || {
+        if let Some(d) = menu.try_get_untracked().flatten() {
+            let _ = d.remove_attribute("open");
+        }
+    };
+    let outside = window_event_listener(leptos::ev::pointerdown, move |ev| {
+        use wasm_bindgen::JsCast;
+        let inside = menu.try_get_untracked().flatten().is_some_and(|d| {
+            ev.target()
+                .and_then(|t| t.dyn_into::<web_sys::Node>().ok())
+                .is_some_and(|t| d.contains(Some(&t)))
+        });
+        if !inside {
+            close();
+        }
+    });
+    let escape = window_event_listener(leptos::ev::keydown, move |ev| {
+        if ev.key() == "Escape" {
+            close();
+        }
+    });
+    on_cleanup(move || {
+        outside.remove();
+        escape.remove();
+    });
     view! {
-        <details class="profile-menu">
+        <details class="profile-menu" node_ref=menu>
             <summary title=tr!("Switch profile")><span class="pdot">{initial(&name)}</span><span class="pname">{name}</span></summary>
-            <div class="profile-list">
+            <div class="profile-list" on:click=move |_| close()>
                 {all.into_iter().filter(|p| p.id != me).map(|p| {
                     let id = p.id.clone();
                     view! {
@@ -308,9 +335,10 @@ pub fn ProfilesSettings() -> impl IntoView {
                                         renaming.set(None);
                                         version.update(|v| *v += 1);
                                     }>
-                                        <input maxlength="24" prop:value=move || renaming.get().map(|(_, n)| n).unwrap_or_default()
+                                        <input aria-label=tr!("Name") maxlength="24" prop:value=move || renaming.get().map(|(_, n)| n).unwrap_or_default()
                                             on:input=move |ev| renaming.update(|r| if let Some(r) = r { r.1 = event_target_value(&ev) }) />
                                         <button class="small primary" type="submit">{tr!("Save")}</button>
+                                        <button class="small subtle" type="button" on:click=move |_| renaming.set(None)>{tr!("Cancel")}</button>
                                     </form>
                                 }.into_any()
                             } else {
