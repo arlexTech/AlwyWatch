@@ -250,7 +250,7 @@ private fun Rails(
             }
         }
         Rail(
-            if (d.isTv) tr("New in {library}", "library" to rail.library.title) else tr("Recently added in {library}", "library" to rail.library.title),
+            tr("Recently added in {library}", "library" to rail.library.title),
             rail.items,
             openNoted,
             onFocus,
