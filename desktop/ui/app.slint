@@ -624,6 +624,12 @@ component PlayerButton inherits Rectangle {
     in property <image> icon;
     in property <length> size: 56px;
     in property <bool> emphasized;
+    /// What it does, shown while hovered (an icon alone is a guess): above the button, or
+    /// below it for the top row.
+    in property <string> tip;
+    in property <bool> tip-below;
+    /// The tip ends at the button's right edge (rightmost buttons: stays on screen).
+    in property <bool> tip-end;
     callback clicked;
     width: root.size;
     height: root.size;
@@ -631,6 +637,15 @@ component PlayerButton inherits Rectangle {
     background: ta.has-hover ? #ffffff : (root.emphasized ? #ffffff38 : transparent);
     Image { source: root.icon; width: root.size * 0.5; height: root.size * 0.5; colorize: ta.has-hover ? #000000 : #ffffff; }
     ta := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+    if root.tip != "" && ta.has-hover : Rectangle {
+        y: root.tip-below ? parent.height + 6px : -self.height - 6px;
+        x: root.tip-end ? parent.width - self.width : (parent.width - self.width) / 2;
+        width: ptip.preferred-width + 16px;
+        height: 26px;
+        border-radius: 8px;
+        background: #000000e0;
+        ptip := Text { text: root.tip; color: #fff; font-size: 12px; horizontal-alignment: center; vertical-alignment: center; }
+    }
 }
 
 component PlayerPill inherits Rectangle {
@@ -817,16 +832,16 @@ component PlayerOverlay inherits Rectangle {
     keys := FocusScope {
         key-pressed(e) => {
             root.idle = 0;
-            if (e.text == " " || e.text == "k") { root.cmd("pause", ""); return accept; }
+            if (e.text == " " || e.text == "k" || e.text == "K") { root.cmd("pause", ""); return accept; }
             if (e.text == Key.LeftArrow) { root.seek-step(false); return accept; }
             if (e.text == Key.RightArrow) { root.seek-step(true); return accept; }
             if (e.text == Key.UpArrow) { root.cmd("volume", "5"); return accept; }
             if (e.text == Key.DownArrow) { root.cmd("volume", "-5"); return accept; }
-            if (e.text == "m") { root.cmd("mute", ""); return accept; }
-            if (e.text == "f" || e.text == Key.F11) { root.cmd("fullscreen", ""); return accept; }
-            if (e.text == "s" && root.skip != "") { root.cmd("skip", ""); return accept; }
-            if (e.text == "n" && root.has-next) { root.cmd("next", ""); return accept; }
-            if (e.text == "c" && root.countdown > 0) { root.cmd("cancel", ""); return accept; }
+            if (e.text == "m" || e.text == "M") { root.cmd("mute", ""); return accept; }
+            if (e.text == "f" || e.text == "F" || e.text == Key.F11) { root.cmd("fullscreen", ""); return accept; }
+            if ((e.text == "s" || e.text == "S") && root.skip != "") { root.cmd("skip", ""); return accept; }
+            if ((e.text == "n" || e.text == "N") && root.has-next) { root.cmd("next", ""); return accept; }
+            if ((e.text == "c" || e.text == "C") && root.countdown > 0) { root.cmd("cancel", ""); return accept; }
             if (e.text == Key.Escape) {
                 if (root.tracks-open) { root.tracks-open = false; return accept; }
                 // Like Back on TV: first cancels the next episode countdown.
@@ -951,9 +966,11 @@ component PlayerOverlay inherits Rectangle {
         PlayerButton {
             size: 48px;
             icon: root.fullscreen ? @image-url("icons/fullscreen_exit.svg") : @image-url("icons/fullscreen.svg");
+            tip: root.fullscreen ? @tr("Leave full screen") : @tr("Full screen");
+            tip-below: true;
             clicked => { root.cmd("fullscreen", ""); }
         }
-        PlayerButton { size: 48px; icon: @image-url("icons/close.svg"); clicked => { root.cmd("close", ""); } }
+        PlayerButton { size: 48px; icon: @image-url("icons/close.svg"); tip: @tr("Close"); tip-below: true; tip-end: true; clicked => { root.cmd("close", ""); } }
     }
 
     // Middle: previous, play/pause, next (an empty slot keeps play/pause centred).
@@ -964,15 +981,16 @@ component PlayerOverlay inherits Rectangle {
         height: 88px;
         spacing: 40px;
         alignment: center;
-        if root.has-previous : PlayerButton { y: 14px; size: 60px; icon: @image-url("icons/skip_previous.svg"); clicked => { root.cmd("previous", ""); } }
+        if root.has-previous : PlayerButton { y: 14px; size: 60px; icon: @image-url("icons/skip_previous.svg"); tip: @tr("Previous episode"); clicked => { root.cmd("previous", ""); } }
         if !root.has-previous : Rectangle { width: 60px; }
         PlayerButton {
             size: 88px;
             emphasized: true;
             icon: root.paused ? @image-url("icons/play_arrow_fill1.svg") : @image-url("icons/pause.svg");
+            tip: root.paused ? @tr("Play") : @tr("Pause");
             clicked => { root.cmd("pause", ""); }
         }
-        if root.has-next : PlayerButton { y: 14px; size: 60px; icon: @image-url("icons/skip_next.svg"); clicked => { root.cmd("next", ""); } }
+        if root.has-next : PlayerButton { y: 14px; size: 60px; icon: @image-url("icons/skip_next.svg"); tip: @tr("Next episode"); clicked => { root.cmd("next", ""); } }
         if !root.has-next : Rectangle { width: 60px; }
     }
 
@@ -1058,6 +1076,7 @@ component PlayerOverlay inherits Rectangle {
         PlayerButton {
             size: 42px;
             icon: root.muted || root.volume == 0 ? @image-url("icons/volume_off.svg") : @image-url("icons/volume_up.svg");
+            tip: root.muted ? @tr("Sound on") : @tr("Mute");
             clicked => { root.cmd("mute", ""); }
         }
         // Volume: drag or click; the wheel over it steps by 5.
@@ -1167,7 +1186,7 @@ component PlayerOverlay inherits Rectangle {
             HorizontalLayout {
                 height: 44px;
                 Text { text: @tr("Audio, subtitles & quality"); color: #ffffff; font-size: 18px; font-weight: 600; vertical-alignment: center; horizontal-stretch: 1; }
-                PlayerButton { size: 40px; icon: @image-url("icons/close.svg"); clicked => { root.tracks-open = false; keys.focus(); } }
+                PlayerButton { size: 40px; icon: @image-url("icons/close.svg"); tip: @tr("Close"); tip-below: true; tip-end: true; clicked => { root.tracks-open = false; keys.focus(); } }
             }
             Flickable {
                 vertical-stretch: 1;
@@ -2651,6 +2670,7 @@ export component AppWindow inherits Window {
                                     x: 24px;
                                     y: 20px;
                                     icon: @image-url("icons/arrow_back.svg");
+                                    tip: @tr("Back");
                                     clicked => { root.back(); }
                                 }
                                 VerticalLayout {
@@ -2907,7 +2927,7 @@ export component AppWindow inherits Window {
                                 if root.add-step != "choose" : HorizontalLayout {
                                     spacing: 12px;
                                     alignment: start;
-                                    IconButton { icon: @image-url("icons/arrow_back.svg"); clicked => { root.add-choose("back"); } }
+                                    IconButton { icon: @image-url("icons/arrow_back.svg"); tip: @tr("Back"); clicked => { root.add-choose("back"); } }
                                     Text {
                                         text: root.add-step == "create" || (root.add-step == "alwywatch" && root.add-create) ? @tr("Create an AlwyWatch account")
                                             : root.add-step == "alwywatch" ? @tr("Sign in to AlwyWatch")
@@ -4895,7 +4915,7 @@ export component AppWindow inherits Window {
             Text { text: root.invite-text; color: Palette.text; font-weight: 700; vertical-alignment: center; wrap: word-wrap; horizontal-stretch: 1; overflow: elide; }
             Button { label: @tr("Join"); primary: true; y: (parent.height - self.height) / 2; clicked => { root.invite-join(); } }
             Button { label: @tr("Not now"); y: (parent.height - self.height) / 2; clicked => { root.invite-decline(); } }
-            IconButton { icon: @image-url("icons/close.svg"); y: (parent.height - self.height) / 2; clicked => { root.invite-dismiss(); } }
+            IconButton { icon: @image-url("icons/close.svg"); tip: @tr("Close"); tip-end: true; y: (parent.height - self.height) / 2; clicked => { root.invite-dismiss(); } }
         }
     }
     // Marking a season or a show unwatched forgets progress: asked first (Cancel focused).
@@ -5080,7 +5100,7 @@ export component AppWindow inherits Window {
                     HorizontalLayout {
                         height: 44px;
                         Text { text: root.choice-title; color: #ffffff; font-size: 18px; font-weight: 700; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
-                        PlayerButton { size: 40px; icon: @image-url("icons/close.svg"); clicked => { root.choice-open = false; } }
+                        PlayerButton { size: 40px; icon: @image-url("icons/close.svg"); tip: @tr("Close"); tip-below: true; tip-end: true; clicked => { root.choice-open = false; } }
                     }
                     cf := Flickable {
                         vertical-stretch: 1;
