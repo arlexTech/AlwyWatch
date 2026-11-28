@@ -24,6 +24,8 @@ h2 { font-size: 1.15rem; margin: 1.4em 0 .6em; }
   border-bottom: 1px solid var(--outline); }
 .topbar .logo { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; width: 196px; flex: none; }
 .topbar .logo span { color: var(--accent); }
+.topbar .logo { display: inline-flex; align-items: center; }
+.topbar .logo img { width: 30px; height: 30px; margin-right: 10px; border-radius: 8px; flex: none; }
 .topbar .back-btn { margin-left: -8px; }
 .topbar .back-btn + .logo { width: 152px; }
 .topbar:not(:has(.topsearch)) .logo { margin-right: auto; }
@@ -137,6 +139,8 @@ button:disabled { opacity: .5; cursor: default; }
 .form input { font: inherit; padding: 11px 14px; border-radius: 10px; border: 1px solid var(--outline);
   background: var(--surface); color: var(--text); }
 .code { font-size: 1.6rem; letter-spacing: .15em; color: var(--accent); }
+.qr { width: 200px; height: 200px; border-radius: 12px; overflow: hidden; }
+.qr svg { display: block; width: 100%; height: 100%; }
 
 .group { background: var(--surface); border-radius: var(--radius); padding: 4px 20px 16px; max-width: 800px; margin-bottom: 20px; }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; }

@@ -235,7 +235,7 @@ fn Shell(children: ChildrenFn) -> impl IntoView {
                     </button>
                     }}}
                 </Show>
-                <A href="/" attr:class="logo" attr:aria-label=tr!("Home")>"alwy"<span>"watch"</span></A>
+                <A href="/" attr:class="logo" attr:aria-label=tr!("Home")><img src="/icon.svg" alt="" width="30" height="30" />"alwy"<span>"watch"</span></A>
                 <Show when=signed_in>
                     <TopSearch />
                     <A href="/search" attr:class="iconbtn search-icon" attr:aria-label=tr!("Search") attr:title=tr!("Search")><Icon path=icons::SEARCH /></A>
