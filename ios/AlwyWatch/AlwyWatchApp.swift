@@ -124,6 +124,10 @@ struct RootView: View {
         .background(Palette.background.ignoresSafeArea())
         // Play: "This phone" or one of my TVs; the mini remote.
         .remoteChooser()
+        // A card's menu action that didn't work.
+        .alert(model.failure ?? "", isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } })) {
+            Button(tr("Close"), role: .cancel) {}
+        }
         // A card's "Remove from Continue watching", asked first.
         .confirmationDialog(
             tr("Remove from Continue watching?"),
@@ -133,7 +137,11 @@ struct RootView: View {
         ) { r in
             Button(tr("Remove"), role: .destructive) {
                 Task {
-                    try? await model.core.removeFromContinueWatching(accountId: r.account, itemId: r.item.id)
+                    do {
+                        try await model.core.removeFromContinueWatching(accountId: r.account, itemId: r.item.id)
+                    } catch {
+                        model.failure = tr("Couldn't change it: {error}", ["error": message(error)])
+                    }
                     r.changed()
                 }
             }

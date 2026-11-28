@@ -32,6 +32,8 @@ final class AppModel: ObservableObject {
         let changed: () -> Void
     }
     @Published var removing: PendingRemoval?
+    /// A card's menu action that failed (RootView says so briefly).
+    @Published var failure: String?
 
     private var ended: NSObjectProtocol?
 
