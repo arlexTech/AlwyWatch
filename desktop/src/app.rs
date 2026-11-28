@@ -2317,6 +2317,7 @@ impl App {
             }
             Route::Downloads => {
                 ui.set_page(Page::Downloads);
+                ui.set_dl_armed(-1);
                 self.refresh_downloads();
             }
             Route::Settings => {
