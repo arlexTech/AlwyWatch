@@ -206,9 +206,24 @@ extension Download: Identifiable {
         case .paused: return tr("Paused · {progress}", ["progress": size])
         case .pausedNoSpace: return tr("Paused: storage full. Free some space, then resume.")
         case .waiting: return tr("Waiting for the network · {progress}", ["progress": size])
-        case .failed: return tr("Failed: {reason}", ["reason": error ?? tr("unknown error")])
+        case .failed: return failedReason ?? tr("Failed: {reason}", ["reason": error ?? tr("unknown error")])
         case .completed:
             return [total.map(gb), watchedAt != nil ? tr("watched") : nil, deleteRule.deletesLabel].compactMap { $0 }.joined(separator: " · ")
+        }
+    }
+
+    /// Why it failed, in a few words, when the server's answer says it (the core stores
+    /// "server refused the download (HTTP 403)"); nil for anything else (Android's).
+    var failedReason: String? {
+        guard let error, let r = error.range(of: "HTTP [0-9]{3}", options: .regularExpression),
+              let status = Int(error[r].dropFirst(5)) else { return nil }
+        switch status {
+        case 401: return tr("Signed out")
+        // Jellyfin: the user's "Allow media downloading" is off.
+        case 403: return tr("Downloads not allowed")
+        case 404: return tr("Not on the server")
+        case 500...: return tr("Server error")
+        default: return nil
         }
     }
 
@@ -218,7 +233,7 @@ extension Download: Identifiable {
         case .completed: return tr("Downloaded · {size}", ["size": gb(total ?? downloaded)])
         case .waiting: return tr("Waiting for the network · {progress}", ["progress": progressLabel])
         case .paused: return tr("Paused · {progress}", ["progress": progressLabel])
-        case .failed: return tr("Download failed")
+        case .failed: return failedReason ?? tr("Download failed")
         case .pausedNoSpace: return tr("Paused: storage full")
         default:
             if let t = total {
@@ -314,11 +329,12 @@ struct DownloadToggle<Content: View>: View {
             label(pending)
         }
         .confirmationDialog(
-            dl?.done == true ? tr("Remove the download?") : tr("Cancel the download?"),
+            dl?.done == true ? tr("Delete the download?") : tr("Cancel the download?"),
             isPresented: $confirm,
             titleVisibility: .visible
         ) {
-            Button(tr("Remove"), role: .destructive) {
+            // The same words as in Downloads.
+            Button(dl?.done == true ? tr("Delete") : tr("Cancel download"), role: .destructive) {
                 if let dl { try? model.core.removeDownload(id: dl.id) }
                 runner.changed()
             }
