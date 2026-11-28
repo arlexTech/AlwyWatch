@@ -846,7 +846,7 @@ pub fn AccountProfile() -> impl IntoView {
         {move || editing.get().then(|| {
             view! {
                 <form class="name-form" on:submit=move |ev| { ev.prevent_default(); save_name(); }>
-                    <input aria-label=tr!("Display name") maxlength="64" prop:value=move || draft.get()
+                    <input aria-label=tr!("Display name") maxlength=kp::DISPLAY_NAME_MAX.to_string() prop:value=move || draft.get()
                         on:input=move |ev| draft.set(event_target_value(&ev)) />
                     <button class="primary small" type="submit" disabled=move || busy.get() || problem().is_some()>{tr!("Save")}</button>
                     <button class="small subtle" type="button" on:click=move |_| editing.set(false)>{tr!("Cancel")}</button>
@@ -957,6 +957,14 @@ pub fn Welcome() -> impl IntoView {
         });
     };
     let finish2 = finish.clone();
+    // Escape: as Skip (the picture cropper, over it, handles its own).
+    let finish3 = finish.clone();
+    let on_escape = move |ev: web_sys::KeyboardEvent| {
+        if ev.key() == "Escape" && !ev.default_prevented() {
+            ev.prevent_default();
+            finish3(false);
+        }
+    };
     let user_key = me.user_key.clone();
     let avatar = me.avatar.clone();
     let on_pick = move |id: Option<String>| {
@@ -982,7 +990,7 @@ pub fn Welcome() -> impl IntoView {
         });
     };
     view! {
-        <div class="dialog-back">
+        <div class="dialog-back" on:keydown=on_escape>
             <div class="dialog welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title" tabindex="-1" node_ref=dialog>
                 <h2 id="welcome-title">{tr!("Welcome! This is how others see you")}</h2>
                 <p class="muted small">{tr!("In watch together rooms and invitations. You can change it later in Settings.")}</p>
@@ -997,7 +1005,7 @@ pub fn Welcome() -> impl IntoView {
                         None => view! { <span class="avatar" style="width:64px;height:64px" inner_html=avatar_svg(&name.get(), avatar.preset.as_deref()) /> }.into_any(),
                     }}
                     <label class="welcome-name">{tr!("Your name")}
-                        <input maxlength="64" prop:value=move || name.get() on:input=move |ev| name.set(event_target_value(&ev)) />
+                        <input maxlength=kp::DISPLAY_NAME_MAX.to_string() prop:value=move || name.get() on:input=move |ev| name.set(event_target_value(&ev)) />
                     </label>
                 </div>
                 {move || problem().map(|p| view! { <p class="error small">{p}</p> })}

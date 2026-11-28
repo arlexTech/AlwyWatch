@@ -309,7 +309,8 @@ pub fn SignIn() -> impl IntoView {
             let c = c.clone();
             view! {
                 <h1>{if to_alwywatch { tr!("Sign in to AlwyWatch") } else if media { tr!("Sign in with Jellyfin or Plex") } else { tr!("Add a server") }}</h1>
-                {(fresh && !asked).then(|| view! {
+                // Back to the two cards, also when a link opened the ways to sign in directly.
+                {fresh.then(|| view! {
                     <p><button class="small subtle" on:click=move |_| {
                         if media_only.get_untracked() {
                             c.set_keep_off(false);

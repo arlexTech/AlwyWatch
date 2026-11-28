@@ -592,8 +592,10 @@ fn JoinForm(invite: Option<(String, account::InviteInfo)>) -> impl IntoView {
         let jellyfin = jellyfin.clone();
         view! {
             <form class="form" on:submit=submit>
-                {(invite_needed && !from_link).then(|| view! {
-                    <label>{tr!("Invitation code")}<input autocapitalize="off" spellcheck="false" prop:value=move || code.get()
+                // Also where anyone may sign up: an invitation's code brings its media login.
+                {(!from_link).then(|| view! {
+                    <label>{if invite_needed { tr!("Invitation code") } else { tr!("Invitation code (if you have one)") }}
+                        <input autocapitalize="off" spellcheck="false" required=invite_needed prop:value=move || code.get()
                         on:input=move |ev| code.set(event_target_value(&ev)) /></label>
                 })}
                 <label>{tr!("Username")}<input autocomplete="username" autocapitalize="off" spellcheck="false" minlength="3" maxlength="32"
@@ -791,6 +793,8 @@ pub fn Approve() -> impl IntoView {
                         <A href="/" attr:class="button">{tr!("Cancel")}</A>
                     </div>
                 })}
+                // Looking the code up: not a blank page meanwhile.
+                {move || (device.with(Option::is_none) && error.with(Option::is_none)).then(|| view! { <crate::ui::Loading /> })}
             }.into_any()
         }}
         {move || error.get().map(|e| view! { <ErrorText text=e /> })}
@@ -1018,7 +1022,7 @@ pub fn PasswordAndPasskeys() -> impl IntoView {
                                     page.run(Box::pin(async move {
                                         let k = c.account_client().ok_or_else(|| tr!("Signed out."))?;
                                         k.account_end_session(&id).await.map_err(explain)
-                                    }), tr!("Signed out."))
+                                    }), tr!("That device is signed out."))
                                 }>{tr!("Sign out")}</button> })}
                             </div>
                         }
