@@ -2316,6 +2316,7 @@ msgid "Open the show"
 msgstr "Ouvrir la série"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
+#: web/src/browse.rs
 #: ios/AlwyWatch/DetailView.swift
 msgid "Resume {episode} from {time}"
 msgstr "Reprendre {episode} à {time}"
@@ -2327,6 +2328,7 @@ msgid "Resume from {time}"
 msgstr "Reprendre à {time}"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
+#: web/src/browse.rs
 #: ios/AlwyWatch/DetailView.swift
 msgid "Play {episode}"
 msgstr "Lire {episode}"
@@ -2349,6 +2351,7 @@ msgid "Watched or not"
 msgstr "Vu ou non"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
+#: web/src/extra.rs
 #: desktop/ui/app.slint
 msgid "In my list"
 msgstr "Dans ma liste"
@@ -2807,7 +2810,6 @@ msgstr "Téléchargez un film, un épisode, une saison ou une série entière de
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
 #: desktop/src/app.rs
-#: web/src/request.rs
 msgid "Downloading"
 msgstr "En cours de téléchargement"
 
@@ -3133,6 +3135,7 @@ msgid "New in {library}"
 msgstr "Nouveautés dans {library}"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/HomeScreen.kt
+#: web/src/browse.rs
 #: ios/AlwyWatch/HomeView.swift
 msgid "Recently added in {library}"
 msgstr "Ajouts récents dans {library}"
@@ -3221,6 +3224,7 @@ msgstr[0] "Supprimé dans {n} jour"
 msgstr[1] "Supprimé dans {n} jours"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
+#: web/src/keep.rs
 #: ios/AlwyWatch/Keep.swift
 msgid "Keep {n} more day"
 msgid_plural "Keep {n} more days"
@@ -3396,13 +3400,12 @@ msgid "Until I watch it"
 msgstr "Jusqu'à ce que je l'aie vu"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
-#: web/src/keep.rs
 #: desktop/ui/app.slint
+#: ios/AlwyWatch/Triage.swift
 msgid "Keep 30 days"
 msgstr "Garder 30 jours"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
-#: web/src/keep.rs
 #: desktop/ui/app.slint
 msgid "Keep 7 days"
 msgstr "Garder 7 jours"
@@ -3469,11 +3472,13 @@ msgid "Admin"
 msgstr "Administration"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
+#: web/src/keep.rs
 #: ios/AlwyWatch/Keep.swift
 msgid "Within a week"
 msgstr "Sous une semaine"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
+#: web/src/keep.rs
 #: ios/AlwyWatch/Keep.swift
 msgid "My choices"
 msgstr "Mes choix"
@@ -3521,8 +3526,8 @@ msgid "Done"
 msgstr "Terminé"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
+#: web/src/keep.rs
 #: desktop/ui/app.slint
-#: ios/AlwyWatch/Triage.swift
 msgid "Forever"
 msgstr "Pour toujours"
 
@@ -3694,7 +3699,7 @@ msgstr "Aucune collection dans cette bibliothèque."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
 #: desktop/src/app.rs
-#: ios/AlwyWatch/LibraryView.swift
+#: web/src/browse.rs
 msgid "A–Z"
 msgstr "A–Z"
 
@@ -4285,6 +4290,7 @@ msgid "Open one to see it and request it"
 msgstr "Ouvrez-en un pour le voir et le demander"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SearchScreen.kt
+#: web/src/browse.rs
 #: ios/AlwyWatch/SearchView.swift
 msgid "No results for “{query}”."
 msgstr "Aucun résultat pour « {query} »."
@@ -4855,6 +4861,7 @@ msgid "Audio language"
 msgstr "Langue audio"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: web/src/prefs.rs
 #: ios/AlwyWatch/SettingsScreen.swift
 msgid "Original (the file's default)"
 msgstr "Originale (par défaut du fichier)"
@@ -5097,8 +5104,8 @@ msgstr[0] "sur {n} appareil"
 msgstr[1] "sur {n} appareils"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/TogetherScreen.kt
+#: web/src/together.rs
 #: desktop/ui/app.slint
-#: ios/AlwyWatch/Together.swift
 msgid "Send {n} invitation"
 msgid_plural "Send {n} invitations"
 msgstr[0] "Envoyer {n} invitation"
@@ -5221,21 +5228,25 @@ msgid "They're in the waiting room."
 msgstr "Ils sont dans la salle d'attente."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/TogetherScreen.kt
+#: web/src/together.rs
 #: ios/AlwyWatch/Together.swift
 msgid "Leave this room?"
 msgstr "Quitter ce salon ?"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/TogetherScreen.kt
+#: web/src/together.rs
 #: ios/AlwyWatch/Together.swift
 msgid "You're the host: the room stays open for the others and one of them becomes the host."
 msgstr "Vous êtes l'hôte : le salon reste ouvert pour les autres et l'un d'eux devient l'hôte."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/TogetherScreen.kt
+#: web/src/together.rs
 #: ios/AlwyWatch/Together.swift
 msgid "You're alone in it: the room closes, and the invitations you sent are withdrawn."
 msgstr "Vous y êtes seul : le salon se ferme et les invitations envoyées sont retirées."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/TogetherScreen.kt
+#: web/src/together.rs
 #: ios/AlwyWatch/Together.swift
 msgid "To come back, you'll need a new invitation."
 msgstr "Pour revenir, il vous faudra une nouvelle invitation."
@@ -5652,7 +5663,6 @@ msgstr "Converti par le serveur (cet appareil ne lit pas l'original)"
 
 #: core/media-api/src/quality.rs
 #: desktop/src/app.rs
-#: web/src/prefs.rs
 msgid "Original"
 msgstr "Langue d'origine"
 
@@ -6199,6 +6209,7 @@ msgid "Pick at least one season."
 msgstr "Choisissez au moins une saison."
 
 #: desktop/src/app.rs
+#: web/src/request.rs
 msgid "Could not request {title}: {error}"
 msgstr "Impossible de demander {title} : {error}"
 
@@ -6650,6 +6661,10 @@ msgid "This username is taken, here or on {server}: choose another."
 msgstr "Ce nom d'utilisateur est déjà pris, ici ou sur {server} : choisissez-en un autre."
 
 #: web/src/account.rs
+msgid "Invitation code (if you have one)"
+msgstr "Code d'invitation (si vous en avez un)"
+
+#: web/src/account.rs
 #: desktop/ui/app.slint
 msgid "Password again"
 msgstr "Confirmer le mot de passe"
@@ -6823,6 +6838,10 @@ msgstr "vu pour la dernière fois le {date}"
 #: web/src/account.rs
 msgid "Sign this device out of your account?"
 msgstr "Déconnecter cet appareil de votre compte ?"
+
+#: web/src/account.rs
+msgid "That device is signed out."
+msgstr "Cet appareil est déconnecté."
 
 #: web/src/account.rs
 msgid "To sign a TV or another device in, choose “Sign in with a code” on it and open the address it shows (or scan its QR code)."
@@ -7563,10 +7582,6 @@ msgid "ended"
 msgstr "terminée"
 
 #: web/src/browse.rs
-msgid "Recently added · {library}"
-msgstr "Ajouts récents · {library}"
-
-#: web/src/browse.rs
 msgid "Can't reach your servers right now. Showing what was here last time."
 msgstr "Impossible de joindre vos serveurs pour le moment. Voici ce qui s'affichait la dernière fois."
 
@@ -7582,10 +7597,6 @@ msgstr "Ce compte n'est plus connecté."
 #: web/src/browse.rs
 msgid "Sort by"
 msgstr "Trier par"
-
-#: web/src/browse.rs
-msgid "A to Z"
-msgstr "De A à Z"
 
 #: web/src/browse.rs
 msgid "Newest releases"
@@ -7628,14 +7639,6 @@ msgid "{season} of {show}"
 msgstr "{season} de {show}"
 
 #: web/src/browse.rs
-msgid "Resume S{season} E{episode}"
-msgstr "Reprendre S{season} E{episode}"
-
-#: web/src/browse.rs
-msgid "Play S{season} E{episode}"
-msgstr "Lire S{season} E{episode}"
-
-#: web/src/browse.rs
 msgid "Couldn't load the seasons."
 msgstr "Impossible de charger les saisons."
 
@@ -7654,10 +7657,6 @@ msgstr "Recherche…"
 #: web/src/browse.rs
 msgid "Some of your servers didn't answer: their titles are missing here."
 msgstr "Certains de vos serveurs n'ont pas répondu : leurs titres manquent ici."
-
-#: web/src/browse.rs
-msgid "Nothing found."
-msgstr "Aucun résultat."
 
 #: web/src/browse.rs
 msgid "show"
@@ -7688,18 +7687,6 @@ msgstr "Connectez-vous d'abord avec un compte administrateur."
 #: web/src/dashboard.rs
 msgid "Can't reach the server right now."
 msgstr "Le serveur est injoignable pour le moment."
-
-#: web/src/extra.rs
-msgid "✓ Watched · mark unwatched"
-msgstr "✓ Vu · marquer comme non vu"
-
-#: web/src/extra.rs
-msgid "★ In my list · remove"
-msgstr "★ Dans ma liste · retirer"
-
-#: web/src/extra.rs
-msgid "☆ Add to my list"
-msgstr "☆ Ajouter à ma liste"
 
 #: web/src/extra.rs
 msgid "Can't reach your servers right now."
@@ -7780,14 +7767,6 @@ msgid "What the server will delete, soonest first. Keep what you want to watch o
 msgstr "Ce que le serveur va supprimer, les plus proches d'abord. Gardez ce que vous voulez regarder ou que vous adorez."
 
 #: web/src/keep.rs
-msgid "Not decided"
-msgstr "Pas encore décidé"
-
-#: web/src/keep.rs
-msgid "Kept by me"
-msgstr "Gardés par moi"
-
-#: web/src/keep.rs
 #: desktop/ui/app.slint
 msgid "Nothing is leaving. Nothing to do."
 msgstr "Rien ne va être supprimé. Rien à faire."
@@ -7807,14 +7786,6 @@ msgstr "{title} n'a pas été enregistré : {error}"
 #: web/src/keep.rs
 msgid "Back to Leaving soon"
 msgstr "Retour à Bientôt supprimés"
-
-#: web/src/keep.rs
-msgid "♥ Forever"
-msgstr "♥ Pour toujours"
-
-#: web/src/keep.rs
-msgid "✕ Fine to delete"
-msgstr "✕ Peut être supprimé"
 
 #: web/src/keep.rs
 msgid "Every item is already past its date. Before activating a collection in Maintainerr, restart its countdown so people get the full delay to vote. This changes deletion dates in Maintainerr."
@@ -7845,16 +7816,24 @@ msgid "Forever blocked"
 msgstr "Pour toujours bloqué"
 
 #: web/src/keep.rs
+msgid "Most titles kept forever"
+msgstr "Nombre max. de titres gardés pour toujours"
+
+#: web/src/keep.rs
 msgid "Max forever: {limit}"
 msgstr "Max. pour toujours : {limit}"
+
+#: web/src/keep.rs
+msgid "Longest keep in days"
+msgstr "Durée de garde maximale en jours"
 
 #: web/src/keep.rs
 msgid "Max days: {limit}"
 msgstr "Max. de jours : {limit}"
 
 #: web/src/keep.rs
-msgid "Everyone can keep forever by default. Click a value to change it."
-msgstr "Par défaut, tout le monde peut garder pour toujours. Cliquez sur une valeur pour la changer."
+msgid "Everyone can keep forever by default."
+msgstr "Par défaut, tout le monde peut garder pour toujours."
 
 #: web/src/keep.rs
 msgid "No collection has items leaving."
@@ -8074,6 +8053,11 @@ msgstr "REGARDER ENSEMBLE"
 msgid "Paused for now. Invite people, then start: everyone starts at {time} at the same moment, once all of them have loaded it."
 msgstr "En pause pour l'instant. Invitez du monde, puis lancez : tout le monde démarre à {time} au même moment, une fois que chacun a chargé la vidéo."
 
+#: web/src/player.rs
+#: desktop/ui/app.slint
+msgid "Keep watching"
+msgstr "Continuer à regarder"
+
 #: web/src/prefs.rs
 #: ios/AlwyWatch/SettingsScreen.swift
 msgid "A countdown during the credits, which Cancel stops. Off: playback stops at the end of the episode."
@@ -8250,8 +8234,16 @@ msgid "Show · partly on your servers"
 msgstr "Série · en partie sur vos serveurs"
 
 #: web/src/request.rs
+msgid "Show · on your servers"
+msgstr "Série · sur vos serveurs"
+
+#: web/src/request.rs
 msgid "Show · not on your servers"
 msgstr "Série · absente de vos serveurs"
+
+#: web/src/request.rs
+msgid "Movie · on your servers"
+msgstr "Film · sur vos serveurs"
 
 #: web/src/request.rs
 msgid "Movie · not on your servers"
@@ -8260,10 +8252,6 @@ msgstr "Film · absent de vos serveurs"
 #: web/src/request.rs
 msgid "Open on your server"
 msgstr "Ouvrir sur votre serveur"
-
-#: web/src/request.rs
-msgid "Couldn't request {title}: {error}"
-msgstr "Impossible de demander {title} : {error}"
 
 #: web/src/request.rs
 msgid "Pick seasons to request only those, or none for all the missing ones."
@@ -8280,10 +8268,6 @@ msgstr "+ Plus de saisons"
 #: web/src/request.rs
 msgid "Couldn't request them: {error}"
 msgstr "Impossible de les demander : {error}"
-
-#: web/src/request.rs
-msgid "Only Seerr managers can see everyone's requests."
-msgstr "Seuls les gestionnaires Seerr peuvent voir les demandes de tout le monde."
 
 #: web/src/request.rs
 msgid "Requests aren't available on this AlwyWatch server."
@@ -8470,8 +8454,8 @@ msgid "Media servers, Maintainerr, Seerr, Tautulli, email, sign-up"
 msgstr "Serveurs multimédias, Maintainerr, Seerr, Tautulli, e-mail, inscription"
 
 #: web/src/signin.rs
-msgid "Sign-ins and settings are kept in this browser, not synced with your other devices. Sign out on shared computers."
-msgstr "Les connexions et les réglages sont gardés dans ce navigateur, sans synchronisation avec vos autres appareils. Déconnectez-vous sur les ordinateurs partagés."
+msgid "Sign-ins are kept in this browser only. Playback settings and your list of servers follow your AlwyWatch account. Sign out on shared computers."
+msgstr "Les connexions restent dans ce navigateur uniquement. Les réglages de lecture et votre liste de serveurs suivent votre compte AlwyWatch. Déconnectez-vous sur les ordinateurs partagés."
 
 #: web/src/signin.rs
 msgid "Your Jellyfin and Plex servers"
@@ -8561,12 +8545,6 @@ msgid "You can invite up to {n} person at a time."
 msgid_plural "You can invite up to {n} people at a time."
 msgstr[0] "Vous pouvez inviter {n} personne au maximum à la fois."
 msgstr[1] "Vous pouvez inviter {n} personnes au maximum à la fois."
-
-#: web/src/together.rs
-msgid "Invite {n} person"
-msgid_plural "Invite {n} people"
-msgstr[0] "Inviter {n} personne"
-msgstr[1] "Inviter {n} personnes"
 
 #: web/src/together.rs
 msgid "Watch together needs an account on this AlwyWatch server: sign in with one in Settings."
@@ -8740,10 +8718,6 @@ msgstr "Suivant"
 #: desktop/ui/app.slint
 msgid "·  ends at {}"
 msgstr "·  se termine à {}"
-
-#: desktop/ui/app.slint
-msgid "Keep watching"
-msgstr "Continuer à regarder"
 
 #: desktop/ui/app.slint
 msgid "Next episode in {} s"
@@ -9415,6 +9389,59 @@ msgstr "Met en pause quand l'écran n'a pas été touché pendant cette durée."
 #: ios/AlwyWatch/Sync.swift
 msgid "Keep AlwyWatch open until it ends: iOS pauses it shortly after you leave the app."
 msgstr "Gardez AlwyWatch ouvert jusqu'à la fin : iOS le met en pause peu après que vous quittez l'app."
+
+#~ msgid "Recently added · {library}"
+#~ msgstr "Ajouts récents · {library}"
+
+#~ msgid "A to Z"
+#~ msgstr "De A à Z"
+
+#~ msgid "Resume S{season} E{episode}"
+#~ msgstr "Reprendre S{season} E{episode}"
+
+#~ msgid "Play S{season} E{episode}"
+#~ msgstr "Lire S{season} E{episode}"
+
+#~ msgid "Nothing found."
+#~ msgstr "Aucun résultat."
+
+#~ msgid "✓ Watched · mark unwatched"
+#~ msgstr "✓ Vu · marquer comme non vu"
+
+#~ msgid "★ In my list · remove"
+#~ msgstr "★ Dans ma liste · retirer"
+
+#~ msgid "☆ Add to my list"
+#~ msgstr "☆ Ajouter à ma liste"
+
+#~ msgid "Not decided"
+#~ msgstr "Pas encore décidé"
+
+#~ msgid "Kept by me"
+#~ msgstr "Gardés par moi"
+
+#~ msgid "♥ Forever"
+#~ msgstr "♥ Pour toujours"
+
+#~ msgid "✕ Fine to delete"
+#~ msgstr "✕ Peut être supprimé"
+
+#~ msgid "Everyone can keep forever by default. Click a value to change it."
+#~ msgstr "Par défaut, tout le monde peut garder pour toujours. Cliquez sur une valeur pour la changer."
+
+#~ msgid "Couldn't request {title}: {error}"
+#~ msgstr "Impossible de demander {title} : {error}"
+
+#~ msgid "Only Seerr managers can see everyone's requests."
+#~ msgstr "Seuls les gestionnaires Seerr peuvent voir les demandes de tout le monde."
+
+#~ msgid "Sign-ins and settings are kept in this browser, not synced with your other devices. Sign out on shared computers."
+#~ msgstr "Les connexions et les réglages sont gardés dans ce navigateur, sans synchronisation avec vos autres appareils. Déconnectez-vous sur les ordinateurs partagés."
+
+#~ msgid "Invite {n} person"
+#~ msgid_plural "Invite {n} people"
+#~ msgstr[0] "Inviter {n} personne"
+#~ msgstr[1] "Inviter {n} personnes"
 
 #~ msgid "Jellyfin's defaults"
 #~ msgstr "Réglages par défaut de Jellyfin"
