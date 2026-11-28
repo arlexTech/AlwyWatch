@@ -2583,6 +2583,7 @@ impl App {
                 items: ModelRc::from(m.clone()),
                 landscape: false,
                 see_all: sstr(keys.get(t).cloned().unwrap_or_default()),
+                ..Default::default()
             })
             .collect();
         // Leaving soon (from the keep service cache), after what the user is watching.
@@ -2631,6 +2632,8 @@ impl App {
                     at,
                     Rail {
                         title: sstr(tr!("Leaving soon")),
+                        // As on the web and Android: why the row is there.
+                        subtitle: sstr(tr!("Keep what you still want to watch")),
                         items: ModelRc::from(model),
                         landscape: false,
                         see_all: "leaving".into(),
@@ -2822,6 +2825,7 @@ impl App {
                     } else {
                         "continue".into()
                     },
+                    ..Default::default()
                 });
             }
             this.ui().set_lib_rails(ModelRc::new(VecModel::from(rails)));

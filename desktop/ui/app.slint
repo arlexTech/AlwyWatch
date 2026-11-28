@@ -26,6 +26,8 @@ export struct Rail {
     landscape: bool,
     /// What "See all" opens: "continue", "leaving", "lib:<library id>"; empty: no link.
     see-all: string,
+    /// A line under the title ("Keep what you still want to watch"), or empty.
+    subtitle: string,
 }
 
 export struct ServerChoice {
@@ -1449,13 +1451,26 @@ component RailView {
     callback open(string);
     callback hovered(string);
     callback see-all(string);
+    /// Leaving soon's row: "Swipe them!".
+    callback swipe();
     /// A card's actions: its id, and the row ("continue" for Continue watching).
     callback menu(string, string);
     VerticalLayout {
         spacing: 10px;
         HorizontalLayout {
             spacing: 14px;
-            Text { text: root.rail.title; color: Palette.text; font-size: 20px; font-weight: 700; vertical-alignment: center; }
+            VerticalLayout {
+                alignment: center;
+                Text { text: root.rail.title; color: Palette.text; font-size: 20px; font-weight: 700; vertical-alignment: center; }
+                if root.rail.subtitle != "" : Text { text: root.rail.subtitle; color: Palette.muted; font-size: 13px; }
+            }
+            if root.rail.see-all == "leaving" : Button {
+                label: @tr("Swipe them!");
+                primary: true;
+                height: 32px;
+                y: (parent.height - self.height) / 2;
+                clicked => { root.swipe(); }
+            }
             if root.rail.see-all != "" : Rectangle {
                 width: sa-row.preferred-width;
                 height: 30px;
@@ -2563,6 +2578,7 @@ export component AppWindow inherits Window {
                                     rail: rail;
                                     open(id) => { root.open-item(id); }
                                     hovered(id) => { root.prefetch(id); }
+                                    swipe => { root.go(Page.triage); }
                                     see-all(key) => { root.rail-see-all(key, rail.title); }
                                     menu(id, row) => { root.card-menu-open(id, row); }
                                 }
