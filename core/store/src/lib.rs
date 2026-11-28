@@ -34,6 +34,26 @@ pub enum Error {
     Newer,
 }
 
+impl Error {
+    /// The database is held by another process (a second copy of the app) past the wait.
+    pub fn is_busy(&self) -> bool {
+        use rusqlite::ErrorCode::{DatabaseBusy, DatabaseLocked};
+        matches!(self, Error::Db(rusqlite::Error::SqliteFailure(f, _))
+            if matches!(f.code, DatabaseBusy | DatabaseLocked))
+    }
+
+    /// The device has no space left.
+    pub fn is_full(&self) -> bool {
+        match self {
+            Error::Db(rusqlite::Error::SqliteFailure(f, _)) => {
+                f.code == rusqlite::ErrorCode::DiskFull
+            }
+            Error::Io(e) => e.kind() == std::io::ErrorKind::StorageFull,
+            _ => false,
+        }
+    }
+}
+
 /// True when the file is not a database this version can use (garbage, damaged, or from a
 /// newer version), as opposed to a database that is merely busy or out of reach right now.
 fn unreadable(e: &Error) -> bool {
@@ -577,7 +597,10 @@ mod tests {
         other
             .execute_batch("PRAGMA locking_mode=EXCLUSIVE; BEGIN EXCLUSIVE;")
             .unwrap();
-        assert!(Store::open(&p).is_err(), "a busy database is not opened");
+        let err = Store::open(&p)
+            .err()
+            .expect("a busy database is not opened");
+        assert!(err.is_busy(), "{err}");
         other.execute_batch("COMMIT;").unwrap();
         drop(other);
         assert_eq!(
