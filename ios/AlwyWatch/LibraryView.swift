@@ -45,6 +45,7 @@ struct LibraryView: View {
                                 .background(tab == t ? Palette.accent : Palette.surfaceHigh, in: Capsule())
                         }
                         .buttonStyle(.plain)
+                        .accessibilityAddTraits(tab == t ? .isSelected : [])
                     }
                 }
                 .padding(.horizontal, 16)
@@ -314,6 +315,7 @@ struct LibraryGrid: View {
                 .background(current == s ? Palette.accent : Palette.surfaceHigh, in: Capsule())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(current == s ? .isSelected : [])
     }
 
     private func query(start: UInt32) -> ItemQuery {
@@ -333,6 +335,8 @@ struct LibraryGrid: View {
         }
         do {
             let r = try await model.core.refreshItems(accountId: account, query: q, force: force)
+            // Another sort was picked meanwhile: its own load shows it.
+            guard q.sortBy == current else { return }
             items = r.page.items
             total = r.page.total
             error = nil
@@ -346,7 +350,7 @@ struct LibraryGrid: View {
         loading = true
         defer { loading = false }
         let q = query(start: UInt32(items.count))
-        if let r = try? await model.core.refreshItems(accountId: account, query: q, force: false) {
+        if let r = try? await model.core.refreshItems(accountId: account, query: q, force: false), q.sortBy == current {
             let known = Set(items.map(\.id))
             items += r.page.items.filter { !known.contains($0.id) }
             total = r.page.total

@@ -81,7 +81,7 @@ struct DetailView: View {
             .aspectRatio(16 / 10, contentMode: .fit)
             .overlay {
                 if let item {
-                    ServerImage(account: account, itemId: item.id, image: item.kind == .episode ? item.thumb : (item.backdrop ?? item.thumb), width: 800)
+                    ServerImage(account: account, itemId: item.id, image: item.kind == .episode ? item.thumb : (item.backdrop ?? item.thumb), width: min(UIScreen.main.bounds.width, 800))
                 }
             }
             .clipped()
