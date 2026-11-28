@@ -521,6 +521,7 @@ struct DownloadsHomeContent: View {
                             ForEach(movies) { m in
                                 OfflineTile(account: m.accountId, itemId: m.itemId, title: m.title, subtitle: m.status)
                                     .onTapGesture { playDownload(m, model: model) }
+                                    .accessibilityAddTraits(.isButton)
                             }
                         }
                         .padding(.horizontal, 16)

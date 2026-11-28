@@ -61,6 +61,7 @@ struct HomeView: View {
                                     ForEach(home.continueWatching) { item in
                                         PosterCard(account: account, item: item)
                                             .onTapGesture { player = PlayRequest(account: account, item: item) }
+                                            .accessibilityAddTraits(.isButton)
                                             .contextMenu {
                                                 ItemMenu(account: account, item: item, inContinue: true, open: { opened = $0 }) {
                                                     Task { await refresh(force: true) }
