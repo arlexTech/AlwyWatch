@@ -73,19 +73,7 @@ object Images {
             withContext(decoder) { core.cachedImage(account, itemId, ref, w) }
                 ?: runCatching { core.image(account, itemId, ref, w) }.getOrNull()
                 ?: return null
-        return withContext(decoder) {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeFile(path, bounds)
-            var sample = 1
-            while (bounds.outWidth / (sample * 2) >= px) sample *= 2
-            val opts =
-                BitmapFactory.Options().apply {
-                    inSampleSize = sample
-                    // Hardware bitmaps live in GPU memory, not the Java heap.
-                    if (Build.VERSION.SDK_INT >= 26) inPreferredConfig = Bitmap.Config.HARDWARE
-                }
-            BitmapFactory.decodeFile(path, opts)?.asImageBitmap()?.also { memory.put(k, it) }
-        }
+        return withContext(decoder) { decodeAt(path, px)?.also { memory.put(k, it) } }
     }
 
     /** Same pipeline for plain public URLs (Seerr/TMDB posters). */
@@ -101,13 +89,28 @@ object Images {
             withContext(decoder) { core.cachedRemoteImage(url) }
                 ?: runCatching { core.remoteImage(url) }.getOrNull()
                 ?: return null
-        return withContext(decoder) {
-            val opts =
-                BitmapFactory.Options().apply {
-                    if (Build.VERSION.SDK_INT >= 26) inPreferredConfig = Bitmap.Config.HARDWARE
-                }
-            BitmapFactory.decodeFile(path, opts)?.asImageBitmap()?.also { memory.put(k, it) }
-        }
+        return withContext(decoder) { decodeAt(path, px)?.also { memory.put(k, it) } }
+    }
+
+    /**
+     * Decodes [path] subsampled to about [px] wide (never less): a TMDB "original" backdrop is
+     * 4K, decoded whole it was ~33 MB for a card a few hundred pixels wide.
+     */
+    private fun decodeAt(
+        path: String,
+        px: Int,
+    ): ImageBitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, bounds)
+        var sample = 1
+        while (bounds.outWidth / (sample * 2) >= px) sample *= 2
+        val opts =
+            BitmapFactory.Options().apply {
+                inSampleSize = sample
+                // Hardware bitmaps live in GPU memory, not the Java heap.
+                if (Build.VERSION.SDK_INT >= 26) inPreferredConfig = Bitmap.Config.HARDWARE
+            }
+        return BitmapFactory.decodeFile(path, opts)?.asImageBitmap()
     }
 
     fun cachedUrlInMemory(
@@ -116,6 +119,13 @@ object Images {
     ): ImageBitmap? = memory.get("url|$url|${bucket(px)}")
 
     fun clearMemory() = memory.evictAll()
+
+    /**
+     * Playback starts: keep only the most recent quarter (the screen just left). The decoded
+     * posters of earlier screens otherwise stay in (graphics) memory the whole film, which a
+     * 2 GB TV device needs for the video buffers.
+     */
+    fun trimForPlayback() = memory.trimToSize(memory.maxSize() / 4)
 }
 
 @Composable

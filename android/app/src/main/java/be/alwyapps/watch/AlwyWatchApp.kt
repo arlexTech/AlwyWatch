@@ -28,6 +28,17 @@ class AlwyWatchApp : Application() {
         // Start loading the native core right away, off the main thread.
         services.core.start()
     }
+
+    // Low on memory, or in the background: the decoded images are the cheapest to drop (they
+    // come back from the disk cache, behind their BlurHash).
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        @Suppress("DEPRECATION")
+        if (level >= TRIM_MEMORY_RUNNING_LOW) {
+            be.alwyapps.watch.ui.Images
+                .clearMemory()
+        }
+    }
 }
 
 val Context.services: Services get() = (applicationContext as AlwyWatchApp).services
