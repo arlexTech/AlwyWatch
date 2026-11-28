@@ -663,16 +663,20 @@ msgid "Retry"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/Components.kt
+#: ios/AlwyWatch/AlwyWatchApp.swift
+#: ios/AlwyWatch/HomeView.swift
 msgid "Couldn't change it: {error}"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/Components.kt
 #: web/src/extra.rs
+#: ios/AlwyWatch/DetailView.swift
 msgid "Mark all episodes of {title} unwatched?"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/Components.kt
 #: web/src/extra.rs
+#: ios/AlwyWatch/DetailView.swift
 msgid "This forgets where you stopped."
 msgstr ""
 
@@ -2485,7 +2489,6 @@ msgid "{count} downloaded"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
-#: ios/AlwyWatch/Downloads.swift
 msgid "Remove the download?"
 msgstr ""
 
@@ -2705,18 +2708,22 @@ msgid "Deletes them once watched"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
+#: ios/AlwyWatch/Downloads.swift
 msgid "Signed out"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
+#: ios/AlwyWatch/Downloads.swift
 msgid "Downloads not allowed"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
+#: ios/AlwyWatch/Downloads.swift
 msgid "Not on the server"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
+#: ios/AlwyWatch/Downloads.swift
 msgid "Server error"
 msgstr ""
 
@@ -4478,7 +4485,6 @@ msgid "Request site {address}"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
-#: ios/AlwyWatch/SettingsScreen.swift
 msgid "Skip intros {intros} · next episode {next} · −{back} s / +{forward} s"
 msgstr ""
 
@@ -4735,7 +4741,6 @@ msgid "Play the next episode automatically"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
-#: ios/AlwyWatch/SettingsScreen.swift
 msgid "A countdown during the credits, which Back cancels. Off: playback stops at the end of the episode."
 msgstr ""
 
@@ -4746,7 +4751,6 @@ msgid "Next episode countdown"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
-#: ios/AlwyWatch/SettingsScreen.swift
 msgid "Remote and resuming"
 msgstr ""
 
@@ -4775,7 +4779,6 @@ msgid "Never"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
-#: ios/AlwyWatch/SettingsScreen.swift
 msgid "Pauses when the remote has not been touched for that long."
 msgstr ""
 
@@ -6548,6 +6551,7 @@ msgstr ""
 
 #: desktop/src/player.rs
 #: web/src/player.rs
+#: ios/AlwyWatch/PlayerView.swift
 msgid "Skip ad"
 msgstr ""
 
@@ -8066,6 +8070,7 @@ msgid "Paused for now. Invite people, then start: everyone starts at {time} at t
 msgstr ""
 
 #: web/src/prefs.rs
+#: ios/AlwyWatch/SettingsScreen.swift
 msgid "A countdown during the credits, which Cancel stops. Off: playback stops at the end of the episode."
 msgstr ""
 
@@ -9388,6 +9393,18 @@ msgstr ""
 #: ios/AlwyWatch/PlayerView.swift
 #: ios/AlwyWatch/Together.swift
 msgid "This file can't be played on this device."
+msgstr ""
+
+#: ios/AlwyWatch/SettingsScreen.swift
+msgid "Skip intros {intros} · next episode {next}"
+msgstr ""
+
+#: ios/AlwyWatch/SettingsScreen.swift
+msgid "Resuming and pausing"
+msgstr ""
+
+#: ios/AlwyWatch/SettingsScreen.swift
+msgid "Pauses when the screen has not been touched for that long."
 msgstr ""
 
 #: ios/AlwyWatch/Sync.swift
