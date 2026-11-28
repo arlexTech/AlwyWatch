@@ -432,7 +432,7 @@ final class Playback: ObservableObject {
         case .intro: skipLabel = tr("Skip intro")
         case .recap: skipLabel = tr("Skip recap")
         case .preview: skipLabel = tr("Skip preview")
-        case .commercial: skipLabel = tr("Skip")
+        case .commercial: skipLabel = tr("Skip ad")
         }
         // Credits with a next episode: count down, then play it (unless cancelled).
         if prompt.credits, core.getSettingOr("player.auto_next", "1") != "0", !countdownCancelled, player.rate > 0 {
