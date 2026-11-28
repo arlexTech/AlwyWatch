@@ -159,17 +159,17 @@ pub fn Leaving() -> impl IntoView {
             }
         });
     });
+    // The apps' filters: what leaves within a week, what I chose, what someone keeps.
     let shown = move || {
+        let now = now_s();
         items
             .get()
             .unwrap_or_default()
             .into_iter()
             .filter(|i| match filter.get() {
-                "undecided" => i.my_vote.is_none(),
-                "mine" => i
-                    .my_vote
-                    .as_ref()
-                    .is_some_and(|v| v.kind != VoteKind::DontCare),
+                "urgent" => short_label(i, now).1,
+                "mine" => i.my_vote.is_some(),
+                "kept" => i.protection != Protection::None,
                 _ => true,
             })
             .collect::<Vec<_>>()
@@ -185,7 +185,7 @@ pub fn Leaving() -> impl IntoView {
             </Show>
         </div>
         <div class="chips">
-            {[("all", tr!("All")), ("undecided", tr!("Not decided")), ("mine", tr!("Kept by me"))].map(|(k, l)| view! {
+            {[("all", tr!("All")), ("urgent", tr!("Within a week")), ("mine", tr!("My choices")), ("kept", tr!("Kept"))].map(|(k, l)| view! {
                 <button class="chip" class:selected=move || filter.get() == k on:click=move |_| filter.set(k)>{l}</button>
             }).collect_view()}
         </div>
@@ -196,7 +196,7 @@ pub fn Leaving() -> impl IntoView {
         })}
         // A filter that leaves nothing: say so instead of a blank page.
         {move || (items.with(|i| i.as_ref().is_some_and(|i| !i.is_empty())) && shown().is_empty()).then(|| view! {
-            <p class="muted">{if filter.get() == "undecided" { tr!("You've decided on every title.") } else { tr!("You keep none of these titles.") }}</p>
+            <p class="muted">{tr!("Nothing here.")}</p>
         })}
         // Keyed rows: a vote updates its own row, the others (and the focus) stay put.
         <div class="leaving">
@@ -353,8 +353,8 @@ fn KeepChoices(
     view! {
         <div class="actions">
             <button class="small" class:selected=is(VoteKind::KeepUntilWatched, None) aria-pressed=pressed(VoteKind::KeepUntilWatched, None) disabled=move || busy.get() on:click=move |_| v1(Some(req(VoteKind::KeepUntilWatched, None)))>{tr!("Until I watch it")}</button>
-            <button class="small" class:selected=is(VoteKind::KeepDays, Some(30)) aria-pressed=pressed(VoteKind::KeepDays, Some(30)) disabled=move || busy.get() on:click=move |_| v3(Some(req(VoteKind::KeepDays, Some(30))))>{tr!("Keep 30 days")}</button>
-            <button class="small" class:selected=is(VoteKind::KeepDays, Some(7)) aria-pressed=pressed(VoteKind::KeepDays, Some(7)) disabled=move || busy.get() on:click=move |_| v6(Some(req(VoteKind::KeepDays, Some(7))))>{tr!("Keep 7 days")}</button>
+            <button class="small" class:selected=is(VoteKind::KeepDays, Some(30)) aria-pressed=pressed(VoteKind::KeepDays, Some(30)) disabled=move || busy.get() on:click=move |_| v3(Some(req(VoteKind::KeepDays, Some(30))))>{trn!("Keep {n} more day", "Keep {n} more days", 30u32)}</button>
+            <button class="small" class:selected=is(VoteKind::KeepDays, Some(7)) aria-pressed=pressed(VoteKind::KeepDays, Some(7)) disabled=move || busy.get() on:click=move |_| v6(Some(req(VoteKind::KeepDays, Some(7))))>{trn!("Keep {n} more day", "Keep {n} more days", 7u32)}</button>
             <button class="small" class:selected=is(VoteKind::KeepForever, None) aria-pressed=pressed(VoteKind::KeepForever, None) disabled=move || busy.get() on:click=move |_| v2(Some(req(VoteKind::KeepForever, None)))>{tr!("Keep forever")}</button>
             <button class="small" class:selected=is(VoteKind::DontCare, None) aria-pressed=pressed(VoteKind::DontCare, None) disabled=move || busy.get() on:click=move |_| v4(Some(req(VoteKind::DontCare, None)))>{tr!("Fine to delete")}</button>
             {move || voted.get().then(|| {
@@ -952,9 +952,9 @@ pub fn Triage() -> impl IntoView {
                                 <div class="actions">
                                     {let (k1, k2, k3, k4) = (item.key.clone(), item.key.clone(), item.key.clone(), item.key.clone()); view! {
                                     <button class="primary" on:click=move |_| until(Some(k1.clone()))>{tr!("Until I watch it")}</button>
-                                    <button on:click=move |_| forever(Some(k2.clone()))>{tr!("♥ Forever")}</button>
-                                    <button on:click=move |_| days(Some(k3.clone()))>{tr!("Keep 30 days")}</button>
-                                    <button on:click=move |_| dont(Some(k4.clone()))>{tr!("✕ Fine to delete")}</button>
+                                    <button on:click=move |_| forever(Some(k2.clone()))>{tr!("Forever")}</button>
+                                    <button on:click=move |_| days(Some(k3.clone()))>{trn!("Keep {n} more day", "Keep {n} more days", 30u32)}</button>
+                                    <button on:click=move |_| dont(Some(k4.clone()))>{tr!("Fine to delete")}</button>
                                     }}
                                 </div>
                             </div>
