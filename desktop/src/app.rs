@@ -1553,6 +1553,10 @@ impl App {
             }
             let r = core.seerr_search(text).await;
             let Some(t) = this.upgrade() else { return };
+            // A slower earlier search must not replace the results of what is typed now.
+            if t.state.borrow().search_gen != generation {
+                return;
+            }
             match r {
                 Ok(results) => {
                     let cards = Self::result_cards(&results);
@@ -4873,7 +4877,10 @@ impl App {
                 }
             }
             let Some(this) = this.upgrade() else { return };
-            if this.state.borrow().search_gen != generation {
+            // A newer search, or the page left meanwhile: the grid is another page's now (a
+            // library opened while this one searched got these results instead of its titles).
+            if this.state.borrow().search_gen != generation || this.ui().get_page() != Page::Search
+            {
                 return;
             }
             if found.is_empty()
