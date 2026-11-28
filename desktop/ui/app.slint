@@ -1770,17 +1770,22 @@ component SettingToggle inherits HorizontalLayout {
     in property <string> subtitle;
     in property <bool> on;
     callback clicked();
+    spacing: 12px;
+    // The text wraps (a narrow window): a long line pushed the switch out of the card.
     VerticalLayout {
         alignment: center;
-        Text { text: root.title; color: Palette.text; font-weight: 700; }
-        if root.subtitle != "" : Text { text: root.subtitle; color: Palette.muted; font-size: 12px; }
+        horizontal-stretch: 1;
+        Text { text: root.title; color: Palette.text; font-weight: 700; wrap: word-wrap; }
+        if root.subtitle != "" : Text { text: root.subtitle; color: Palette.muted; font-size: 12px; wrap: word-wrap; }
     }
-    Rectangle { horizontal-stretch: 1; }
     Focusable {
         width: 48px;
         height: 28px;
         border-radius: 14px;
         background: root.on ? Palette.accent : Palette.surface-high;
+        // The keyboard's focus shows (it had no mark).
+        border-width: self.focus-on ? 2px : 0;
+        border-color: #ffffff;
         y: (parent.height - self.height) / 2;
         clicked => { root.clicked(); }
         Rectangle {
@@ -1809,16 +1814,17 @@ component SettingChoice inherits HorizontalLayout {
         }
     }
     callback clicked();
-    spacing: 10px;
+    spacing: 12px;
     VerticalLayout {
         alignment: center;
-        Text { text: root.title; color: Palette.text; font-weight: 700; }
-        if root.subtitle != "" : Text { text: root.subtitle; color: Palette.muted; font-size: 12px; }
+        horizontal-stretch: 1;
+        Text { text: root.title; color: Palette.text; font-weight: 700; wrap: word-wrap; }
+        if root.subtitle != "" : Text { text: root.subtitle; color: Palette.muted; font-size: 12px; wrap: word-wrap; }
     }
-    Rectangle { horizontal-stretch: 1; }
     // Opens the list of choices (the app's choice menu), the current one checked.
     pick := Focusable {
         y: (parent.height - self.height) / 2;
+        horizontal-stretch: 0;
         height: 40px;
         min-width: row.preferred-width;
         border-radius: 20px;
@@ -3976,10 +3982,10 @@ export component AppWindow inherits Window {
                                     spacing: 10px;
                                     VerticalLayout {
                                         alignment: center;
-                                        Text { text: a.label; color: Palette.text; font-weight: 700; }
-                                        Text { text: a.detail; color: Palette.muted; font-size: 12px; }
+                                        horizontal-stretch: 1;
+                                        Text { text: a.label; color: Palette.text; font-weight: 700; overflow: elide; }
+                                        Text { text: a.detail; color: Palette.muted; font-size: 12px; wrap: word-wrap; }
                                     }
-                                    Rectangle { horizontal-stretch: 1; }
                                     if !a.current : Button { label: @tr("Switch to this one"); clicked => { root.use-account(a.id); } }
                                     if a.current : Text { text: @tr("Showing now"); color: Palette.muted; vertical-alignment: center; }
                                     Button {
@@ -3993,10 +3999,10 @@ export component AppWindow inherits Window {
                                     spacing: 10px;
                                     VerticalLayout {
                                         alignment: center;
-                                        Text { text: l.label; color: Palette.text; font-weight: 700; }
+                                        horizontal-stretch: 1;
+                                        Text { text: l.label; color: Palette.text; font-weight: 700; overflow: elide; }
                                         Text { text: l.status != "" ? l.status : @tr("Linked to your account, not signed in on this device"); color: Palette.muted; font-size: 12px; wrap: word-wrap; }
                                     }
-                                    Rectangle { horizontal-stretch: 1; }
                                     Button { label: @tr("Sign in"); primary: true; clicked => { root.sign-in-linked(l.id); } }
                                 }
                                 HorizontalLayout {
