@@ -1033,7 +1033,13 @@ private fun SmallPill(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Icon(icon, null, Modifier.size(16.dp), tint = if (focused) Color.Black else OnSurface)
-        Text(label, style = MaterialTheme.typography.labelMedium, color = if (focused) Color.Black else OnSurface, maxLines = 1)
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (focused) Color.Black else OnSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -1284,6 +1290,7 @@ private fun Chip(text: String) {
         style = MaterialTheme.typography.labelMedium,
         color = Muted,
         maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
     )
 }
 
@@ -1320,6 +1327,7 @@ private fun androidx.compose.foundation.layout.RowScope.CaptionAction(
             style = MaterialTheme.typography.bodySmall,
             color = Muted,
             maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
     }

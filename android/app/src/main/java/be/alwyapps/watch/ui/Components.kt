@@ -505,6 +505,7 @@ fun PosterCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = Muted,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -575,7 +576,7 @@ fun SectionHeader(
                 Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (onTitle != null && !d.isTv) Icon(Icons.ChevronRight, null, Modifier.size(22.dp), tint = Muted)
             }
-            subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Muted, maxLines = 1) }
+            subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
         if (action != null && onAction != null) {
             FocusCard(onClick = onAction, shape = RoundedCornerShape(50)) {
@@ -877,7 +878,7 @@ fun ErrorBanner(
                 .clip(RoundedCornerShape(50))
                 .background(Danger),
         )
-        Text(message, Modifier.weight(1f), color = Muted, style = MaterialTheme.typography.bodyMedium, maxLines = 4)
+        Text(message, Modifier.weight(1f), color = Muted, style = MaterialTheme.typography.bodyMedium, maxLines = 4, overflow = TextOverflow.Ellipsis)
         ActionButton(tr("Retry"), onRetry)
     }
 }
@@ -944,7 +945,7 @@ fun ActionButton(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (icon != null) Icon(icon, null, Modifier.size(if (d.isTv) 24.dp else 20.dp), tint = fg)
-        Text(label, color = fg, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        Text(label, color = fg, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -987,7 +988,7 @@ fun IconAction(
                     OnSurface
                 },
         )
-        if (light) Text(contentDescription, color = Color.Black, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        if (light) Text(contentDescription, color = Color.Black, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -1214,7 +1215,13 @@ fun TabChip(
             .padding(horizontal = 20.dp, vertical = if (d.isTv) 11.dp else 10.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = if (selected) Color.Black else OnSurface, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        Text(
+            label,
+            color = if (selected) Color.Black else OnSurface,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

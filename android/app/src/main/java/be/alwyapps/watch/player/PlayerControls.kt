@@ -262,6 +262,7 @@ fun PlayerOverlay(
                                 if (devices > 1) trn("{name} · {n} device", "{name} · {n} devices", devices, "name" to m.name) else m.name,
                                 style = MaterialTheme.typography.titleMedium,
                                 maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }

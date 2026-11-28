@@ -34,6 +34,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import be.alwyapps.watch.data.Profile
@@ -168,7 +169,7 @@ private fun ProfileTile(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Avatar(p.name, 96)
-            Text(p.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, textAlign = TextAlign.Center)
+            Text(p.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             if (p.hasPin) Text(tr("PIN"), style = MaterialTheme.typography.labelSmall, color = Muted)
         }
     }
@@ -377,8 +378,8 @@ private fun SwitcherTile(
             } else {
                 Avatar(name, 64)
             }
-            Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 1, textAlign = TextAlign.Center)
-            Text(note, style = MaterialTheme.typography.labelSmall, color = Muted, maxLines = 1)
+            Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            Text(note, style = MaterialTheme.typography.labelSmall, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
