@@ -695,13 +695,51 @@ fn PlayerView(
             let _ = p.request_fullscreen();
         }
     };
+    // "Watch together" pressed while watching alone: the room dialog, where it starts from.
+    let dialog = RwSignal::new(false);
+    let picking = RwSignal::new(false);
+    // The side panels: audio, subtitles & quality; who watches together.
+    let panel = RwSignal::new(false);
+    let room_panel = RwSignal::new(false);
     let keys = window_event_listener(leptos::ev::keydown, move |ev| {
         pressed();
+        // Text fields only: the seek bar and the volume keep the player's keys.
         let typing = ev
             .target()
             .and_then(|t| t.dyn_into::<web_sys::HtmlElement>().ok())
-            .is_some_and(|e| matches!(e.tag_name().as_str(), "INPUT" | "TEXTAREA" | "SELECT"));
+            .is_some_and(|e| match e.tag_name().as_str() {
+                "TEXTAREA" | "SELECT" => true,
+                "INPUT" => e.get_attribute("type").as_deref() != Some("range"),
+                _ => false,
+            });
         if typing || ev.alt_key() || ev.ctrl_key() || ev.meta_key() {
+            return;
+        }
+        // The people picker closes itself; the room dialog, then a panel, here.
+        if picking.get_untracked() {
+            return;
+        }
+        if ev.key() == "Escape" {
+            if dialog.get_untracked() {
+                // As its Cancel (which also leaves the room it opened).
+                if let Ok(Some(b)) =
+                    leptos::prelude::document().query_selector(".room-dialog .room-cancel")
+                    && let Ok(b) = b.dyn_into::<web_sys::HtmlElement>()
+                {
+                    b.click();
+                }
+            } else if panel.get_untracked() {
+                panel.set(false);
+            } else if room_panel.get_untracked() {
+                room_panel.set(false);
+            } else {
+                return;
+            }
+            ev.prevent_default();
+            return;
+        }
+        // Not to the video behind the room dialog.
+        if dialog.get_untracked() {
             return;
         }
         let forward = match ev.key().as_str() {
@@ -712,11 +750,17 @@ fn PlayerView(
                 let Some(v) = video.get_untracked() else {
                     return;
                 };
-                // A focused button or the video itself already answers Space.
+                // A button reached with the keyboard, or the video itself, already answers
+                // Space. One last clicked with the mouse does not: Space still pauses (not
+                // full screen or Close again).
                 let on_control = ev
                     .target()
                     .and_then(|t| t.dyn_into::<web_sys::HtmlElement>().ok())
-                    .is_some_and(|e| matches!(e.tag_name().as_str(), "BUTTON" | "VIDEO" | "A"));
+                    .is_some_and(|e| match e.tag_name().as_str() {
+                        "VIDEO" => true,
+                        "BUTTON" | "A" => e.matches(":focus-visible").unwrap_or(true),
+                        _ => false,
+                    });
                 if k == " " && on_control {
                     return;
                 }
@@ -1124,10 +1168,7 @@ fn PlayerView(
 
     // This title isn't the room's (the room moved to one we don't have): don't send.
     let off_title = StoredValue::new(false);
-    // "Watch together" pressed while watching alone: the room dialog, where it starts from.
-    let dialog = RwSignal::new(false);
     let dialog_at = RwSignal::new(0u64);
-    let picking = RwSignal::new(false);
     // How long a seek takes to land while playing (a converted stream reloads): the next seek
     // aims that far ahead. Learnt from where the last seeks landed; `reseeks` = tries left.
     let seek_lead = StoredValue::new(0u64);
@@ -1610,8 +1651,6 @@ fn PlayerView(
     // The controls over the picture fade after a few still seconds while playing (a move, a
     // tap or a key brings them back; paused, or with a panel open, they stay).
     let idle = RwSignal::new(false);
-    let panel = RwSignal::new(false);
-    let room_panel = RwSignal::new(false);
     let wake_seq = StoredValue::new(0u32);
     let wake = move || {
         idle.set(false);
@@ -1905,7 +1944,7 @@ fn PlayerView(
                 // Center: play/pause (the loading ring around it), the next episode beside it.
                 <div class="pctl-center">
                     <span class="pround-slot" />
-                    <button class="pround big" class:loading=move || buffering.get() && !loaded.with(|l| matches!(l, Some(Err(_))))
+                    <button class="pround big" class:loading=move || buffering.get() && failure.with(Option::is_none) && !loaded.with(|l| matches!(l, Some(Err(_))))
                         on:click=move |_| { toggle_play(); wake() }
                         aria-label=move || if playing.get() { tr!("Pause") } else { tr!("Play") }>
                         {move || if playing.get() {
@@ -1965,7 +2004,7 @@ fn PlayerView(
                                 let people = together::group_members(&s);
                                 let n = people.len();
                                 view! {
-                                    <button class="ppill together" on:click=move |_| room_panel.update(|o| *o = !*o)>
+                                    <button class="ppill together" on:click=move |_| room_panel.update(|o| *o = !*o) aria-expanded=move || room_panel.get().to_string()>
                                         <span class="faces">
                                             {people.into_iter().take(4).map(|p| view! {
                                                 <Avatar user_key=p.member.user_key.clone() name=p.member.name.clone() avatar=p.member.avatar.clone() size=20 />
@@ -1985,7 +2024,9 @@ fn PlayerView(
                                 }).into_any()
                             }
                         }}
-                        <button class="ppill" on:click=move |_| { panel.update(|o| *o = !*o); wake() } aria-expanded=move || panel.get().to_string()>
+                        <button class="ppill" on:click=move |_| { panel.update(|o| *o = !*o); wake() } aria-expanded=move || panel.get().to_string()
+                            // Its words are hidden on phones.
+                            aria-label=tr!("Audio, subtitles & quality") title=tr!("Audio, subtitles & quality")>
                             <crate::icons::Icon path=crate::icons::SUBTITLES />
                             <span class="plabel">{tr!("Audio, subtitles & quality")}</span>
                         </button>
@@ -2088,10 +2129,14 @@ fn PlayerView(
             }}
             {move || room.waiting.get().filter(|_| joined()).or_else(|| room.note.get()).map(|n| view! { <div class="toast" role="status">{n}</div> })}
             {move || dialog.get().then(|| {
+                // One start at a time (a double click started the room twice).
+                let starting = RwSignal::new(false);
                 let start = move |_| {
+                    if starting.get_untracked() { return; }
                     let Some((code, me)) = room.ids() else { return };
                     let Some(k) = state::ctx().keep_client() else { return };
                     let from = video.get_untracked().map_or(dialog_at.get_untracked(), |v| (v.current_time() * 1000.0) as u64);
+                    starting.set(true);
                     spawn_local(async move {
                         match k.together_start(&code, &me, from).await {
                             Ok(s) => {
@@ -2106,6 +2151,7 @@ fn PlayerView(
                             }
                             Err(e) => {
                                 room.note.try_set(Some(together::plain_together(&e)));
+                                starting.try_set(false);
                             }
                         }
                     });
@@ -2148,10 +2194,10 @@ fn PlayerView(
                             })}
                             <div class="actions">
                                 <button disabled=move || room.state.with(|s| s.is_none()) on:click=move |_| picking.set(true)>{tr!("Invite people")}</button>
-                                <button class="primary" disabled=move || room.state.with(|s| s.is_none()) on:click=start>
+                                <button class="primary" disabled=move || starting.get() || room.state.with(|s| s.is_none()) on:click=start>
                                     {move || tr!("Start at {time}", time = fmt_time(dialog_at.get()))}
                                 </button>
-                                <button class="subtle" on:click=cancel>{tr!("Cancel")}</button>
+                                <button class="subtle room-cancel" on:click=cancel>{tr!("Cancel")}</button>
                             </div>
                         </div>
                     </div>
