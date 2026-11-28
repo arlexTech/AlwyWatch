@@ -2311,6 +2311,7 @@ msgid "Open the show"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
+#: web/src/browse.rs
 #: ios/AlwyWatch/DetailView.swift
 msgid "Resume {episode} from {time}"
 msgstr ""
@@ -2322,6 +2323,7 @@ msgid "Resume from {time}"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
+#: web/src/browse.rs
 #: ios/AlwyWatch/DetailView.swift
 msgid "Play {episode}"
 msgstr ""
@@ -2344,6 +2346,7 @@ msgid "Watched or not"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
+#: web/src/extra.rs
 #: desktop/ui/app.slint
 msgid "In my list"
 msgstr ""
@@ -2802,7 +2805,6 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
 #: desktop/src/app.rs
-#: web/src/request.rs
 msgid "Downloading"
 msgstr ""
 
@@ -3128,6 +3130,7 @@ msgid "New in {library}"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/HomeScreen.kt
+#: web/src/browse.rs
 #: ios/AlwyWatch/HomeView.swift
 msgid "Recently added in {library}"
 msgstr ""
@@ -3216,6 +3219,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
+#: web/src/keep.rs
 #: ios/AlwyWatch/Keep.swift
 msgid "Keep {n} more day"
 msgid_plural "Keep {n} more days"
@@ -3391,13 +3395,12 @@ msgid "Until I watch it"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
-#: web/src/keep.rs
 #: desktop/ui/app.slint
+#: ios/AlwyWatch/Triage.swift
 msgid "Keep 30 days"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
-#: web/src/keep.rs
 #: desktop/ui/app.slint
 msgid "Keep 7 days"
 msgstr ""
@@ -3464,11 +3467,13 @@ msgid "Admin"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
+#: web/src/keep.rs
 #: ios/AlwyWatch/Keep.swift
 msgid "Within a week"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
+#: web/src/keep.rs
 #: ios/AlwyWatch/Keep.swift
 msgid "My choices"
 msgstr ""
@@ -3516,8 +3521,8 @@ msgid "Done"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
+#: web/src/keep.rs
 #: desktop/ui/app.slint
-#: ios/AlwyWatch/Triage.swift
 msgid "Forever"
 msgstr ""
 
@@ -3689,7 +3694,7 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
 #: desktop/src/app.rs
-#: ios/AlwyWatch/LibraryView.swift
+#: web/src/browse.rs
 msgid "A–Z"
 msgstr ""
 
@@ -4280,6 +4285,7 @@ msgid "Open one to see it and request it"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SearchScreen.kt
+#: web/src/browse.rs
 #: ios/AlwyWatch/SearchView.swift
 msgid "No results for “{query}”."
 msgstr ""
@@ -4850,6 +4856,7 @@ msgid "Audio language"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: web/src/prefs.rs
 #: ios/AlwyWatch/SettingsScreen.swift
 msgid "Original (the file's default)"
 msgstr ""
@@ -5092,8 +5099,8 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/TogetherScreen.kt
+#: web/src/together.rs
 #: desktop/ui/app.slint
-#: ios/AlwyWatch/Together.swift
 msgid "Send {n} invitation"
 msgid_plural "Send {n} invitations"
 msgstr[0] ""
@@ -5216,21 +5223,25 @@ msgid "They're in the waiting room."
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/TogetherScreen.kt
+#: web/src/together.rs
 #: ios/AlwyWatch/Together.swift
 msgid "Leave this room?"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/TogetherScreen.kt
+#: web/src/together.rs
 #: ios/AlwyWatch/Together.swift
 msgid "You're the host: the room stays open for the others and one of them becomes the host."
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/TogetherScreen.kt
+#: web/src/together.rs
 #: ios/AlwyWatch/Together.swift
 msgid "You're alone in it: the room closes, and the invitations you sent are withdrawn."
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/TogetherScreen.kt
+#: web/src/together.rs
 #: ios/AlwyWatch/Together.swift
 msgid "To come back, you'll need a new invitation."
 msgstr ""
@@ -5647,7 +5658,6 @@ msgstr ""
 
 #: core/media-api/src/quality.rs
 #: desktop/src/app.rs
-#: web/src/prefs.rs
 msgid "Original"
 msgstr ""
 
@@ -6194,6 +6204,7 @@ msgid "Pick at least one season."
 msgstr ""
 
 #: desktop/src/app.rs
+#: web/src/request.rs
 msgid "Could not request {title}: {error}"
 msgstr ""
 
@@ -6645,6 +6656,10 @@ msgid "This username is taken, here or on {server}: choose another."
 msgstr ""
 
 #: web/src/account.rs
+msgid "Invitation code (if you have one)"
+msgstr ""
+
+#: web/src/account.rs
 #: desktop/ui/app.slint
 msgid "Password again"
 msgstr ""
@@ -6817,6 +6832,10 @@ msgstr ""
 
 #: web/src/account.rs
 msgid "Sign this device out of your account?"
+msgstr ""
+
+#: web/src/account.rs
+msgid "That device is signed out."
 msgstr ""
 
 #: web/src/account.rs
@@ -7558,10 +7577,6 @@ msgid "ended"
 msgstr ""
 
 #: web/src/browse.rs
-msgid "Recently added · {library}"
-msgstr ""
-
-#: web/src/browse.rs
 msgid "Can't reach your servers right now. Showing what was here last time."
 msgstr ""
 
@@ -7576,10 +7591,6 @@ msgstr ""
 
 #: web/src/browse.rs
 msgid "Sort by"
-msgstr ""
-
-#: web/src/browse.rs
-msgid "A to Z"
 msgstr ""
 
 #: web/src/browse.rs
@@ -7623,14 +7634,6 @@ msgid "{season} of {show}"
 msgstr ""
 
 #: web/src/browse.rs
-msgid "Resume S{season} E{episode}"
-msgstr ""
-
-#: web/src/browse.rs
-msgid "Play S{season} E{episode}"
-msgstr ""
-
-#: web/src/browse.rs
 msgid "Couldn't load the seasons."
 msgstr ""
 
@@ -7648,10 +7651,6 @@ msgstr ""
 
 #: web/src/browse.rs
 msgid "Some of your servers didn't answer: their titles are missing here."
-msgstr ""
-
-#: web/src/browse.rs
-msgid "Nothing found."
 msgstr ""
 
 #: web/src/browse.rs
@@ -7682,18 +7681,6 @@ msgstr ""
 
 #: web/src/dashboard.rs
 msgid "Can't reach the server right now."
-msgstr ""
-
-#: web/src/extra.rs
-msgid "✓ Watched · mark unwatched"
-msgstr ""
-
-#: web/src/extra.rs
-msgid "★ In my list · remove"
-msgstr ""
-
-#: web/src/extra.rs
-msgid "☆ Add to my list"
 msgstr ""
 
 #: web/src/extra.rs
@@ -7775,14 +7762,6 @@ msgid "What the server will delete, soonest first. Keep what you want to watch o
 msgstr ""
 
 #: web/src/keep.rs
-msgid "Not decided"
-msgstr ""
-
-#: web/src/keep.rs
-msgid "Kept by me"
-msgstr ""
-
-#: web/src/keep.rs
 #: desktop/ui/app.slint
 msgid "Nothing is leaving. Nothing to do."
 msgstr ""
@@ -7801,14 +7780,6 @@ msgstr ""
 
 #: web/src/keep.rs
 msgid "Back to Leaving soon"
-msgstr ""
-
-#: web/src/keep.rs
-msgid "♥ Forever"
-msgstr ""
-
-#: web/src/keep.rs
-msgid "✕ Fine to delete"
 msgstr ""
 
 #: web/src/keep.rs
@@ -7840,7 +7811,15 @@ msgid "Forever blocked"
 msgstr ""
 
 #: web/src/keep.rs
+msgid "Most titles kept forever"
+msgstr ""
+
+#: web/src/keep.rs
 msgid "Max forever: {limit}"
+msgstr ""
+
+#: web/src/keep.rs
+msgid "Longest keep in days"
 msgstr ""
 
 #: web/src/keep.rs
@@ -7848,7 +7827,7 @@ msgid "Max days: {limit}"
 msgstr ""
 
 #: web/src/keep.rs
-msgid "Everyone can keep forever by default. Click a value to change it."
+msgid "Everyone can keep forever by default."
 msgstr ""
 
 #: web/src/keep.rs
@@ -8069,6 +8048,11 @@ msgstr ""
 msgid "Paused for now. Invite people, then start: everyone starts at {time} at the same moment, once all of them have loaded it."
 msgstr ""
 
+#: web/src/player.rs
+#: desktop/ui/app.slint
+msgid "Keep watching"
+msgstr ""
+
 #: web/src/prefs.rs
 #: ios/AlwyWatch/SettingsScreen.swift
 msgid "A countdown during the credits, which Cancel stops. Off: playback stops at the end of the episode."
@@ -8245,7 +8229,15 @@ msgid "Show · partly on your servers"
 msgstr ""
 
 #: web/src/request.rs
+msgid "Show · on your servers"
+msgstr ""
+
+#: web/src/request.rs
 msgid "Show · not on your servers"
+msgstr ""
+
+#: web/src/request.rs
+msgid "Movie · on your servers"
 msgstr ""
 
 #: web/src/request.rs
@@ -8254,10 +8246,6 @@ msgstr ""
 
 #: web/src/request.rs
 msgid "Open on your server"
-msgstr ""
-
-#: web/src/request.rs
-msgid "Couldn't request {title}: {error}"
 msgstr ""
 
 #: web/src/request.rs
@@ -8274,10 +8262,6 @@ msgstr ""
 
 #: web/src/request.rs
 msgid "Couldn't request them: {error}"
-msgstr ""
-
-#: web/src/request.rs
-msgid "Only Seerr managers can see everyone's requests."
 msgstr ""
 
 #: web/src/request.rs
@@ -8465,7 +8449,7 @@ msgid "Media servers, Maintainerr, Seerr, Tautulli, email, sign-up"
 msgstr ""
 
 #: web/src/signin.rs
-msgid "Sign-ins and settings are kept in this browser, not synced with your other devices. Sign out on shared computers."
+msgid "Sign-ins are kept in this browser only. Playback settings and your list of servers follow your AlwyWatch account. Sign out on shared computers."
 msgstr ""
 
 #: web/src/signin.rs
@@ -8554,12 +8538,6 @@ msgstr ""
 #: web/src/together.rs
 msgid "You can invite up to {n} person at a time."
 msgid_plural "You can invite up to {n} people at a time."
-msgstr[0] ""
-msgstr[1] ""
-
-#: web/src/together.rs
-msgid "Invite {n} person"
-msgid_plural "Invite {n} people"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -8734,10 +8712,6 @@ msgstr ""
 
 #: desktop/ui/app.slint
 msgid "·  ends at {}"
-msgstr ""
-
-#: desktop/ui/app.slint
-msgid "Keep watching"
 msgstr ""
 
 #: desktop/ui/app.slint
