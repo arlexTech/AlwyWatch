@@ -105,9 +105,19 @@ fun tabs(): List<Tab> {
     val d = LocalDimens.current
     val rail = usesRail()
     val services = keepServices()
-    val out = mutableListOf(Tab(Route.Home, tr("Home"), Icons.Home, Icons.HomeFilled))
-    if (rail) out += Tab(Route.Watchlist, tr("My list"), Icons.Bookmark, Icons.BookmarkFilled)
+    // The web's order: the app's own pages, then the libraries. Search heads the rail and
+    // Settings ends it (the web has both in its top bar, out of the list).
+    val out = mutableListOf<Tab>()
     if (rail) out += Tab(Route.Search, tr("Search"), Icons.Search)
+    out += Tab(Route.Home, tr("Home"), Icons.Home, Icons.HomeFilled)
+    if (rail) out += Tab(Route.Watchlist, tr("My list"), Icons.Bookmark, Icons.BookmarkFilled)
+    // Leaving soon needs Maintainerr behind the AlwyWatch server. The narrow bottom bar says it short.
+    if (core.keepActive() && services.leavingSoon) out += Tab(Route.LeavingSoon, if (rail) tr("Leaving soon") else tr("Leaving"), Icons.Hourglass)
+    // Watch together goes through the AlwyWatch server.
+    if (core.keepActive()) out += Tab(Route.Together, tr("Together"), Icons.Group)
+    // Requests (Seerr), when connected: with the other pages (Settings only sets them up).
+    if (requestsAvailable(core, services)) out += Tab(Route.Requests, tr("Requests"), Icons.Add)
+    if (rail && !d.isTv) out += Tab(Route.Downloads, tr("Downloads"), Icons.Download)
     if (rail) {
         // Libraries as destinations (from the cached home: no network).
         val account = LocalAccount.current
@@ -118,13 +128,6 @@ fun tabs(): List<Tab> {
             out += Tab(Route.Library(lib.id, lib.title), lib.title, icon)
         }
     }
-    // Leaving soon needs Maintainerr behind the AlwyWatch server.
-    if (core.keepActive() && services.leavingSoon) out += Tab(Route.LeavingSoon, tr("Leaving"), Icons.Hourglass)
-    // Watch together goes through the AlwyWatch server.
-    if (core.keepActive()) out += Tab(Route.Together, tr("Together"), Icons.Group)
-    // Requests (Seerr), when connected: with the other pages (Settings only sets them up).
-    if (requestsAvailable(core, services)) out += Tab(Route.Requests, tr("Requests"), Icons.Add)
-    if (rail && !d.isTv) out += Tab(Route.Downloads, tr("Downloads"), Icons.Download)
     if (rail) out += Tab(Route.Settings, tr("Settings"), Icons.Settings)
     return out
 }
@@ -150,7 +153,7 @@ fun AppScaffold(content: @Composable () -> Unit) {
         return
     }
     val tabs = tabs()
-    val selected = tabs.firstOrNull { it.route == nav.current }?.route ?: tabs.first().route
+    val selected = tabs.firstOrNull { it.route == nav.current }?.route ?: Route.Home
     // Phone with nothing but Home to switch to: no bottom bar at all.
     if (!rail && tabs.size < 2) {
         Box(if (edgeToEdge) Modifier.fillMaxSize().navigationBarsPadding().imePadding() else Modifier.fillMaxSize().safeDrawingPadding()) { content() }
