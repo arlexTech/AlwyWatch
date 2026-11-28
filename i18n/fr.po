@@ -952,8 +952,8 @@ msgid "Sign in to AlwyWatch"
 msgstr "Se connecter à AlwyWatch"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
+#: web/src/account.rs
 #: desktop/ui/app.slint
-#: ios/AlwyWatch/SignInView.swift
 msgid "Sign in with a code"
 msgstr "Se connecter avec un code"
 
@@ -5367,8 +5367,8 @@ msgid "SIGN IN WITH A CODE"
 msgstr "SE CONNECTER AVEC UN CODE"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/Transfer.kt
+#: web/src/account.rs
 #: desktop/ui/app.slint
-#: ios/AlwyWatch/SignInView.swift
 msgid "Or on a device where you're signed in: Settings → This device → Sign in another device, and type this code."
 msgstr "Ou, sur un appareil où vous êtes connecté : Paramètres → Cet appareil → Connecter un autre appareil, puis saisissez ce code."
 
@@ -6557,6 +6557,22 @@ msgstr "Pas encore de compte ?"
 #: web/src/account.rs
 msgid "Create one with an invitation"
 msgstr "Créez-en un avec une invitation"
+
+#: web/src/account.rs
+msgid "This browser can't do this. Use your password."
+msgstr "Ce navigateur ne le permet pas. Utilisez votre mot de passe."
+
+#: web/src/account.rs
+msgid "That device has no AlwyWatch account to share. Sign in with your password."
+msgstr "Cet appareil n'a pas de compte AlwyWatch à partager. Connectez-vous avec votre mot de passe."
+
+#: web/src/account.rs
+msgid "Scan this QR code with a phone signed in to AlwyWatch."
+msgstr "Scannez ce QR code avec un téléphone connecté à AlwyWatch."
+
+#: web/src/account.rs
+msgid "Check that the other device shows {check}."
+msgstr "Vérifiez que l'autre appareil affiche {check}."
 
 #: web/src/account.rs
 msgid "This invitation can't be used"

@@ -947,8 +947,8 @@ msgid "Sign in to AlwyWatch"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
+#: web/src/account.rs
 #: desktop/ui/app.slint
-#: ios/AlwyWatch/SignInView.swift
 msgid "Sign in with a code"
 msgstr ""
 
@@ -5362,8 +5362,8 @@ msgid "SIGN IN WITH A CODE"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/Transfer.kt
+#: web/src/account.rs
 #: desktop/ui/app.slint
-#: ios/AlwyWatch/SignInView.swift
 msgid "Or on a device where you're signed in: Settings → This device → Sign in another device, and type this code."
 msgstr ""
 
@@ -6551,6 +6551,22 @@ msgstr ""
 
 #: web/src/account.rs
 msgid "Create one with an invitation"
+msgstr ""
+
+#: web/src/account.rs
+msgid "This browser can't do this. Use your password."
+msgstr ""
+
+#: web/src/account.rs
+msgid "That device has no AlwyWatch account to share. Sign in with your password."
+msgstr ""
+
+#: web/src/account.rs
+msgid "Scan this QR code with a phone signed in to AlwyWatch."
+msgstr ""
+
+#: web/src/account.rs
+msgid "Check that the other device shows {check}."
 msgstr ""
 
 #: web/src/account.rs

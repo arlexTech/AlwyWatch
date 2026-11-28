@@ -132,6 +132,7 @@ dependencies = [
  "leptos_router",
  "media-api",
  "net",
+ "qrcodegen",
  "seerr",
  "serde",
  "serde_json",

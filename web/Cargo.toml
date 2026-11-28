@@ -17,6 +17,9 @@ seerr = { workspace = true }
 net = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+# The QR code of "Sign in with a code" (scanned by a phone signed in to AlwyWatch). Same crate as
+# the apps', pure Rust, a few KB of wasm.
+qrcodegen = "1.8"
 # UI: fine-grained reactive, client-side rendering only (no server functions).
 leptos = { version = "0.8", features = ["csr"] }
 # URLs per page, so the browser's back button and links work.

@@ -291,8 +291,11 @@ pub fn AccountSignIn(#[prop(into)] next: String) -> impl IntoView {
         });
     };
     let next3 = next.clone();
+    let by_code = RwSignal::new(false);
+    let next4 = next.clone();
     view! {
-        <form class="form" on:submit=submit>
+        {move || by_code.get().then(|| view! { <CodeSignIn next=next4.clone() on_cancel=move || by_code.set(false) /> })}
+        <form class="form" on:submit=submit style:display=move || if by_code.get() { "none" } else { "" }>
             <h2>{tr!("AlwyWatch account")}</h2>
             <label>{tr!("Username")}<input autocomplete="username webauthn" autocapitalize="off" spellcheck="false"
                 prop:value=move || user.get() on:input=move |ev| user.set(event_target_value(&ev)) /></label>
@@ -310,6 +313,7 @@ pub fn AccountSignIn(#[prop(into)] next: String) -> impl IntoView {
                         {pocket.then(|| view! { <button type="button" on:click=move |_| start_pocket_id(&to)>{tr!("Sign in with Pocket ID")}</button> })}
                     }
                 }}
+                <button type="button" on:click=move |_| by_code.set(true)>{tr!("Sign in with a code")}</button>
             </div>
             {move || options.get().flatten().filter(|o| o.password_reset).map(|_| view! {
                 <p class="muted small"><A href="/forgot">{tr!("Forgot password?")}</A></p>
@@ -320,6 +324,133 @@ pub fn AccountSignIn(#[prop(into)] next: String) -> impl IntoView {
             {move || error.get().map(|e| view! { <ErrorText text=e /> })}
         </form>
     }
+}
+
+/// "Sign in with a code" (Quick Connect, this browser being the new device): shows a code, its
+/// check number and a QR code of the approval page; once a signed-in device approves it, the
+/// AlwyWatch account it gives signs this browser in (and its linked logins). A new code when
+/// one expires. Sign-ins sent sealed by an app are not used here: the linked logins follow
+/// the account.
+#[component]
+fn CodeSignIn(#[prop(into)] next: String, on_cancel: impl Fn() + 'static) -> impl IntoView {
+    use keep_service::transfer::{self, Recipient, TransferStart};
+    let c = state::ctx();
+    let shown = RwSignal::new(None::<(String, String, String)>);
+    let error = RwSignal::new(None::<String>);
+    let alive = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
+    {
+        let alive = alive.clone();
+        on_cleanup(move || alive.store(false, std::sync::atomic::Ordering::Relaxed));
+    }
+    let navigate = use_navigate();
+    spawn_local(async move {
+        let base = Ctx::origin();
+        while alive.load(std::sync::atomic::Ordering::Relaxed) {
+            let key = match Recipient::new() {
+                Ok(k) => k,
+                Err(_) => {
+                    error.try_set(Some(tr!("This browser can't do this. Use your password.")));
+                    return;
+                }
+            };
+            let start = TransferStart {
+                public_key: transfer::to_hex(key.public_key()),
+                device: DEVICE.into(),
+            };
+            let started = match KeepClient::transfer_start(&c.http, &base, &start).await {
+                Ok(s) => s,
+                Err(e) => {
+                    error.try_set(Some(account::explain(&e, false)));
+                    state::sleep(5_000).await;
+                    continue;
+                }
+            };
+            error.try_set(None);
+            let link = format!("{}/q/{}", base.trim_end_matches('/'), started.code);
+            shown.try_set(Some((
+                started.code.clone(),
+                transfer::check_number(key.public_key()),
+                qr_svg(&link),
+            )));
+            let until = js_sys::Date::now() + started.expires_in as f64 * 1000.0;
+            while alive.load(std::sync::atomic::Ordering::Relaxed) && js_sys::Date::now() < until {
+                state::sleep(2_000).await;
+                if !alive.load(std::sync::atomic::Ordering::Relaxed) {
+                    return;
+                }
+                match KeepClient::transfer_poll(&c.http, &base, &started.handle).await {
+                    Ok(None) => {}
+                    Ok(Some(got)) => {
+                        let Some(token) = got.account_token else {
+                            error.try_set(Some(tr!("That device has no AlwyWatch account to share. Sign in with your password.")));
+                            break;
+                        };
+                        match KeepClient::account(c.http.clone(), &base, &token)
+                            .account_me()
+                            .await
+                        {
+                            Ok(v) => {
+                                c.set_account(&token, &v);
+                                let to = if crate::signin::sign_in_all_linked(&c).await > 0 {
+                                    "/"
+                                } else {
+                                    next.as_str()
+                                };
+                                navigate(to, Default::default());
+                                return;
+                            }
+                            Err(e) => {
+                                error.try_set(Some(account::explain(&e, false)));
+                                break;
+                            }
+                        }
+                    }
+                    // Expired or already used: a new code.
+                    Err(_) => break,
+                }
+            }
+        }
+    });
+    view! {
+        <div class="form">
+            <h2>{tr!("Sign in with a code")}</h2>
+            {move || match shown.get() {
+                None => view! { <crate::ui::Loading /> }.into_any(),
+                Some((code, check, svg)) => view! {
+                    <p class="muted">{tr!("Scan this QR code with a phone signed in to AlwyWatch.")}</p>
+                    <div class="qr" inner_html=svg></div>
+                    <p class="code">{code}</p>
+                    <p class="muted small">{tr!("Or on a device where you're signed in: Settings → This device → Sign in another device, and type this code.")}</p>
+                    <p class="muted small">{
+                        let (before, after) = crate::ui::around(&tr!("Check that the other device shows {check}."), "{check}");
+                        view! { {before}<strong>{check}</strong>{after} }
+                    }</p>
+                }.into_any(),
+            }}
+            {move || error.get().map(|e| view! { <ErrorText text=e /> })}
+            <div class="actions"><button type="button" on:click=move |_| on_cancel()>{tr!("Back")}</button></div>
+        </div>
+    }
+}
+
+/// A QR code as an SVG (dark modules on white, with the quiet zone).
+fn qr_svg(text: &str) -> String {
+    let Ok(q) = qrcodegen::QrCode::encode_text(text, qrcodegen::QrCodeEcc::Medium) else {
+        return String::new();
+    };
+    let n = q.size();
+    let mut path = String::new();
+    for y in 0..n {
+        for x in 0..n {
+            if q.get_module(x, y) {
+                path.push_str(&format!("M{},{}h1v1h-1z", x + 4, y + 4));
+            }
+        }
+    }
+    format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {s} {s}" shape-rendering="crispEdges"><rect width="{s}" height="{s}" fill="#fff"/><path d="{path}" fill="#000"/></svg>"##,
+        s = n + 8
+    )
 }
 
 /// `/join` and `/join/:code`: a new AlwyWatch account (username + password). With an
