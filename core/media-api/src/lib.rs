@@ -341,13 +341,13 @@ pub(crate) fn file_name(path: &str) -> Option<String> {
 pub const SHOW_CONTINUE_WEEKS: i64 = 16;
 
 /// A watched title that was reopened for a moment (servers keep that position and list it
-/// as "in progress"): not something to continue. Its show's next episode takes the place.
-/// A real rewatch counts once it is past two minutes or 5 % of the title, and only for films:
-/// a watched episode is never continued (as on Plex, which leaves such places but doesn't list
-/// them).
+/// as "in progress"): not something to continue; a show's next episode takes the place. A
+/// real rewatch (past two minutes or 5 % of the title: an episode watched again after
+/// falling asleep, a film seen again) continues. Plex keeps stale places on watched episodes
+/// but doesn't list them as in progress, so they don't come here.
 pub fn finished_and_barely_reopened(i: &Item) -> bool {
     let limit = (i.runtime_ms.unwrap_or(0) / 20).max(120_000);
-    i.user.played && (i.kind != ItemKind::Movie || i.user.position_ms < limit)
+    i.user.played && i.user.position_ms < limit
 }
 
 /// "Continue watching", the same in every app: in-progress items and next episodes in one list

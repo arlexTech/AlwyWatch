@@ -3542,7 +3542,7 @@ mod continue_watching_tests {
     }
 
     #[test]
-    fn a_watched_episode_gives_way_to_the_next_one_a_watched_film_resumes() {
+    fn a_reopened_watched_title_gives_way_a_real_rewatch_resumes() {
         let now = unix_now();
         // Episode 5 is watched but the server kept a position 1:42 into it; episode 6 is next.
         let mut reopened = ep("e5", "S", Some(now - 60), 102_000);
@@ -3555,9 +3555,10 @@ mod continue_watching_tests {
                 .collect()
         };
         assert_eq!(ids(&[reopened.clone()]), ["e6"]);
-        // Even far into it: as on Plex, the show continues with its next episode.
+        // Watched again for real (fell asleep the first time, stopped halfway): that episode
+        // continues, not the next one (it is the more recent of the show's two).
         reopened.user.position_ms = 600_000;
-        assert_eq!(ids(&[reopened.clone()]), ["e6"]);
+        assert_eq!(ids(&[reopened.clone()]), ["e5"]);
         // A watched film being watched again (past two minutes) resumes; reopened, it doesn't.
         let mut film = reopened;
         film.kind = ItemKind::Movie;
