@@ -53,14 +53,12 @@ enum DeviceProfiles {
 /// Shows Apple's player full screen (its controls, AirPlay, audio and subtitle tracks of the
 /// file) and keeps the playback alive in picture in picture after it is dismissed.
 @MainActor
-final class PlayerPresenter: NSObject, AVPlayerViewControllerDelegate {
+final class PlayerPresenter: NSObject, AVPlayerViewControllerDelegate, UIGestureRecognizerDelegate {
     static let shared = PlayerPresenter()
     private var vc: PlayerViewController?
     private var playback: Playback?
     private var onClose: (() -> Void)?
     private var inPip = false
-    /// Keeps "Skip intro" / "Next episode" in the player's own controls.
-    private var promptSink: AnyCancellable?
 
     func play(_ request: PlayRequest, core: AlwyWatch, onClose: @escaping () -> Void = {}) {
         finish()
@@ -95,18 +93,12 @@ final class PlayerPresenter: NSObject, AVPlayerViewControllerDelegate {
             prompt.view.trailingAnchor.constraint(equalTo: vc.view.safeAreaLayoutGuide.trailingAnchor, constant: -16),
             prompt.view.bottomAnchor.constraint(equalTo: vc.view.safeAreaLayoutGuide.bottomAnchor, constant: -84),
         ])
-        // The floating prompt goes after 10 s; the player's controls keep it as a button.
-        promptSink = playback.$skipLabel.combineLatest(playback.$nearEnd)
-            .sink { [weak vc, weak playback] label, nearEnd in
-                guard let vc else { return }
-                if nearEnd {
-                    vc.contextualActions = [UIAction(title: tr("Next episode"), image: UIImage(systemName: "forward.end.fill")) { [weak playback] _ in playback?.playNext() }]
-                } else if let label {
-                    vc.contextualActions = [UIAction(title: label, image: UIImage(systemName: "forward.end.fill")) { [weak playback] _ in playback?.skip() }]
-                } else {
-                    vc.contextualActions = []
-                }
-            }
+        // The floating prompt goes after 10 s; a tap (which also shows the player's controls)
+        // brings it back for 10 s. Recognized alongside AVKit's own taps, never instead.
+        let tap = UITapGestureRecognizer(target: self, action: #selector(wakePrompt))
+        tap.cancelsTouchesInView = false
+        tap.delegate = self
+        vc.view.addGestureRecognizer(tap)
         self.vc = vc
         self.playback = playback
         self.onClose = onClose
@@ -118,12 +110,22 @@ final class PlayerPresenter: NSObject, AVPlayerViewControllerDelegate {
     /// A playback is showing (or in picture in picture).
     var isOpen: Bool { playback != nil }
 
+    @objc private func wakePrompt() {
+        playback?.promptWake += 1
+    }
+
+    nonisolated func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer,
+        shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
+    ) -> Bool {
+        true
+    }
+
     private func finish() {
         TogetherInbox.shared.playerVisible = false
         if playback != nil { NotificationCenter.default.post(name: .playbackEnded, object: nil) }
         playback?.stop()
         playback = nil
-        promptSink = nil
         vc = nil
         inPip = false
         let done = onClose
@@ -175,9 +177,11 @@ final class PlayerViewController: AVPlayerViewController {
 /// "Skip intro" or "Next episode" (with its countdown during the credits), like Android.
 struct PlayerPrompt: View {
     @ObservedObject var playback: Playback
-    /// Shown 10 s: then only in the player's controls (a running countdown stays).
+    /// Shown 10 s, and again 10 s after a tap (a running countdown stays).
     @State private var expired = false
-    private var promptKey: String? { playback.nearEnd ? "next" : playback.skipLabel }
+    private var promptKey: String? {
+        (playback.nearEnd ? "next" : playback.skipLabel).map { "\($0)#\(playback.promptWake)" }
+    }
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 8) {
@@ -244,6 +248,8 @@ final class Playback: ObservableObject {
     @Published private(set) var skipLabel: String?
     @Published private(set) var nearEnd = false
     @Published private(set) var upNextIn: Int?
+    /// Bumped by a tap on the video: the floating prompt shows again for 10 s.
+    @Published var promptWake = 0
     @Published private(set) var togetherNote: String?
     @Published private(set) var togetherWaiting: String?
     var onError: ((String) -> Void)?
