@@ -239,7 +239,6 @@ fn Shell(children: ChildrenFn) -> impl IntoView {
                 <Show when=signed_in>
                     <TopSearch />
                     <A href="/search" attr:class="iconbtn search-icon" attr:aria-label=tr!("Search") attr:title=tr!("Search")><Icon path=icons::SEARCH /></A>
-                    <A href="/list" attr:class="iconbtn" attr:aria-label=tr!("My list") attr:title=tr!("My list")><Icon path=icons::BOOKMARK /></A>
                 </Show>
                 <A href="/settings" attr:class="iconbtn" attr:aria-label=tr!("Settings") attr:title=tr!("Settings")><Icon path=icons::SETTINGS /></A>
                 <profiles::ProfileMenu />
@@ -250,8 +249,8 @@ fn Shell(children: ChildrenFn) -> impl IntoView {
                         <A href="/" exact=true><Icon path=icons::HOME /><span>{tr!("Home")}</span></A>
                         <A href="/list"><Icon path=icons::BOOKMARK /><span>{tr!("My list")}</span></A>
                         <Show when=leaving_on><A href="/leaving"><Icon path=icons::HOURGLASS /><span>{tr!("Leaving soon")}</span></A></Show>
-                        <Show when=requests_on><A href="/requests"><Icon path=icons::ADD /><span>{tr!("Requests")}</span></A></Show>
                         <Show when=keep_on><A href="/together"><Icon path=icons::GROUP /><span>{tr!("Together")}</span></A></Show>
+                        <Show when=requests_on><A href="/requests"><Icon path=icons::ADD /><span>{tr!("Requests")}</span></A></Show>
                         {move || (!shown_libs().is_empty()).then(|| view! { <p class="menu-head">{tr!("Libraries")}</p> })}
                         {move || shown_libs().into_iter().map(|(acc, id, title, server)| view! {
                             <A href=format!("/library/{acc}/{id}") attr:title=server><Icon path=icons::LIBRARY /><span>{title}</span></A>

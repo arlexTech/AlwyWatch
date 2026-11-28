@@ -7934,6 +7934,7 @@ msgid "Menu"
 msgstr ""
 
 #: web/src/main.rs
+#: desktop/ui/app.slint
 msgid "Libraries"
 msgstr ""
 
@@ -8704,6 +8705,10 @@ msgstr ""
 
 #: desktop/ui/app.slint
 msgid "Nothing in progress or recently added."
+msgstr ""
+
+#: desktop/ui/app.slint
+msgid "Results"
 msgstr ""
 
 #: desktop/ui/app.slint
