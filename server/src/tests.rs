@@ -4095,7 +4095,10 @@ async fn an_invitation_makes_the_jellyfin_login_too() {
         .iter()
         .find(|j| j["server_id"] == "jfsrv")
         .unwrap();
-    assert_eq!(jfsrv["users"], json!([{"id": "jb", "name": "bob", "libraries": 2, "max_rating": 12}]));
+    assert_eq!(
+        jfsrv["users"],
+        json!([{"id": "jb", "name": "bob", "libraries": 2, "max_rating": 12}])
+    );
     assert_eq!(jfsrv["last_like"], "jb");
     assert_eq!(list["invites"][0]["jellyfin"], "HomeJelly");
     assert_eq!(list["mail"], false);

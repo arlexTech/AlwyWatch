@@ -1702,19 +1702,16 @@ msgid "Jellyfin server"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
-#: desktop/ui/app.slint
 #: ios/AlwyWatch/Admin.swift
 msgid "With the same access as"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
-#: desktop/src/app/invites.rs
 #: ios/AlwyWatch/Admin.swift
 msgid "Jellyfin's defaults"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
-#: desktop/ui/app.slint
 #: ios/AlwyWatch/Admin.swift
 msgid "Libraries, parental rating and permissions are copied from this user"
 msgstr ""
@@ -1737,7 +1734,6 @@ msgid "Valid for"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
-#: desktop/ui/app.slint
 #: ios/AlwyWatch/Admin.swift
 msgid "How many people"
 msgstr ""
@@ -5763,7 +5759,39 @@ msgid "The copy stopped: {error}"
 msgstr ""
 
 #: desktop/src/app/invites.rs
+#: web/src/admin.rs
+msgid "{n} library"
+msgid_plural "{n} libraries"
+msgstr[0] ""
+msgstr[1] ""
+
+#: desktop/src/app/invites.rs
+#: web/src/admin.rs
+msgid "every library"
+msgstr ""
+
+#: desktop/src/app/invites.rs
+#: web/src/admin.rs
+msgid "{libraries}, no age limit"
+msgstr ""
+
+#: desktop/src/app/invites.rs
+#: web/src/admin.rs
+msgid "{libraries}, up to {age}"
+msgstr ""
+
+#: desktop/src/app/invites.rs
 msgid "Ends in {time}"
+msgstr ""
+
+#: desktop/src/app/invites.rs
+#: web/src/admin.rs
+msgid "Like {name}: {access}"
+msgstr ""
+
+#: desktop/src/app/invites.rs
+#: web/src/admin.rs
+msgid "Every library, no age limit"
 msgstr ""
 
 #: desktop/src/app/invites.rs
@@ -6167,11 +6195,11 @@ msgid "Season {n}"
 msgstr ""
 
 #: desktop/src/app.rs
-msgid "Same as the computer ({name})"
+msgid "System language"
 msgstr ""
 
 #: desktop/src/app.rs
-msgid "System language"
+msgid "Same as the computer ({name})"
 msgstr ""
 
 #: desktop/src/app.rs
@@ -6986,12 +7014,6 @@ msgid "Code"
 msgstr ""
 
 #: web/src/admin.rs
-msgid "{n} library"
-msgid_plural "{n} libraries"
-msgstr[0] ""
-msgstr[1] ""
-
-#: web/src/admin.rs
 msgid "Server settings need a Jellyfin administrator's or the Plex owner's login, signed in here (they hold every password and key, so an admin login linked to your account isn't enough). Add one in Settings → Servers."
 msgstr ""
 
@@ -7430,18 +7452,6 @@ msgid "Turn it off once everything works, or keep choices will never protect any
 msgstr ""
 
 #: web/src/admin.rs
-msgid "every library"
-msgstr ""
-
-#: web/src/admin.rs
-msgid "{libraries}, no age limit"
-msgstr ""
-
-#: web/src/admin.rs
-msgid "{libraries}, up to {age}"
-msgstr ""
-
-#: web/src/admin.rs
 msgid "Set this site's address in Server settings first: invitations need it for their link."
 msgstr ""
 
@@ -7474,18 +7484,12 @@ msgid "Same username and password as their AlwyWatch account."
 msgstr ""
 
 #: web/src/admin.rs
+#: desktop/ui/app.slint
 msgid "What they can watch"
 msgstr ""
 
 #: web/src/admin.rs
-msgid "Every library, no age limit"
-msgstr ""
-
-#: web/src/admin.rs
-msgid "Like {name}: {access}"
-msgstr ""
-
-#: web/src/admin.rs
+#: desktop/ui/app.slint
 msgid "Which Jellyfin libraries they see and up to which age rating. Copying someone also copies whether they may download; never admin rights."
 msgstr ""
 

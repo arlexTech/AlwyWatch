@@ -1707,19 +1707,16 @@ msgid "Jellyfin server"
 msgstr "Serveur Jellyfin"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
-#: desktop/ui/app.slint
 #: ios/AlwyWatch/Admin.swift
 msgid "With the same access as"
 msgstr "Avec les mêmes accès que"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
-#: desktop/src/app/invites.rs
 #: ios/AlwyWatch/Admin.swift
 msgid "Jellyfin's defaults"
 msgstr "Réglages par défaut de Jellyfin"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
-#: desktop/ui/app.slint
 #: ios/AlwyWatch/Admin.swift
 msgid "Libraries, parental rating and permissions are copied from this user"
 msgstr "Les bibliothèques, le contrôle parental et les autorisations sont copiés depuis cet utilisateur"
@@ -1742,7 +1739,6 @@ msgid "Valid for"
 msgstr "Valable"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
-#: desktop/ui/app.slint
 #: ios/AlwyWatch/Admin.swift
 msgid "How many people"
 msgstr "Combien de personnes"
@@ -5768,8 +5764,40 @@ msgid "The copy stopped: {error}"
 msgstr "La copie s'est arrêtée : {error}"
 
 #: desktop/src/app/invites.rs
+#: web/src/admin.rs
+msgid "{n} library"
+msgid_plural "{n} libraries"
+msgstr[0] "{n} bibliothèque"
+msgstr[1] "{n} bibliothèques"
+
+#: desktop/src/app/invites.rs
+#: web/src/admin.rs
+msgid "every library"
+msgstr "toutes les bibliothèques"
+
+#: desktop/src/app/invites.rs
+#: web/src/admin.rs
+msgid "{libraries}, no age limit"
+msgstr "{libraries}, sans limite d’âge"
+
+#: desktop/src/app/invites.rs
+#: web/src/admin.rs
+msgid "{libraries}, up to {age}"
+msgstr "{libraries}, jusqu’à {age} ans"
+
+#: desktop/src/app/invites.rs
 msgid "Ends in {time}"
 msgstr "Se termine dans {time}"
+
+#: desktop/src/app/invites.rs
+#: web/src/admin.rs
+msgid "Like {name}: {access}"
+msgstr "Comme {name} : {access}"
+
+#: desktop/src/app/invites.rs
+#: web/src/admin.rs
+msgid "Every library, no age limit"
+msgstr "Toutes les bibliothèques, sans limite d’âge"
 
 #: desktop/src/app/invites.rs
 msgid "{inviter} invited you"
@@ -6172,12 +6200,12 @@ msgid "Season {n}"
 msgstr "Saison {n}"
 
 #: desktop/src/app.rs
-msgid "Same as the computer ({name})"
-msgstr "Comme l'ordinateur ({name})"
-
-#: desktop/src/app.rs
 msgid "System language"
 msgstr "Langue du système"
+
+#: desktop/src/app.rs
+msgid "Same as the computer ({name})"
+msgstr "Comme l'ordinateur ({name})"
 
 #: desktop/src/app.rs
 msgid "Download {season}"
@@ -6991,12 +7019,6 @@ msgid "Code"
 msgstr "Code"
 
 #: web/src/admin.rs
-msgid "{n} library"
-msgid_plural "{n} libraries"
-msgstr[0] "{n} bibliothèque"
-msgstr[1] "{n} bibliothèques"
-
-#: web/src/admin.rs
 msgid "Server settings need a Jellyfin administrator's or the Plex owner's login, signed in here (they hold every password and key, so an admin login linked to your account isn't enough). Add one in Settings → Servers."
 msgstr "Les réglages du serveur demandent une connexion d'administrateur Jellyfin ou du propriétaire Plex, ouverte ici (ils contiennent tous les mots de passe et clés : une connexion admin liée à votre compte ne suffit pas). Ajoutez-en une dans Réglages → Serveurs."
 
@@ -7435,18 +7457,6 @@ msgid "Turn it off once everything works, or keep choices will never protect any
 msgstr "Désactivez-le quand tout fonctionne, sinon les choix de conservation ne protégeront jamais rien."
 
 #: web/src/admin.rs
-msgid "every library"
-msgstr "toutes les bibliothèques"
-
-#: web/src/admin.rs
-msgid "{libraries}, no age limit"
-msgstr "{libraries}, sans limite d’âge"
-
-#: web/src/admin.rs
-msgid "{libraries}, up to {age}"
-msgstr "{libraries}, jusqu’à {age} ans"
-
-#: web/src/admin.rs
 msgid "Set this site's address in Server settings first: invitations need it for their link."
 msgstr "Indiquez d'abord l'adresse de ce site dans les paramètres du serveur : les invitations en ont besoin pour leur lien."
 
@@ -7479,18 +7489,12 @@ msgid "Same username and password as their AlwyWatch account."
 msgstr "Mêmes nom d'utilisateur et mot de passe que son compte AlwyWatch."
 
 #: web/src/admin.rs
+#: desktop/ui/app.slint
 msgid "What they can watch"
 msgstr "Ce que la personne pourra regarder"
 
 #: web/src/admin.rs
-msgid "Every library, no age limit"
-msgstr "Toutes les bibliothèques, sans limite d’âge"
-
-#: web/src/admin.rs
-msgid "Like {name}: {access}"
-msgstr "Comme {name} : {access}"
-
-#: web/src/admin.rs
+#: desktop/ui/app.slint
 msgid "Which Jellyfin libraries they see and up to which age rating. Copying someone also copies whether they may download; never admin rights."
 msgstr "Les bibliothèques Jellyfin visibles et la limite d’âge. Copier quelqu’un copie aussi le droit de télécharger, jamais les droits d’administration."
 

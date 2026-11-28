@@ -176,6 +176,8 @@ struct State {
     /// The next episode is starting in the player left on (no flash back to the page): set
     /// until it shows; if it can't start, the player closes then.
     player_handover: bool,
+    /// What the open choice menu is for (a setting key, "language", "invite.*").
+    choice_key: String,
     /// The size picked in the player's quality menu (None: the original file), kept for
     /// the next titles, and the menu's choices for the title playing.
     quality: Option<Quality>,
@@ -342,6 +344,7 @@ impl App {
                 seerr_requesting: false,
                 player_starting: false,
                 player_handover: false,
+                choice_key: String::new(),
                 scroll: vec![],
                 grid: None,
                 grid_model: Rc::new(VecModel::default()),
@@ -3497,15 +3500,16 @@ impl App {
         }
     }
 
-    /// Settings → Audio & subtitles: the next choice of a setting (same values as Android).
-    fn cycle_setting(&self, key: String) {
-        let codes: Vec<&str> = std::iter::once("")
-            .chain(LANGUAGES.iter().copied())
-            .collect();
-        // The choices (as on Android), and the value when never set.
-        let (options, default): (Vec<&str>, &str) = match key.as_str() {
-            "player.sub_mode" => (vec!["auto", "forced", "always", "off"], ""),
-            "player.audio_lang" | "player.sub_lang" => (codes, ""),
+    /// The choices of a setting (same values as Android) and its value when never set.
+    fn setting_options(key: &str) -> Option<(Vec<&'static str>, &'static str)> {
+        Some(match key {
+            "player.sub_mode" => (vec!["auto", "forced", "always", "off"], "auto"),
+            "player.audio_lang" | "player.sub_lang" => (
+                std::iter::once("")
+                    .chain(LANGUAGES.iter().copied())
+                    .collect(),
+                "",
+            ),
             "player.countdown" => (vec!["5", "10", "15", "30"], "10"),
             "player.seek_back" => (vec!["5", "10", "15", "30"], "10"),
             "player.seek_forward" => (vec!["10", "15", "30", "60"], "30"),
@@ -3513,33 +3517,120 @@ impl App {
             "player.still_watching" => (vec!["0", "2", "3", "4"], "2"),
             "player.sub_size" => (vec!["small", "normal", "large", "huge"], "normal"),
             "player.sub_color" => (vec!["white", "yellow"], "white"),
-            _ => return,
+            _ => return None,
+        })
+    }
+
+    /// How a setting's value reads ("10 seconds", "Dutch", "Automatic"...).
+    fn setting_label(key: &str, value: &str) -> String {
+        let seconds = |n: u32| match n {
+            0 => tr!("Off"),
+            60 => trn!("{n} minute", "{n} minutes", 1),
+            n => trn!("{n} second", "{n} seconds", n),
         };
-        let now = self
-            .core
-            .get_setting(key.clone())
+        let lang = |code: &str| language_name(code).unwrap_or_else(|| code.to_owned());
+        match key {
+            "player.audio_lang" if value.is_empty() => tr!("Original"),
+            "player.sub_lang" if value.is_empty() => tr!("System language"),
+            "player.audio_lang" | "player.sub_lang" => lang(value),
+            "player.sub_mode" => match value {
+                "forced" => tr!("Only foreign-language parts"),
+                "always" => tr!("Always"),
+                "off" => tr!("Off"),
+                _ => tr!("Automatic"),
+            },
+            "player.still_watching" => match value.parse().unwrap_or(2) {
+                0 => tr!("Never"),
+                h => trn!("After {n} hour", "After {n} hours", h),
+            },
+            "player.sub_size" => match value {
+                "small" => tr!("Small"),
+                "large" => tr!("Large"),
+                "huge" => tr!("Huge"),
+                _ => tr!("Normal"),
+            },
+            "player.sub_color" if value == "yellow" => tr!("Yellow"),
+            "player.sub_color" => tr!("White"),
+            _ => seconds(value.parse().unwrap_or(0)),
+        }
+    }
+
+    /// A setting's value now (its default when never set).
+    fn setting_now(&self, key: &str) -> String {
+        let default = Self::setting_options(key).map_or("", |(_, d)| d);
+        self.core
+            .get_setting(key.to_owned())
             .ok()
             .flatten()
             .filter(|v| !v.is_empty())
-            .unwrap_or_else(|| default.to_owned());
-        let at = options.iter().position(|o| *o == now).unwrap_or(0);
-        let next = options[(at + 1) % options.len()];
-        let _ = self.core.set_setting(key, next.to_owned());
-        self.load_player_settings();
+            .unwrap_or_else(|| default.to_owned())
     }
 
-    /// Settings → Language: the next choice ("same as the computer", then each language).
-    /// Text in the .slint files changes at once; text built here follows as pages refresh.
-    fn cycle_language(&self) {
-        let data = crate::platform::paths().data;
-        let choices: Vec<String> = std::iter::once(String::new())
-            .chain(i18n::languages().into_iter().map(|(c, _)| c.to_owned()))
-            .collect();
-        let now = crate::lang::choice(&data);
-        let at = choices.iter().position(|c| *c == now).unwrap_or(0);
-        crate::lang::choose(&data, &choices[(at + 1) % choices.len()]);
-        self.load_language_label();
-        self.load_player_settings();
+    /// Opens the choice menu for `key` (a setting, "language", "invite.*") titled `title`.
+    fn choose(&self, key: String, title: String) {
+        let items: Vec<(String, String, bool)> = if key == "language" {
+            let now = crate::lang::choice(&crate::platform::paths().data);
+            let system = i18n::languages()
+                .into_iter()
+                .find(|(c, _)| *c == i18n::language())
+                .map(|(_, n)| n)
+                .unwrap_or("English");
+            std::iter::once((
+                String::new(),
+                tr!("Same as the computer ({name})", name = system),
+            ))
+            .chain(
+                i18n::languages()
+                    .into_iter()
+                    .map(|(c, n)| (c.to_owned(), n.to_owned())),
+            )
+            .map(|(c, n)| {
+                let on = c == now;
+                (c, n, on)
+            })
+            .collect()
+        } else if key.starts_with("invite.") {
+            self.invite_choices(&key)
+        } else if let Some((options, _)) = Self::setting_options(&key) {
+            let now = self.setting_now(&key);
+            options
+                .into_iter()
+                .map(|o| (o.to_owned(), Self::setting_label(&key, o), o == now))
+                .collect()
+        } else {
+            return;
+        };
+        let ui = self.ui();
+        ui.set_choice_title(title.into());
+        ui.set_choice_items(ModelRc::new(VecModel::from(
+            items
+                .into_iter()
+                .map(|(id, label, selected)| crate::PlayerTrack {
+                    id: id.into(),
+                    label: label.into(),
+                    selected,
+                })
+                .collect::<Vec<_>>(),
+        )));
+        self.state.borrow_mut().choice_key = key;
+        ui.set_choice_open(true);
+    }
+
+    /// A line of the choice menu picked.
+    fn choice_pick(&self, id: String) {
+        let key = std::mem::take(&mut self.state.borrow_mut().choice_key);
+        if key == "language" {
+            // Text in the .slint files changes at once; text built here follows as pages
+            // refresh.
+            crate::lang::choose(&crate::platform::paths().data, &id);
+            self.load_language_label();
+            self.load_player_settings();
+        } else if key.starts_with("invite.") {
+            self.invite_pick(&key, &id);
+        } else if Self::setting_options(&key).is_some_and(|(o, _)| o.contains(&id.as_str())) {
+            let _ = self.core.set_setting(key, id);
+            self.load_player_settings();
+        }
     }
 
     fn load_language_label(&self) {
@@ -3566,55 +3657,19 @@ impl App {
         let ui = self.ui();
         ui.set_auto_skip_intro(get("player.auto_skip_intro").as_deref() == Some("1"));
         ui.set_auto_next(get("player.auto_next").as_deref() != Some("0"));
-        let lang = |code: &str| language_name(code).unwrap_or_else(|| code.to_owned());
-        ui.set_audio_lang_label(sstr(match get("player.audio_lang").as_deref() {
-            None | Some("") => tr!("Original"),
-            Some(c) => lang(c),
-        }));
-        ui.set_sub_mode_label(sstr(match get("player.sub_mode").as_deref() {
-            Some("forced") => tr!("Only foreign-language parts"),
-            Some("always") => tr!("Always"),
-            Some("off") => tr!("Off"),
-            _ => tr!("Automatic"),
-        }));
-        ui.set_sub_lang_label(sstr(match get("player.sub_lang").as_deref() {
-            None | Some("") => tr!("System language"),
-
-            Some(c) => lang(c),
-        }));
-        let secs = |k: &str, default: u32| {
-            get(k)
-                .and_then(|v| v.parse::<u32>().ok())
-                .unwrap_or(default)
-        };
-        let seconds = |n: u32| match n {
-            0 => tr!("Off"),
-            60 => trn!("{n} minute", "{n} minutes", 1),
-            n => trn!("{n} second", "{n} seconds", n),
-        };
-        ui.set_countdown_label(sstr(seconds(secs("player.countdown", 10))));
-        ui.set_seek_back_label(sstr(seconds(secs("player.seek_back", 10))));
-        ui.set_seek_forward_label(sstr(seconds(secs("player.seek_forward", 30))));
-        ui.set_resume_rewind_label(sstr(seconds(secs("player.resume_rewind", 0))));
-        ui.set_sub_size_label(sstr(match get("player.sub_size").as_deref() {
-            Some("small") => tr!("Small"),
-            Some("large") => tr!("Large"),
-            Some("huge") => tr!("Huge"),
-            _ => tr!("Normal"),
-        }));
-        ui.set_sub_color_label(sstr(
-            if get("player.sub_color").as_deref() == Some("yellow") {
-                tr!("Yellow")
-            } else {
-                tr!("White")
-            },
-        ));
+        let label = |k: &str| sstr(Self::setting_label(k, &self.setting_now(k)));
+        ui.set_audio_lang_label(label("player.audio_lang"));
+        ui.set_sub_mode_label(label("player.sub_mode"));
+        ui.set_sub_lang_label(label("player.sub_lang"));
+        ui.set_countdown_label(label("player.countdown"));
+        ui.set_seek_back_label(label("player.seek_back"));
+        ui.set_seek_forward_label(label("player.seek_forward"));
+        ui.set_resume_rewind_label(label("player.resume_rewind"));
+        ui.set_sub_size_label(label("player.sub_size"));
+        ui.set_sub_color_label(label("player.sub_color"));
+        ui.set_still_watching_label(label("player.still_watching"));
         ui.set_sub_box(get("player.sub_bg").as_deref() == Some("1"));
         ui.set_sub_raised(get("player.sub_raised").as_deref() == Some("1"));
-        ui.set_still_watching_label(sstr(match secs("player.still_watching", 2) {
-            0 => tr!("Never"),
-            h => trn!("After {n} hour", "After {n} hours", h),
-        }));
         let r = self.core.together_rights();
         ui.set_together_title(r.change_title);
         ui.set_together_play(r.play_pause);
@@ -6297,7 +6352,9 @@ impl App {
         on!(on_profile_pin_remove, |a| a.profile_pin_remove());
         on!(on_profile_cancel, |a| a.profile_cancel());
         on!(on_profile_switcher, |a| a.profile_switcher());
-        on!(on_cycle_setting, |a, key| a.cycle_setting(key.into()));
+        on!(on_choose, |a, key, title| a
+            .choose(key.into(), title.into()));
+        on!(on_choice_pick, |a, id| a.choice_pick(id.into()));
         on!(on_profile_auto_toggle, |a| a.profile_auto_toggle());
         on!(on_history_pick, |a, side, id| a
             .history_pick(side.into(), id.into()));
@@ -6391,8 +6448,6 @@ impl App {
             ));
         on!(on_admin_open, |a| a.admin_open());
         on!(on_admin_invite, |a| a.admin_invite());
-        on!(on_invite_next_server, |a| a.invite_next_server());
-        on!(on_invite_next_like, |a| a.invite_next_like());
         on!(on_invite_end, |a, id| a.invite_end(id.into()));
         on!(on_open_server_settings, |a| a.open_server_settings());
         on!(on_create_invite_edited, |a, url, code| a
@@ -6489,7 +6544,6 @@ impl App {
             u.into(),
             p.into()
         ));
-        on!(on_cycle_language, |a| a.cycle_language());
         on!(on_account_manage, |a| {
             if let Some(acc) = a.core.account() {
                 platform::open_url(&format!("{}/account", acc.base_url.trim_end_matches('/')));
