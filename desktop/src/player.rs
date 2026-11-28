@@ -824,7 +824,9 @@ fn run(req: PlayRequest, report: &dyn Fn(Progress)) -> Result<(), String> {
         };
         let pos = last_pos.position_ms;
         let prompt = playback_prompt(req.segments.clone(), pos, Some(dur), req.has_next);
-        view_near_end = prompt.credits && req.has_next;
+        // "Next episode" in the credits, or near the end when the server marks no credits
+        // (the core decides, as for Android).
+        view_near_end = prompt.next_episode;
         if let Some(seg) = &prompt.skip
             && req.auto_skip_intro
             && matches!(seg.kind, SegmentKind::Intro | SegmentKind::Recap)
