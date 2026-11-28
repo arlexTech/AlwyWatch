@@ -70,7 +70,7 @@ enum Route {
     Room,
     /// Everything in Continue watching (a row's "See all").
     Continue,
-    /// A library's Browse tab, newest first ("New in …" → "See all"): library, title.
+    /// A library's Browse tab, newest first ("Recently added in …" → "See all"): library, title.
     Recent(String, String),
     Profiles,
     HistoryCopy,
@@ -280,7 +280,7 @@ fn item_subtitle(i: &Item) -> String {
             i.series_title.clone(),
             i.season_number
                 .zip(i.episode_number)
-                .map(|(s, e)| format!("S{s}E{e}")),
+                .map(|(s, e)| tr!("S{season} · E{episode}", season = s, episode = e)),
         ]
         .into_iter()
         .flatten()
@@ -2517,7 +2517,7 @@ impl App {
         let cw = home.continue_watching.clone();
         self.state.borrow_mut().continue_items = cw.clone();
         let cw_title = tr!("Continue watching");
-        let new_in = |library: &str| tr!("New in {library}", library = library);
+        let new_in = |library: &str| tr!("Recently added in {library}", library = library);
         let mut rails: Vec<(String, Vec<Item>)> = vec![(cw_title.clone(), cw)];
         rails.extend(
             home.latest
@@ -3255,7 +3255,9 @@ impl App {
                             .insert(e.id.clone(), e.clone());
                         d.next_id = sstr(&e.id);
                         d.next_label = sstr(match (e.season_number, e.episode_number) {
-                            (Some(s), Some(n)) => format!("S{s} E{n}"),
+                            (Some(s), Some(n)) => {
+                                tr!("S{season} · E{episode}", season = s, episode = n)
+                            }
                             _ => e.title.clone(),
                         });
                         d.next_resume_at = if e.user.position_ms > 0 {
@@ -6430,8 +6432,8 @@ impl App {
                 "leaving" => a.navigate(Route::Leaving),
                 k => {
                     if let Some(lib) = k.strip_prefix("lib:") {
-                        // The rail's title is "New in {library}" in the selected language.
-                        let tpl = i18n::tr("New in {library}");
+                        // The rail's title is "Recently added in {library}" in the selected language.
+                        let tpl = i18n::tr("Recently added in {library}");
                         let (pre, post) = tpl.split_once("{library}").unwrap_or(("", ""));
                         let name = title
                             .strip_prefix(pre)
