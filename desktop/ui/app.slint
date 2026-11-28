@@ -2159,6 +2159,8 @@ export component AppWindow inherits Window {
     property <bool> alwy-on: root.keep-active || root.alwy-account != "";
     property <bool> address-edit;
     property <bool> signout-ask;
+    /// The room page's Leave waits for its confirmation.
+    property <bool> leave-ask;
     /// The profile in use (its own name and colours, for a profile without AlwyWatch).
     in property <ProfileRow> profile-me;
     // Settings → Requests: the AlwyWatch server takes requests; this profile uses that.
@@ -3412,6 +3414,7 @@ export component AppWindow inherits Window {
                     // A watch together room: the lobby before the start, the room behind the
                     // player after it.
                     if root.page == Page.room : ScrollView {
+                        init => { root.leave-ask = false; }
                         VerticalLayout {
                             padding: 40px;
                             padding-top: 28px;
@@ -3466,7 +3469,26 @@ export component AppWindow inherits Window {
                                             icon: @image-url("icons/add.svg");
                                             clicked => { root.room-invite(); }
                                         }
-                                        Button { label: @tr("Leave"); clicked => { root.room-leave(); } }
+                                        Button { label: @tr("Leave"); clicked => { root.leave-ask = true; } }
+                                    }
+                                    // Leaving can't be undone (a new invitation is needed): asked first, as on Android.
+                                    if root.leave-ask : VerticalLayout {
+                                        spacing: 8px;
+                                        padding-top: 4px;
+                                        Text { text: @tr("Leave this room?"); color: Palette.text; font-weight: 700; }
+                                        Text {
+                                            text: root.room-is-host && root.room-members.length > 1 ? @tr("You're the host: the room stays open for the others and one of them becomes the host.")
+                                                : root.room-is-host ? @tr("You're alone in it: the room closes, and the invitations you sent are withdrawn.")
+                                                : @tr("To come back, you'll need a new invitation.");
+                                            color: Palette.muted;
+                                            wrap: word-wrap;
+                                        }
+                                        HorizontalLayout {
+                                            spacing: 10px;
+                                            alignment: start;
+                                            Button { label: @tr("Cancel"); autofocus: true; clicked => { root.leave-ask = false; } }
+                                            Button { label: @tr("Leave"); primary: true; clicked => { root.leave-ask = false; root.room-leave(); } }
+                                        }
                                     }
                                     if !root.room-is-host && !root.room-started && !root.room-untitled : Text {
                                         text: @tr("Waiting for {} to start", root.room-host-name);
