@@ -354,6 +354,7 @@ msgid "Picture in picture"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+#: desktop/ui/app.slint
 msgid "Previous episode"
 msgstr ""
 
@@ -430,6 +431,7 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
 #: web/src/player.rs
+#: desktop/ui/app.slint
 msgid "Quality"
 msgstr ""
 
@@ -711,7 +713,7 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/Rows.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
-#: ios/AlwyWatch/Downloads.swift
+#: desktop/ui/app.slint
 msgid "Delete"
 msgstr ""
 
@@ -1106,7 +1108,6 @@ msgid "Checking…"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
-#: desktop/ui/app.slint
 #: ios/AlwyWatch/SignInView.swift
 msgid "QUICK CONNECT"
 msgstr ""
@@ -1498,7 +1499,7 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: web/src/keep.rs
-#: ios/AlwyWatch/Admin.swift
+#: desktop/ui/app.slint
 msgid "Server status"
 msgstr ""
 
@@ -1665,6 +1666,7 @@ msgid "A new person gets an AlwyWatch account, and a Jellyfin login if you like"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
+#: desktop/ui/app.slint
 #: ios/AlwyWatch/Admin.swift
 msgid "Invite someone"
 msgstr ""
@@ -1848,14 +1850,14 @@ msgid "All"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
+#: desktop/src/app/invites.rs
 #: web/src/admin.rs
-#: ios/AlwyWatch/Admin.swift
 msgid "Pending"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
+#: desktop/src/app/invites.rs
 #: web/src/admin.rs
-#: ios/AlwyWatch/Admin.swift
 msgid "Accepted"
 msgstr ""
 
@@ -1867,6 +1869,7 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: web/src/admin.rs
+#: desktop/ui/app.slint
 msgid "None."
 msgstr ""
 
@@ -2009,7 +2012,7 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
 #: web/src/account.rs
-#: ios/AlwyWatch/Account.swift
+#: desktop/ui/app.slint
 msgid "Connect to AlwyWatch"
 msgstr ""
 
@@ -2057,6 +2060,7 @@ msgid "Your AlwyWatch server doesn't take requests. Ask its owner, or use a requ
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
+#: desktop/ui/app.slint
 #: ios/AlwyWatch/Requests.swift
 msgid "Request site"
 msgstr ""
@@ -2162,13 +2166,13 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DashboardScreen.kt
 #: web/src/dashboard.rs
-#: ios/AlwyWatch/DashboardView.swift
+#: desktop/ui/app.slint
 msgid "Top users"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DashboardScreen.kt
 #: web/src/dashboard.rs
-#: ios/AlwyWatch/DashboardView.swift
+#: desktop/ui/app.slint
 msgid "Play history"
 msgstr ""
 
@@ -2180,7 +2184,7 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DashboardScreen.kt
 #: web/src/dashboard.rs
-#: ios/AlwyWatch/DashboardView.swift
+#: desktop/ui/app.slint
 msgid "Top played"
 msgstr ""
 
@@ -2246,7 +2250,7 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DashboardScreen.kt
 #: web/src/dashboard.rs
-#: ios/AlwyWatch/DashboardView.swift
+#: desktop/ui/app.slint
 msgid "Now playing"
 msgstr ""
 
@@ -2370,7 +2374,6 @@ msgid "Watch in your room"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
-#: desktop/ui/app.slint
 msgid "Watched or not"
 msgstr ""
 
@@ -2740,21 +2743,25 @@ msgid "Deletes them once watched"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
+#: desktop/src/app.rs
 #: ios/AlwyWatch/Downloads.swift
 msgid "Signed out"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
+#: desktop/src/app.rs
 #: ios/AlwyWatch/Downloads.swift
 msgid "Downloads not allowed"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
+#: desktop/src/app.rs
 #: ios/AlwyWatch/Downloads.swift
 msgid "Not on the server"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
+#: desktop/src/app.rs
 #: ios/AlwyWatch/Downloads.swift
 msgid "Server error"
 msgstr ""
@@ -2833,7 +2840,6 @@ msgid "Download a movie, an episode, a season or a whole show from its page."
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
-#: desktop/src/app.rs
 msgid "Downloading"
 msgstr ""
 
@@ -2865,6 +2871,7 @@ msgid "Resume"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
+#: desktop/ui/app.slint
 #: ios/AlwyWatch/Downloads.swift
 msgid "Delete the download?"
 msgstr ""
@@ -3081,11 +3088,13 @@ msgid "Sign in to both servers first: Settings → Servers → Add a server."
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/HistoryCopyScreen.kt
+#: desktop/ui/app.slint
 #: ios/AlwyWatch/Sync.swift
 msgid "From"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/HistoryCopyScreen.kt
+#: desktop/ui/app.slint
 #: ios/AlwyWatch/Sync.swift
 msgid "To"
 msgstr ""
@@ -3154,8 +3163,8 @@ msgid "You can leave the app: it keeps going (see the notification), and this pa
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/HomeScreen.kt
+#: desktop/src/app.rs
 #: web/src/browse.rs
-#: ios/AlwyWatch/HomeView.swift
 msgid "Recently added in {library}"
 msgstr ""
 
@@ -3366,7 +3375,7 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
 #: web/src/keep.rs
-#: ios/AlwyWatch/Keep.swift
+#: desktop/ui/app.slint
 msgid "Kept"
 msgstr ""
 
@@ -3457,8 +3466,8 @@ msgid "Everyone's choices count and the longest one wins."
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
+#: desktop/src/app.rs
 #: web/src/keep.rs
-#: ios/AlwyWatch/Keep.swift
 msgid "Keep what you still want to watch"
 msgstr ""
 
@@ -3481,13 +3490,13 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
 #: web/src/keep.rs
-#: ios/AlwyWatch/Keep.swift
+#: desktop/ui/app.slint
 msgid "Within a week"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
 #: web/src/keep.rs
-#: ios/AlwyWatch/Keep.swift
+#: desktop/ui/app.slint
 msgid "My choices"
 msgstr ""
 
@@ -3570,6 +3579,7 @@ msgid "Who keeps what forever"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
+#: desktop/ui/app.slint
 #: ios/AlwyWatch/Admin.swift
 msgid "Start countdown"
 msgstr ""
@@ -3793,6 +3803,7 @@ msgid "Also signed in as {names}"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LinkedSignIns.kt
+#: desktop/src/app/links.rs
 #: ios/AlwyWatch/Account.swift
 msgid "Unlink {name}?"
 msgstr ""
@@ -3873,7 +3884,7 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ProfileScreens.kt
 #: web/src/profiles.rs
-#: ios/AlwyWatch/Profiles.swift
+#: desktop/ui/app.slint
 msgid "Profiles"
 msgstr ""
 
@@ -4113,7 +4124,7 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/RequestsScreen.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SeerrTitleScreen.kt
-#: web/src/request.rs
+#: desktop/src/app.rs
 msgid "Downloading {percent}%"
 msgstr ""
 
@@ -4143,7 +4154,7 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/RequestsScreen.kt
 #: web/src/request.rs
-#: ios/AlwyWatch/Requests.swift
+#: desktop/ui/app.slint
 msgid "Mine"
 msgstr ""
 
@@ -4154,6 +4165,7 @@ msgid "Everyone"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/RequestsScreen.kt
+#: desktop/src/app.rs
 #: ios/AlwyWatch/Requests.swift
 msgid "Only request managers can see everyone's requests."
 msgstr ""
@@ -4385,7 +4397,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SeerrTitleScreen.kt
-#: desktop/ui/app.slint
 #: ios/AlwyWatch/Requests.swift
 msgid "PART OF THE SAGA"
 msgstr ""
@@ -4634,11 +4645,13 @@ msgid "Sign in on this device instead"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: desktop/ui/app.slint
 #: ios/AlwyWatch/SettingsScreen.swift
 msgid "Together, the home mixes every server; a title on several is shown once, from the preferred one."
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: desktop/ui/app.slint
 #: ios/AlwyWatch/SettingsScreen.swift
 msgid "Show all servers together"
 msgstr ""
@@ -4677,6 +4690,7 @@ msgid "What you watched and where you stopped, from one server to another (Plex 
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: desktop/ui/app.slint
 #: ios/AlwyWatch/Sync.swift
 msgid "Keep in sync"
 msgstr ""
@@ -4771,6 +4785,7 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: web/src/prefs.rs
+#: desktop/ui/app.slint
 msgid "Skipping and resuming"
 msgstr ""
 
@@ -4860,7 +4875,7 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: web/src/prefs.rs
-#: ios/AlwyWatch/SettingsScreen.swift
+#: desktop/ui/app.slint
 msgid "Languages"
 msgstr ""
 
@@ -4876,8 +4891,8 @@ msgid "Audio language"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: desktop/src/app.rs
 #: web/src/prefs.rs
-#: ios/AlwyWatch/SettingsScreen.swift
 msgid "Original (the file's default)"
 msgstr ""
 
@@ -4900,13 +4915,14 @@ msgid "Subtitle language"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: desktop/src/app.rs
 #: ios/AlwyWatch/SettingsScreen.swift
 msgid "Device language ({language})"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: web/src/prefs.rs
-#: ios/AlwyWatch/SettingsScreen.swift
+#: desktop/ui/app.slint
 msgid "Subtitle look"
 msgstr ""
 
@@ -4978,6 +4994,7 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: web/src/signin.rs
+#: desktop/ui/app.slint
 msgid "Libraries in the menu"
 msgstr ""
 
@@ -5066,7 +5083,7 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: web/src/signin.rs
-#: ios/AlwyWatch/SettingsScreen.swift
+#: desktop/ui/app.slint
 msgid "Storage"
 msgstr ""
 
@@ -5089,7 +5106,7 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: web/src/signin.rs
-#: ios/AlwyWatch/SettingsScreen.swift
+#: desktop/ui/app.slint
 msgid "About"
 msgstr ""
 
@@ -5244,25 +5261,25 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/TogetherScreen.kt
 #: web/src/together.rs
-#: ios/AlwyWatch/Together.swift
+#: desktop/ui/app.slint
 msgid "Leave this room?"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/TogetherScreen.kt
 #: web/src/together.rs
-#: ios/AlwyWatch/Together.swift
+#: desktop/ui/app.slint
 msgid "You're the host: the room stays open for the others and one of them becomes the host."
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/TogetherScreen.kt
 #: web/src/together.rs
-#: ios/AlwyWatch/Together.swift
+#: desktop/ui/app.slint
 msgid "You're alone in it: the room closes, and the invitations you sent are withdrawn."
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/TogetherScreen.kt
 #: web/src/together.rs
-#: ios/AlwyWatch/Together.swift
+#: desktop/ui/app.slint
 msgid "To come back, you'll need a new invitation."
 msgstr ""
 
@@ -5344,7 +5361,7 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/TogetherScreen.kt
 #: web/src/player.rs
-#: ios/AlwyWatch/Together.swift
+#: desktop/ui/app.slint
 msgid "In the room"
 msgstr ""
 
@@ -5677,7 +5694,6 @@ msgid "Converted by the server (this device can't play the original)"
 msgstr ""
 
 #: core/media-api/src/quality.rs
-#: desktop/src/app.rs
 msgid "Original"
 msgstr ""
 
@@ -5916,6 +5932,7 @@ msgid "The PIN is 4 digits."
 msgstr ""
 
 #: desktop/src/app/remote.rs
+#: desktop/ui/app.slint
 msgid "This computer"
 msgstr ""
 
@@ -6237,10 +6254,6 @@ msgid "Seerr account"
 msgstr ""
 
 #: desktop/src/app.rs
-msgid "New in {library}"
-msgstr ""
-
-#: desktop/src/app.rs
 msgid "Added"
 msgstr ""
 
@@ -6277,12 +6290,12 @@ msgid "Keep the next 3 episodes downloaded"
 msgstr ""
 
 #: desktop/src/app.rs
-#: web/src/extra.rs
-msgid "Remove “{title}” from Continue watching?"
+msgid "Mark all episodes of {title} unwatched? This forgets where you stopped."
 msgstr ""
 
 #: desktop/src/app.rs
-msgid "Mark all episodes of {title} unwatched? This forgets where you stopped."
+#: web/src/extra.rs
+msgid "Remove “{title}” from Continue watching?"
 msgstr ""
 
 #: desktop/src/app.rs
@@ -7051,6 +7064,7 @@ msgid "To change your name and picture, add a Jellyfin or Plex login: Servers �
 msgstr ""
 
 #: web/src/account.rs
+#: desktop/ui/app.slint
 msgid "AlwyWatch"
 msgstr ""
 
@@ -8024,10 +8038,12 @@ msgid "Position"
 msgstr ""
 
 #: web/src/player.rs
+#: desktop/ui/app.slint
 msgid "Sound on"
 msgstr ""
 
 #: web/src/player.rs
+#: desktop/ui/app.slint
 msgid "Mute"
 msgstr ""
 
@@ -8040,7 +8056,6 @@ msgid "Playing now"
 msgstr ""
 
 #: web/src/player.rs
-#: desktop/ui/app.slint
 msgid "WATCH TOGETHER"
 msgstr ""
 
@@ -8439,6 +8454,7 @@ msgid "Sign-ins are kept in this browser only. Playback settings and your list o
 msgstr ""
 
 #: web/src/signin.rs
+#: desktop/ui/app.slint
 msgid "Your Jellyfin and Plex servers"
 msgstr ""
 
@@ -8714,23 +8730,11 @@ msgid "Next episode in {} s"
 msgstr ""
 
 #: desktop/ui/app.slint
-msgid "AUDIO"
-msgstr ""
-
-#: desktop/ui/app.slint
-msgid "SUBTITLES"
-msgstr ""
-
-#: desktop/ui/app.slint
-msgid "QUALITY"
-msgstr ""
-
-#: desktop/ui/app.slint
 msgid "Now: {}"
 msgstr ""
 
 #: desktop/ui/app.slint
-msgid "SOUND OUTPUT"
+msgid "Sound output"
 msgstr ""
 
 #: desktop/ui/app.slint
@@ -8814,6 +8818,10 @@ msgid "Check number: {}. It must match if the other device shows one."
 msgstr ""
 
 #: desktop/ui/app.slint
+msgid "Quick Connect"
+msgstr ""
+
+#: desktop/ui/app.slint
 msgid "Finish signing in to Plex in your browser. You can also go to plex.tv/link and enter:"
 msgstr ""
 
@@ -8838,11 +8846,11 @@ msgid "Find a movie or a show…"
 msgstr ""
 
 #: desktop/ui/app.slint
-msgid "My requests"
+msgid "No results for “{}”."
 msgstr ""
 
 #: desktop/ui/app.slint
-msgid "Request selected"
+msgid "Part of the saga"
 msgstr ""
 
 #: desktop/ui/app.slint
@@ -8862,14 +8870,6 @@ msgid "Waiting for {} to start"
 msgstr ""
 
 #: desktop/ui/app.slint
-msgid "IN THE ROOM"
-msgstr ""
-
-#: desktop/ui/app.slint
-msgid "INVITED"
-msgstr ""
-
-#: desktop/ui/app.slint
 msgid "Nobody yet. Invite people: they join directly, no code needed."
 msgstr ""
 
@@ -8879,10 +8879,6 @@ msgstr ""
 
 #: desktop/ui/app.slint
 msgid "Nothing left to sort. Thanks!"
-msgstr ""
-
-#: desktop/ui/app.slint
-msgid "START COUNTDOWN"
 msgstr ""
 
 #: desktop/ui/app.slint
@@ -8898,15 +8894,7 @@ msgid "Spread over 30 days"
 msgstr ""
 
 #: desktop/ui/app.slint
-msgid "PEOPLE"
-msgstr ""
-
-#: desktop/ui/app.slint
 msgid "Their requests go to this Seerr user:"
-msgstr ""
-
-#: desktop/ui/app.slint
-msgid "KEPT FOREVER"
 msgstr ""
 
 #: desktop/ui/app.slint
@@ -8914,35 +8902,7 @@ msgid "Titles"
 msgstr ""
 
 #: desktop/ui/app.slint
-msgid "NOW PLAYING"
-msgstr ""
-
-#: desktop/ui/app.slint
-msgid "TOP USERS"
-msgstr ""
-
-#: desktop/ui/app.slint
-msgid "PLAY HISTORY"
-msgstr ""
-
-#: desktop/ui/app.slint
-msgid "TOP PLAYED"
-msgstr ""
-
-#: desktop/ui/app.slint
-msgid "FROM"
-msgstr ""
-
-#: desktop/ui/app.slint
-msgid "TO"
-msgstr ""
-
-#: desktop/ui/app.slint
 msgid "You can use the rest of the app meanwhile: this page shows where it is when you come back."
-msgstr ""
-
-#: desktop/ui/app.slint
-msgid "HOW OTHERS SEE YOU"
 msgstr ""
 
 #: desktop/ui/app.slint
@@ -8951,10 +8911,6 @@ msgstr ""
 
 #: desktop/ui/app.slint
 msgid "The name of this profile on this computer."
-msgstr ""
-
-#: desktop/ui/app.slint
-msgid "ALWYWATCH"
 msgstr ""
 
 #: desktop/ui/app.slint
@@ -8994,27 +8950,11 @@ msgid "Another login on this computer may be you too. Linking makes them one Alw
 msgstr ""
 
 #: desktop/ui/app.slint
-msgid "MAIN"
-msgstr ""
-
-#: desktop/ui/app.slint
-msgid "THIS COMPUTER"
-msgstr ""
-
-#: desktop/ui/app.slint
 msgid "This profile keeps its Jellyfin and Plex logins and becomes a profile without an AlwyWatch account: Leaving soon and watch together disappear from it. Your keep choices stay on the server."
 msgstr ""
 
 #: desktop/ui/app.slint
-msgid "CONNECT TO ALWYWATCH"
-msgstr ""
-
-#: desktop/ui/app.slint
 msgid "With an AlwyWatch account your name, settings and servers come with you, and you get Leaving soon, requests and watch together. Your Jellyfin and Plex logins stay."
-msgstr ""
-
-#: desktop/ui/app.slint
-msgid "YOUR JELLYFIN AND PLEX SERVERS"
 msgstr ""
 
 #: desktop/ui/app.slint
@@ -9030,18 +8970,6 @@ msgid "AlwyWatch follows the login showing now when its server is on your AlwyWa
 msgstr ""
 
 #: desktop/ui/app.slint
-msgid "KEEP IN SYNC"
-msgstr ""
-
-#: desktop/ui/app.slint
-msgid "LIBRARIES IN THE MENU"
-msgstr ""
-
-#: desktop/ui/app.slint
-msgid "THROUGH YOUR ALWYWATCH SERVER"
-msgstr ""
-
-#: desktop/ui/app.slint
 msgid "Request through your AlwyWatch server"
 msgstr ""
 
@@ -9051,10 +8979,6 @@ msgstr ""
 
 #: desktop/ui/app.slint
 msgid "No other sign-in needed."
-msgstr ""
-
-#: desktop/ui/app.slint
-msgid "REQUEST SITE"
 msgstr ""
 
 #: desktop/ui/app.slint
@@ -9074,10 +8998,6 @@ msgid "Quick Connect code: {}"
 msgstr ""
 
 #: desktop/ui/app.slint
-msgid "PLAYBACK"
-msgstr ""
-
-#: desktop/ui/app.slint
 msgid "Audio passthrough"
 msgstr ""
 
@@ -9090,10 +9010,6 @@ msgid "A countdown during the credits, which Keep watching cancels. Off: playbac
 msgstr ""
 
 #: desktop/ui/app.slint
-msgid "SKIPPING AND RESUMING"
-msgstr ""
-
-#: desktop/ui/app.slint
 msgid "Left arrow, or a double click on the left of the picture."
 msgstr ""
 
@@ -9102,23 +9018,11 @@ msgid "Right arrow, or a double click on the right of the picture."
 msgstr ""
 
 #: desktop/ui/app.slint
-msgid "LANGUAGES"
-msgstr ""
-
-#: desktop/ui/app.slint
 msgid "A movie or show remembers the tracks picked for it while watching, and its next episodes follow."
 msgstr ""
 
 #: desktop/ui/app.slint
-msgid "SUBTITLE LOOK"
-msgstr ""
-
-#: desktop/ui/app.slint
 msgid "For text subtitles; picture subtitles (DVD, Blu-ray) keep their own look."
-msgstr ""
-
-#: desktop/ui/app.slint
-msgid "PROFILES"
 msgstr ""
 
 #: desktop/ui/app.slint
@@ -9138,10 +9042,6 @@ msgid "Remove profile"
 msgstr ""
 
 #: desktop/ui/app.slint
-msgid "SIGN IN ANOTHER DEVICE"
-msgstr ""
-
-#: desktop/ui/app.slint
 msgid "Signs a new phone, TV or computer in to this profile: its AlwyWatch account, logins and settings."
 msgstr ""
 
@@ -9158,35 +9058,11 @@ msgid "Sent. The other device signs in by itself."
 msgstr ""
 
 #: desktop/ui/app.slint
-msgid "LANGUAGE"
-msgstr ""
-
-#: desktop/ui/app.slint
-msgid "STORAGE"
-msgstr ""
-
-#: desktop/ui/app.slint
-msgid "ABOUT"
-msgstr ""
-
-#: desktop/ui/app.slint
-msgid "DASHBOARD"
-msgstr ""
-
-#: desktop/ui/app.slint
-msgid "LEAVING SOON AND PEOPLE"
+msgid "Leaving soon and people"
 msgstr ""
 
 #: desktop/ui/app.slint
 msgid "People and their rights, who they request as, the Leaving soon countdown and what is kept forever."
-msgstr ""
-
-#: desktop/ui/app.slint
-msgid "ALWYWATCH SERVER"
-msgstr ""
-
-#: desktop/ui/app.slint
-msgid "INVITE SOMEONE"
 msgstr ""
 
 #: desktop/ui/app.slint
@@ -9203,14 +9079,6 @@ msgstr ""
 
 #: desktop/ui/app.slint
 msgid "Sent to {}"
-msgstr ""
-
-#: desktop/ui/app.slint
-msgid "INVITATIONS"
-msgstr ""
-
-#: desktop/ui/app.slint
-msgid "SERVER STATUS"
 msgstr ""
 
 #: desktop/ui/app.slint
@@ -9231,10 +9099,6 @@ msgstr ""
 
 #: desktop/ui/app.slint
 msgid "Reset to {}"
-msgstr ""
-
-#: desktop/ui/app.slint
-msgid "Unlink this sign-in?"
 msgstr ""
 
 #: desktop/ui/app.slint
