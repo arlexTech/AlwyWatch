@@ -521,10 +521,17 @@ private fun SyncGroup(accounts: List<be.alwyapps.watch.core.Account>) {
                     state.running -> tr("Syncing now…")
                     status?.error != null -> tr("Last sync failed: {reason}", "reason" to status.error)
                     status?.lastRunAt != null -> {
+                        // The time today, the date and time before ("14:05" alone hid a sync days old).
+                        val ms = status.lastRunAt!! * 1000
+                        val locale = java.util.Locale.forLanguageTag(I18n.language)
                         val at =
-                            java.text.DateFormat
-                                .getTimeInstance(java.text.DateFormat.SHORT, java.util.Locale.forLanguageTag(I18n.language))
-                                .format(java.util.Date(status.lastRunAt!! * 1000))
+                            if (android.text.format.DateUtils
+                                    .isToday(ms)
+                            ) {
+                                java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT, locale)
+                            } else {
+                                java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT, locale)
+                            }.format(java.util.Date(ms))
                         val changed = status.changes.toInt()
                         if (changed == 0) {
                             tr("Last synced {time} · nothing to change", "time" to at)
