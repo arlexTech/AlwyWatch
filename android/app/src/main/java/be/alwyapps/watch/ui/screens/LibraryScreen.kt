@@ -44,6 +44,7 @@ import be.alwyapps.watch.ui.rememberFocus
 import be.alwyapps.watch.ui.tr
 import be.alwyapps.watch.ui.trn
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 
 private const val PAGE = 60
 
@@ -105,8 +106,15 @@ private class Pager(
             if (replace) {
                 // Keep cached pages beyond the first; they revalidate as the user scrolls.
                 for (i in page.items.indices) if (i < items.size) items[i] = page.items[i] else items.add(page.items[i])
+                // A title added or moved since the cache was written can now also sit further
+                // down: one id twice crashed the grid (its keys must be unique).
+                val first = page.items.mapTo(HashSet()) { it.id }
+                var i = page.items.size
+                while (i < items.size) if (items[i].id in first) items.removeAt(i) else i++
             } else {
-                items.addAll(page.items)
+                // The server's offsets shifted (a title added): its first one may already be here.
+                val have = items.mapTo(HashSet()) { it.id }
+                items.addAll(page.items.filter { have.add(it.id) })
             }
             total = page.total.toInt()
             error = null
@@ -377,8 +385,14 @@ fun LibraryGrid(
     val account = LocalAccount.current
     val nav = LocalNavigator.current
     val d = LocalDimens.current
-    // A collection keeps its own order (saga order); libraries and genres sort.
-    var sort by remember { mutableStateOf(initialSort) }
+    // A collection keeps its own order (saga order); libraries and genres sort. Back on this
+    // grid (from a title) keeps the sort it had; opened anew, the default.
+    val sortKey = "ui.libsort.$account.$id.${genreId.orEmpty()}"
+    var sort by remember {
+        mutableStateOf(
+            core.getSetting(sortKey)?.takeIf { nav.returning }?.let { s -> SortBy.entries.firstOrNull { it.name == s } } ?: initialSort,
+        )
+    }
     val sortable = collectionId == null
     val pager =
         remember(id, sort, genreId, collectionId) {
@@ -390,6 +404,7 @@ fun LibraryGrid(
     DisposableEffect(key) { onDispose { runCatching { core.setSetting("ui.scroll.$key", grid.firstVisibleItemIndex.toString()) } } }
 
     LaunchedEffect(pager) { pager.refreshFirst() }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     LaunchedEffect(pager) {
         snapshotFlow {
             grid.layoutInfo.visibleItemsInfo
@@ -427,13 +442,31 @@ fun LibraryGrid(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         val sorts = listOf(tr("A–Z") to SortBy.TITLE, tr("Recently added") to SortBy.DATE_ADDED, tr("Release date") to SortBy.RELEASE_DATE)
                         for ((label, s) in sorts) {
-                            ActionButton(label, { sort = s }, selected = sort == s)
+                            ActionButton(label, {
+                                sort = s
+                                runCatching { core.setSetting(sortKey, s.name) }
+                            }, selected = sort == s)
                         }
                     }
                 }
             }
         }
-        pager.error?.let { msg -> item(span = { GridItemSpan(maxLineSpan) }, key = "err") { ErrorBanner(msg) { pager.error = null } } }
+        pager.error?.let { msg ->
+            item(span = { GridItemSpan(maxLineSpan) }, key = "err") {
+                ErrorBanner(msg) {
+                    // Retry: the first page again, then the next one if it is due.
+                    pager.error = null
+                    scope.launch {
+                        pager.refreshFirst()
+                        pager.loadMoreIfNeeded(
+                            grid.layoutInfo.visibleItemsInfo
+                                .lastOrNull()
+                                ?.index ?: 0,
+                        )
+                    }
+                }
+            }
+        }
         // A narrowed grid (genre, collection) remembers its own title; Browse, the library's.
         val memory = if (header) "lib.$id.${genreId.orEmpty()}.${collectionId.orEmpty()}" else "lib.$id"
         itemsIndexed(pager.items, key = { _, it -> it.id }) { i, item ->
