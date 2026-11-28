@@ -724,14 +724,27 @@ fn ShowPlay(acc: String, series: String) -> impl IntoView {
         let e = next.get().flatten()?;
         let (s, n) = (e.season_number.unwrap_or(0), e.episode_number.unwrap_or(0));
         let pos = e.user.position_ms;
+        // As a movie's: where it stopped, from the start, together (the apps' words).
+        let episode = tr!("S{season} · E{episode}", season = s, episode = n);
         let label = if pos > 0 {
-            tr!("Resume S{season} E{episode}", season = s, episode = n)
+            tr!(
+                "Resume {episode} from {time}",
+                episode = episode,
+                time = fmt_time(pos)
+            )
         } else {
-            tr!("Play S{season} E{episode}", season = s, episode = n)
+            tr!("Play {episode}", episode = episode)
         };
+        let srv = state::ctx()
+            .server(&acc)
+            .filter(|_| state::ctx().keep.get_untracked().is_some());
         Some(view! {
             <div class="actions">
                 <A href=format!("/play/{acc}/{}?t={pos}", e.id) attr:class="button primary">{label}</A>
+                {(pos > 0).then(|| view! {
+                    <A href=format!("/play/{acc}/{}?t=0", e.id) attr:class="button">{tr!("From start")}</A>
+                })}
+                {srv.map(|srv| view! { <crate::together::TogetherButton srv=srv item=e.clone() /> })}
             </div>
         })
     }
