@@ -103,8 +103,13 @@ impl From<NetError> for CoreError {
             NetError::NotFound => CoreError::NotFound,
             NetError::Status { status } => CoreError::Server { status },
             NetError::Network { message } => CoreError::Network { detail: message },
+            // "missing field `x` at line 1 column 200" means nothing to the user; it stays at
+            // the end for a bug report.
             NetError::Decode { message } => CoreError::Invalid {
-                detail: format!("unexpected server response: {message}"),
+                detail: i18n::tr!(
+                    "The server sent an answer this app can't read. It may run a version this app doesn't support yet: try again later, or update the app. ({detail})",
+                    detail = message
+                ),
             },
             NetError::Invalid { message } => CoreError::Invalid { detail: message },
             NetError::Pending => CoreError::Pending,
@@ -114,9 +119,15 @@ impl From<NetError> for CoreError {
 
 impl From<store::Error> for CoreError {
     fn from(e: store::Error) -> Self {
-        CoreError::Storage {
-            detail: e.to_string(),
-        }
+        // The two causes a user can fix get words they can act on, not SQLite's.
+        let detail = if e.is_busy() {
+            i18n::tr!("AlwyWatch is already open in another window. Close it, then try again.")
+        } else if e.is_full() {
+            i18n::tr!("The device is full. Free some space, then try again.")
+        } else {
+            e.to_string()
+        };
+        CoreError::Storage { detail }
     }
 }
 
@@ -140,5 +151,20 @@ mod tests {
             detail: "error sending request: Connection refused".into(),
         };
         assert!(refused.to_string().contains("Check your connection"));
+    }
+
+    #[test]
+    fn fixable_storage_and_decode_problems_say_what_to_do() {
+        let full = CoreError::from(store::Error::Io(std::io::Error::from(
+            std::io::ErrorKind::StorageFull,
+        )));
+        assert!(full.to_string().contains("Free some space"), "{full}");
+        let odd = CoreError::from(NetError::decode("missing field `Items`"));
+        let text = odd.to_string();
+        assert!(text.starts_with("The server sent an answer"), "{text}");
+        assert!(
+            text.ends_with("(missing field `Items`)"),
+            "detail kept: {text}"
+        );
     }
 }
