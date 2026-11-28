@@ -71,7 +71,13 @@ RUN
 }
 
 windows() {
-    local target=x86_64-pc-windows-msvc stage
+    local target=x86_64-pc-windows-msvc stage rc
+    # The exe's icon is compiled by desktop/build.rs with llvm-rc; distributions that only ship
+    # it versioned (/usr/lib/llvm-N/bin) get it through RC.
+    if [[ -z ${RC:-} ]] && ! command -v llvm-rc >/dev/null; then
+        rc=$(compgen -G '/usr/lib/llvm-*/bin/llvm-rc' | sort -V | tail -1 || true)
+        if [[ -n $rc ]]; then export RC=$rc; fi
+    fi
     cargo xwin build --release --locked -p alwywatch-desktop --target $target
     stage=$(mktemp -d)
     trap 'rm -rf "$stage"' RETURN
