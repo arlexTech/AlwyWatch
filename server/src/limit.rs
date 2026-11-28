@@ -40,9 +40,19 @@ impl Limiter {
     /// Counts one attempt for `key`.
     pub fn hit(&self, key: &str) {
         let mut m = self.lock();
-        if m.len() >= MAX_KEYS {
+        if m.len() >= MAX_KEYS && !m.contains_key(key) {
             let window = self.window;
             m.retain(|_, (_, at)| at.elapsed() < window);
+            // Still full of live windows (many addresses at once): drop the oldest, so the
+            // map stays bounded instead of growing with every new address.
+            if m.len() >= MAX_KEYS
+                && let Some(oldest) = m
+                    .iter()
+                    .min_by_key(|(_, (_, at))| *at)
+                    .map(|(k, _)| k.clone())
+            {
+                m.remove(&oldest);
+            }
         }
         let e = m.entry(key.to_owned()).or_insert((0, Instant::now()));
         if e.1.elapsed() >= self.window {
@@ -99,6 +109,19 @@ mod tests {
         assert!(l.allow("b"), "per key");
         std::thread::sleep(Duration::from_millis(60));
         assert!(l.allow("a"), "new window");
+    }
+
+    #[test]
+    fn stays_bounded_with_many_live_keys() {
+        let l = Limiter::new(1, Duration::from_secs(600));
+        for i in 0..MAX_KEYS + 50 {
+            l.hit(&i.to_string());
+        }
+        assert_eq!(l.lock().len(), MAX_KEYS);
+        assert!(
+            l.blocked(&(MAX_KEYS + 49).to_string()),
+            "the newest are kept"
+        );
     }
 
     #[test]
