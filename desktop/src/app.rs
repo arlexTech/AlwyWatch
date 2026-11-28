@@ -3538,8 +3538,17 @@ impl App {
         };
         let lang = |code: &str| language_name(code).unwrap_or_else(|| code.to_owned());
         match key {
-            "player.audio_lang" if value.is_empty() => tr!("Original"),
-            "player.sub_lang" if value.is_empty() => tr!("System language"),
+            // As on Android: what the empty choice does, and the language it follows.
+            "player.audio_lang" if value.is_empty() => tr!("Original (the file's default)"),
+            "player.sub_lang" if value.is_empty() => {
+                let system = platform::system_language();
+                if system.is_empty() {
+                    tr!("System language")
+                } else {
+                    let name = crate::player::language_name(&system).1;
+                    tr!("Device language ({language})", language = name)
+                }
+            }
             "player.audio_lang" | "player.sub_lang" => lang(value),
             "player.sub_mode" => match value {
                 "forced" => tr!("Only foreign-language parts"),

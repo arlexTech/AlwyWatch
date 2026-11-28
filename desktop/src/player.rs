@@ -1058,7 +1058,7 @@ fn outputs(m: &Mpv) -> Vec<TrackItem> {
 
 /// A track language's name: (English, in the selected language). The English one is what a
 /// track title that only repeats the language says.
-fn language_name(code: &str) -> (&'static str, String) {
+pub(crate) fn language_name(code: &str) -> (&'static str, String) {
     match code.to_ascii_lowercase().as_str() {
         "fre" | "fra" | "fr" => ("French", tr!("French")),
         "eng" | "en" => ("English", tr!("English")),
