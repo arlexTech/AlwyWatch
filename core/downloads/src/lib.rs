@@ -508,12 +508,14 @@ impl Downloads {
         Ok(ids)
     }
 
-    /// Asks a running download to stop at the next chunk; a queued one is just marked paused.
+    /// Asks a running download to stop at the next chunk; a queued one, or one waiting for
+    /// the network, is just marked paused (it would otherwise start again by itself).
     pub fn pause(&self, id: i64) -> Result<()> {
         if let Some(flag) = lock(&self.stop).get(&id) {
             flag.store(true, Ordering::SeqCst);
         }
-        self.set_state(id, DownloadState::Paused, None, &["queued"])
+        self.set_state(id, DownloadState::Paused, None, &["queued", "waiting"])
+            .map(|_| ())
     }
 
     /// Makes a paused/failed/no-space download eligible to run again.
@@ -524,6 +526,7 @@ impl Downloads {
             None,
             &["paused", "no_space", "failed"],
         )
+        .map(|_| ())
     }
 
     /// Records that an item was watched (offline or not), for the deletion rules. Keeps the
@@ -626,7 +629,7 @@ impl Downloads {
         state: DownloadState,
         error: Option<&str>,
         only_from: &[&str],
-    ) -> Result<()> {
+    ) -> Result<bool> {
         let db = lock(&self.db);
         let current: Option<String> = db
             .query_row("SELECT state FROM downloads WHERE id = ?1", [id], |r| {
@@ -641,8 +644,9 @@ impl Downloads {
                 "UPDATE downloads SET state = ?2, error = ?3 WHERE id = ?1",
                 params![id, state.as_str(), error],
             )?;
+            return Ok(true);
         }
-        Ok(())
+        Ok(false)
     }
 
     fn row(&self, id: i64) -> Result<Row> {
@@ -682,13 +686,36 @@ impl Downloads {
 
     /// Runs one download to completion, retrying transient failures. Returns its final state.
     pub async fn run(&self, id: i64) -> Result<DownloadState> {
-        let row = self.row(id)?;
-        if matches!(row.state, DownloadState::Completed | DownloadState::Paused) {
-            return Ok(row.state);
-        }
         let flag = Arc::new(AtomicBool::new(false));
-        lock(&self.stop).insert(id, flag.clone());
-        self.set_state(id, DownloadState::Running, None, &[])?;
+        {
+            let mut stop = lock(&self.stop);
+            if stop.contains_key(&id) {
+                // Already running here: a second writer would interleave bytes in the .part.
+                return Ok(DownloadState::Running);
+            }
+            stop.insert(id, flag.clone());
+        }
+        // Only from a runnable state, in one locked step: a pause (or a removal) that landed
+        // between the caller listing the queue and now wins.
+        let started = self.set_state(
+            id,
+            DownloadState::Running,
+            None,
+            &["queued", "waiting", "running"],
+        );
+        if !matches!(started, Ok(true)) {
+            lock(&self.stop).remove(&id);
+            return self.row(id).map(|r| r.state);
+        }
+        // Whatever way the run ends (an early `?` included), this id is no longer running.
+        struct Running<'a>(&'a Downloads, i64);
+        impl Drop for Running<'_> {
+            fn drop(&mut self) {
+                lock(&self.0.stop).remove(&self.1);
+                lock(&self.0.live).remove(&self.1);
+            }
+        }
+        let running = Running(self, id);
         let mut failures = 0u32;
         let result = loop {
             let before = self.row(id)?.offset;
@@ -736,8 +763,7 @@ impl Downloads {
                 }
             }
         };
-        lock(&self.stop).remove(&id);
-        lock(&self.live).remove(&id);
+        drop(running);
         if let Ok(DownloadState::Paused) = result {
             // A remove() during the run deletes the row; ignore NotFound then.
             let _ = self.set_state(id, DownloadState::Paused, None, &[]);
