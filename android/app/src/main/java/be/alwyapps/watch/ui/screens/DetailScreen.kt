@@ -35,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -539,8 +540,16 @@ fun DetailScreen(
                                     markAll = item
                                 } else {
                                     scope.launch {
+                                        // Done: this page and the home's rails show it (bump reloads both).
                                         runCatching { core.setPlayed(account, item.id, !item.user.played) }
-                                        res.reload()
+                                            .onSuccess {
+                                                be.alwyapps.watch.ui.ItemsChanged
+                                                    .bump()
+                                            }.onFailure {
+                                                android.widget.Toast
+                                                    .makeText(ctx, tr("Couldn't change it: {error}", "error" to it.message), android.widget.Toast.LENGTH_LONG)
+                                                    .show()
+                                            }
                                     }
                                 }
                                 Unit
@@ -1125,6 +1134,10 @@ private fun ThemeMusic(
     }
     val req = request ?: return
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    // Stopped (the video player on top, the app in the background): released, not only
+    // paused, or its buffers and audio output stayed for the whole film.
+    val started by lifecycle.currentStateFlow.collectAsState()
+    if (!started.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) return
     androidx.compose.runtime.DisposableEffect(req) {
         val http =
             androidx.media3.datasource.DefaultHttpDataSource
