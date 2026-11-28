@@ -81,7 +81,7 @@ fun RemoteScreen(deviceId: String?) {
                     devices.forEach { tv ->
                         ListRow(
                             tv.name,
-                            subtitle = tv.title.ifEmpty { tr("Nothing playing") },
+                            subtitle = tv.title.ifEmpty { tr("Nothing is playing.") },
                             icon = Icons.Tv,
                             onClick = { nav.push(Route.Remote(tv.id)) },
                         )
