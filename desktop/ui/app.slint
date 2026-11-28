@@ -1969,6 +1969,13 @@ export component AppWindow inherits Window {
     in property <bool> seerr-mine-loaded;
     in property <SeerrPanel> seerr-panel;
     in property <[NamedId]> seerr-seasons;
+    // How many seasons are ticked (the "Request 2 seasons" button).
+    in property <int> seerr-selected;
+    // A search that found nothing: what was typed ("" otherwise).
+    in property <string> seerr-no-results;
+    // Requests: everyone's rather than mine.
+    in property <bool> seerr-everyone;
+    callback seerr-scope(bool);
     in property <SeerrPage> seerr-title;
     in property <[Card]> seerr-cast;
     /// Cast of the title page.
@@ -3199,7 +3206,14 @@ export component AppWindow inherits Window {
                                     clicked => { root.seerr-open(c.id); }
                                 }
                             }
-                            if root.seerr-results.length == 0 : Text { text: @tr("My requests"); color: Palette.text; font-size: 20px; font-weight: 700; }
+                            if root.seerr-no-results != "" : Text { text: @tr("No results for “{}”.", root.seerr-no-results); color: Palette.muted; wrap: word-wrap; }
+                            // Mine or everyone's (everyone's: request managers only), as on Android.
+                            if root.seerr-results.length == 0 : HorizontalLayout {
+                                spacing: 8px;
+                                alignment: start;
+                                Button { label: @tr("Mine"); primary: !root.seerr-everyone; clicked => { root.seerr-scope(false); } }
+                                Button { label: @tr("Everyone"); primary: root.seerr-everyone; clicked => { root.seerr-scope(true); } }
+                            }
                             if root.seerr-results.length == 0 && root.seerr-mine.length == 0 && root.seerr-mine-loaded : Text { text: @tr("No requests."); color: Palette.muted; }
                             if root.seerr-results.length == 0 : mine := Rectangle {
                                 property <int> cols: max(1, floor((self.width - 10px) / 176px));
@@ -3260,8 +3274,8 @@ export component AppWindow inherits Window {
                                             icon: @image-url("icons/add.svg");
                                             clicked => { root.seerr-request(true); }
                                         }
-                                        if root.seerr-panel.can-request && root.seerr-panel.is-tv : Button {
-                                            label: @tr("Request selected");
+                                        if root.seerr-panel.can-request && root.seerr-panel.is-tv && root.seerr-selected > 0 : Button {
+                                            label: @tr("Request {n} season" | "Request {n} seasons" % root.seerr-selected);
                                             clicked => { root.seerr-request(false); }
                                         }
                                     }
