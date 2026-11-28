@@ -579,10 +579,10 @@ impl App {
             Protection::UntilWatched => tr!("Kept until watched"),
             p => match i.effective_deletion_date {
                 None => tr!("No date"),
-                // Date passed but the owner has not turned deletion on: nothing happens yet
-                // (the words of the other apps).
+                // Date passed but the owner has not turned deletion on: nothing happens yet,
+                // and the title is still on the list (the words of the other apps).
                 Some(d) if d < now && !i.collection_active && p == Protection::None => {
-                    tr!("Not scheduled for deletion")
+                    tr!("On the deletion list")
                 }
                 Some(d) => {
                     let days = (d - now).div_euclid(86_400);
@@ -2538,11 +2538,9 @@ impl App {
             && self.core.keep_services().leaving_soon
             && let Ok(Some(list)) = self.core.cached_leaving_soon()
         {
-            let leaving: Vec<&LeavingItem> = list
-                .iter()
-                .filter(|i| matches!(i.protection, Protection::None | Protection::Extended))
-                .take(15)
-                .collect();
+            // What is still mine to review, as on Android (a title I chose for is done).
+            let leaving: Vec<LeavingItem> = keep_to_review(list, 15);
+            let leaving: Vec<&LeavingItem> = leaving.iter().collect();
             if !leaving.is_empty() {
                 let model = Rc::new(VecModel::from(
                     leaving
@@ -6282,7 +6280,14 @@ impl App {
         on!(on_window_close, |a| {
             let _ = a.ui().hide();
         });
-        // Wayland title bars (drawn by the app through winit) ignore touch.
+        // Wayland title bars (drawn by the app through winit) ignore touch: the window has no
+        // frame there, the app's own buttons and top strip (drag, double-click) replace it.
+        on!(on_window_drag, |a| {
+            use slint::winit_030::WinitWindowAccessor;
+            a.ui().window().with_winit_window(|w| {
+                let _ = w.drag_window();
+            });
+        });
         self.ui().set_window_controls(
             cfg!(target_os = "linux")
                 && std::env::var_os("WAYLAND_DISPLAY").is_some()

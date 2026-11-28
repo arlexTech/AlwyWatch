@@ -93,7 +93,8 @@ fun LeavingItem.leavesLabel(): String {
         Protection.UNTIL_WATCHED -> tr("Kept until watched")
         else -> {
             val d = effectiveDeletionDate ?: return tr("No date")
-            if (paused(now)) return tr("Not scheduled for deletion")
+            // On a list whose deletion the owner hasn't turned on: nothing goes yet.
+            if (paused(now)) return tr("On the deletion list")
             val days = (d - now) / DAY
             val base =
                 when {
