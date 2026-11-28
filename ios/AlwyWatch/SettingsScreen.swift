@@ -129,9 +129,9 @@ struct SettingsScreen: View {
             guard let seerr = core.seerrConnection() else { return tr("Off") }
             return seerr.viaKeep ? tr("Through your AlwyWatch server") : tr("Request site {address}", ["address": host(seerr.baseUrl)])
         case .playback:
-            return tr("Skip intros {intros} · next episode {next} · −{back} s / +{forward} s", [
+            // Apple's player has its own skip buttons: no skip lengths here.
+            return tr("Skip intros {intros} · next episode {next}", [
                 "intros": onOff(settings.autoSkipIntro), "next": onOff(settings.autoPlayNext),
-                "back": settings.seekBackS, "forward": settings.seekForwardS,
             ])
         case .audio:
             let mode: String
@@ -411,19 +411,17 @@ private struct PlaybackSettings: View {
             SettingToggle(title: tr("Skip intros automatically"), subtitle: tr("Otherwise a Skip intro button appears."),
                           value: settings.autoSkipIntro) { settings.autoSkipIntro = $0 }
             SettingToggle(title: tr("Play the next episode automatically"),
-                          subtitle: tr("A countdown during the credits, which Back cancels. Off: playback stops at the end of the episode."),
+                          subtitle: tr("A countdown during the credits, which Cancel stops. Off: playback stops at the end of the episode."),
                           value: settings.autoPlayNext) { settings.autoPlayNext = $0 }
             SettingChoice(title: tr("Next episode countdown"), options: [5, 10, 15, 30].map { ($0, seconds($0)) },
                           value: settings.countdownS) { settings.countdownS = $0 }
         }
-        Section(tr("Remote and resuming")) {
-            SettingChoice(title: tr("Skip back"), options: [5, 10, 15, 30].map { ($0, seconds($0)) },
-                          value: settings.seekBackS) { settings.seekBackS = $0 }
-            SettingChoice(title: tr("Skip forward"), options: [(10, seconds(10)), (15, seconds(15)), (30, seconds(30)), (60, trn("{n} minute", "{n} minutes", 1))],
-                          value: settings.seekForwardS) { settings.seekForwardS = $0 }
+        // Skip back/forward lengths aren't offered: Apple's player has fixed skip buttons (the
+        // keys stay, for the viewer's other devices).
+        Section(tr("Resuming and pausing")) {
             SettingChoice(title: tr("Rewind when resuming"), options: [(0, tr("Off")), (5, seconds(5)), (10, seconds(10)), (30, seconds(30))],
                           value: settings.resumeRewindS) { settings.resumeRewindS = $0 }
-            SettingChoice(title: tr("Are you still watching?"), subtitle: tr("Pauses when the remote has not been touched for that long."),
+            SettingChoice(title: tr("Are you still watching?"), subtitle: tr("Pauses when the screen has not been touched for that long."),
                           options: [(0, tr("Never"))] + [2, 3, 4].map { ($0, trn("After {n} hour", "After {n} hours", $0)) },
                           value: settings.stillWatchingH) { settings.stillWatchingH = $0 }
         }
