@@ -779,7 +779,12 @@ class PlayerActivity : ComponentActivity() {
                         .firstOrNull { it.type == C.TRACK_TYPE_VIDEO && it.isSelected }
                         ?.let { g -> (0 until g.length).firstOrNull { g.isTrackSelected(it) }?.let { g.getTrackFormat(it) } }
                         ?: return
-                if (fmt.frameRate > 0) switchDisplayMode(fmt.frameRate, fmt.width, fmt.height)
+                // MKV files don't carry it for Media3: the server's figure (Jellyfin, Plex) instead.
+                val fps =
+                    fmt.frameRate.takeIf { it > 0 }
+                        ?: source?.streams?.firstOrNull { it.kind == StreamKind.VIDEO }?.frameRate
+                        ?: return
+                switchDisplayMode(fps, fmt.width, fmt.height)
             }
         }
 

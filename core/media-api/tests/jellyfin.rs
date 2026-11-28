@@ -260,7 +260,8 @@ async fn playback_info_prefers_direct_play_and_keeps_token_in_headers() {
                  "DefaultAudioStreamIndex": 1,
                  "MediaStreams": [
                     {"Index": 0, "Type": "Video", "Codec": "HEVC", "VideoRangeType": "DOVIWithHDR10",
-                     "DvProfile": 8, "Width": 3840, "Height": 2160, "BitDepth": 10},
+                     "DvProfile": 8, "Width": 3840, "Height": 2160, "BitDepth": 10,
+                     "RealFrameRate": 23.976025},
                     {"Index": 1, "Type": "Audio", "Codec": "truehd", "Channels": 8, "Language": "eng", "IsDefault": true},
                     {"Index": 2, "Type": "Subtitle", "Codec": "srt", "Language": "fre", "IsExternal": true},
                     {"Index": 3, "Type": "Attachment"}
@@ -289,6 +290,9 @@ async fn playback_info_prefers_direct_play_and_keeps_token_in_headers() {
     assert_eq!(src.duration_ms, Some(6_996_000));
     assert_eq!(src.streams.len(), 3, "attachments are dropped");
     assert_eq!(src.streams[0].hdr, Some(HdrKind::DolbyVision));
+    // The frame rate, for the display to match (MKV demuxers don't give it); none for audio.
+    assert_eq!(src.streams[0].frame_rate, Some(23.976025));
+    assert_eq!(src.streams[1].frame_rate, None);
     assert_eq!(src.streams[0].codec, "hevc");
     let sub = &src.streams[2];
     assert!(sub.is_external);
