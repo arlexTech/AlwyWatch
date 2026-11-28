@@ -2110,6 +2110,8 @@ export component AppWindow inherits Window {
     callback card-menu-pick(string);
     /// A show's Download: the season shown, the whole show, or the next episodes kept.
     callback series-download-menu();
+    /// The title page's "Remove from Continue watching": the movie or episode (a show: its next).
+    callback detail-remove-continue(string);
     in-out property <CardMenu> card-menu;
     in-out property <RemotePanel> remote;
     /// One of my TVs has AlwyWatch open (the side menu offers the remote).
@@ -2741,11 +2743,22 @@ export component AppWindow inherits Window {
                                             label: @tr("From start");
                                             clicked => { root.play(root.detail.id, true); }
                                         }
+                                        // A show: the same for the episode its Play starts, as for a movie.
+                                        if root.detail.is-series && root.detail.next-resume-at != "" : Button {
+                                            label: @tr("From start");
+                                            clicked => { root.play(root.detail.next-id, true); }
+                                        }
                                         if root.detail.playable && root.keep-active : Button {
                                             label: root.room-hosting ? @tr("Watch in your room") : @tr("Watch together");
                                             has-icon: true;
                                             icon: @image-url("icons/group.svg");
                                             clicked => { root.watch-together(root.detail.id); }
+                                        }
+                                        if root.detail.is-series && root.detail.next-id != "" && root.keep-active : Button {
+                                            label: root.room-hosting ? @tr("Watch in your room") : @tr("Watch together");
+                                            has-icon: true;
+                                            icon: @image-url("icons/group.svg");
+                                            clicked => { root.watch-together(root.detail.next-id); }
                                         }
                                         if root.detail.can-watchlist : IconButton {
                                             icon: root.detail.watchlisted ? @image-url("icons/bookmark_fill1.svg") : @image-url("icons/bookmark.svg");
@@ -2794,6 +2807,16 @@ export component AppWindow inherits Window {
                                         has-icon: true;
                                         icon: @image-url("icons/video_library.svg");
                                         clicked => { root.detail-open-saga(); }
+                                    }
+                                }
+                                // Started: out of Continue watching (asked first), as on the web.
+                                if root.detail.resumable || (root.detail.is-series && root.detail.next-resume-at != "") : HorizontalLayout {
+                                    alignment: start;
+                                    Button {
+                                        label: @tr("Remove from Continue watching");
+                                        has-icon: true;
+                                        icon: @image-url("icons/close.svg");
+                                        clicked => { root.detail-remove-continue(root.detail.is-series ? root.detail.next-id : root.detail.id); }
                                     }
                                 }
                                 // Where the title stands in Leaving soon, my choice, the keep choices on demand.
