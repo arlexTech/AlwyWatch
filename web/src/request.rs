@@ -278,6 +278,12 @@ pub fn SeerrTitle() -> impl IntoView {
     });
     let reload = RwSignal::new(0u32);
     let message = RwSignal::new(None::<String>);
+    // Another title (same page, new address): the last one's "Requested…" goes.
+    Effect::new(move |_| {
+        kind.track();
+        tmdb.track();
+        message.set(None);
+    });
     let title = LocalResource::new(move || {
         reload.track();
         let (kind, tmdb) = (kind.get(), tmdb.get());
@@ -353,9 +359,10 @@ fn TitleView(
                 <div>
                     <p class="muted">{match (show, t.availability) {
                         (true, Availability::PartiallyAvailable) => tr!("Show · partly on your servers"),
+                        (true, Availability::Available) => tr!("Show · on your servers"),
                         (true, _) => tr!("Show · not on your servers"),
+                        (false, Availability::PartiallyAvailable | Availability::Available) => tr!("Movie · on your servers"),
                         _ => tr!("Movie · not on your servers"),
-
                     }}</p>
                     <h1>{t.title.clone()}</h1>
                     <p class="muted">{meta}</p>
@@ -757,6 +764,7 @@ pub fn Requests() -> impl IntoView {
         }
     });
     let seq = StoredValue::new(0u32);
+    let all_sig = all;
     Effect::new(move |_| {
         let all = all.get();
         seq.update_value(|s| *s += 1);
@@ -775,10 +783,12 @@ pub fn Requests() -> impl IntoView {
                     state::save(cache(all), &l);
                     Ok(l)
                 }
+                // The chips go: back to the person's own requests, not stuck on a refusal.
                 Err(Error::Unauthorized | Error::Status { status: 403 }) if all => {
                     state::save(EVERYONE, &false);
-                    everyone_ok.set(false);
-                    Err(tr!("Only Seerr managers can see everyone's requests."))
+                    everyone_ok.try_set(false);
+                    all_sig.try_set(false);
+                    return;
                 }
                 // Offline: what was shown stays (a refusal still says so).
                 Err(Error::Network { .. }) if list.with_untracked(|l| matches!(l, Some(Ok(_)))) => {
