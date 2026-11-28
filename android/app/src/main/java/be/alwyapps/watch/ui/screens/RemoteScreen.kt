@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.repeatOnLifecycle
 import be.alwyapps.watch.core.CoreException
 import be.alwyapps.watch.core.keep.RemoteAction
 import be.alwyapps.watch.core.keep.RemoteState
@@ -104,31 +105,37 @@ fun RemoteScreen(deviceId: String?) {
     var playing by remember(id) { mutableStateOf(false) }
     var dragging by remember { mutableStateOf<Float?>(null) }
     var picking by remember { mutableStateOf<RemoteAction?>(null) }
+    // Only while the app is in front: the long poll and the clock ran in the background too.
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(id) {
         var after = 0uL
         var failures = 0
-        while (true) {
-            try {
-                val s = core.remoteState(id, after)
-                clock.take(s)
-                state = s
-                after = s.version
-                gone = false
-                failures = 0
-            } catch (_: CoreException.NotFound) {
-                gone = true
-                delay(5_000)
-            } catch (_: CoreException) {
-                failures++
-                delay((failures * 2_000L).coerceAtMost(15_000))
+        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            while (true) {
+                try {
+                    val s = core.remoteState(id, after)
+                    clock.take(s)
+                    state = s
+                    after = s.version
+                    gone = false
+                    failures = 0
+                } catch (_: CoreException.NotFound) {
+                    gone = true
+                    delay(5_000)
+                } catch (_: CoreException) {
+                    failures++
+                    delay((failures * 2_000L).coerceAtMost(15_000))
+                }
             }
         }
     }
     LaunchedEffect(id) {
-        while (true) {
-            now = clock.now()
-            playing = clock.playing
-            delay(200)
+        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            while (true) {
+                now = clock.now()
+                playing = clock.playing
+                delay(200)
+            }
         }
     }
 
