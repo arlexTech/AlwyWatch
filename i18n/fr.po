@@ -5560,6 +5560,18 @@ msgstr "Le stockage de cet appareil a rencontré un problème : {detail}"
 msgid "Something went wrong in the app: {detail}"
 msgstr "Un problème est survenu dans l'application : {detail}"
 
+#: core/alwywatch-core/src/error.rs
+msgid "The server sent an answer this app can't read. It may run a version this app doesn't support yet: try again later, or update the app. ({detail})"
+msgstr "Le serveur a envoyé une réponse que cette app ne sait pas lire. Il utilise peut-être une version que l'app ne prend pas encore en charge : réessayez plus tard ou mettez l'app à jour. ({detail})"
+
+#: core/alwywatch-core/src/error.rs
+msgid "AlwyWatch is already open in another window. Close it, then try again."
+msgstr "AlwyWatch est déjà ouvert dans une autre fenêtre. Fermez-la, puis réessayez."
+
+#: core/alwywatch-core/src/error.rs
+msgid "The device is full. Free some space, then try again."
+msgstr "L'appareil est plein. Libérez de l'espace, puis réessayez."
+
 #: core/alwywatch-core/src/history.rs
 msgid "the server"
 msgstr "le serveur"

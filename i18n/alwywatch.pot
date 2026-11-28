@@ -5555,6 +5555,18 @@ msgstr ""
 msgid "Something went wrong in the app: {detail}"
 msgstr ""
 
+#: core/alwywatch-core/src/error.rs
+msgid "The server sent an answer this app can't read. It may run a version this app doesn't support yet: try again later, or update the app. ({detail})"
+msgstr ""
+
+#: core/alwywatch-core/src/error.rs
+msgid "AlwyWatch is already open in another window. Close it, then try again."
+msgstr ""
+
+#: core/alwywatch-core/src/error.rs
+msgid "The device is full. Free some space, then try again."
+msgstr ""
+
 #: core/alwywatch-core/src/history.rs
 msgid "the server"
 msgstr ""
