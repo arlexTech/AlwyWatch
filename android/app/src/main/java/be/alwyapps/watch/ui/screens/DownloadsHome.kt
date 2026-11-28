@@ -128,6 +128,23 @@ fun RuleChips(
     }
 }
 
+/** The same choices as a settings row: the current one shown, the list on OK (like every other setting). */
+@Composable
+fun RuleChoiceRow(
+    title: String,
+    selected: DeleteRule,
+    onSelect: (DeleteRule) -> Unit,
+) {
+    // A rule set elsewhere that isn't a preset stays shown (and pickable) as it is.
+    val rules = if (selected in RulePresets) RulePresets else RulePresets + selected
+    be.alwyapps.watch.ui.ChoiceRow(
+        title,
+        rules.mapIndexed { i, r -> i.toString() to r.label() },
+        rules.indexOf(selected).toString(),
+        { i -> i.toIntOrNull()?.let { rules.getOrNull(it) }?.let(onSelect) },
+    )
+}
+
 // ----- Download data helpers ------------------------------------------------------------------
 
 private val Download.done get() = state == DownloadState.COMPLETED

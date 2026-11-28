@@ -883,12 +883,9 @@ private fun DownloadsSection() {
     val nav = LocalNavigator.current
     Group(tr("Delete downloads"), footer = tr("For new downloads; a show's \"next episodes\" keeps its own choice.")) {
         var rule by remember { mutableStateOf(core.defaultDeleteRule()) }
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(tr("When to delete"), style = androidx.compose.material3.MaterialTheme.typography.titleSmall)
-            RuleChips(rule) {
-                rule = it
-                core.setDefaultDeleteRule(it)
-            }
+        RuleChoiceRow(tr("When to delete"), rule) {
+            rule = it
+            core.setDefaultDeleteRule(it)
         }
         Divider()
         ListRow(tr("Manage downloads"), icon = Icons.Download, onClick = { nav.push(Route.ManageDownloads) }, trailing = { Chevron() })
