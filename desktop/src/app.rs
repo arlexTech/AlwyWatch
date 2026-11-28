@@ -6280,7 +6280,14 @@ impl App {
         on!(on_window_close, |a| {
             let _ = a.ui().hide();
         });
-        // Wayland title bars (drawn by the app through winit) ignore touch.
+        // Wayland title bars (drawn by the app through winit) ignore touch: no frame there, the
+        // top bar has the window's buttons and moves the window.
+        on!(on_window_drag, |a| {
+            use slint::winit_030::WinitWindowAccessor;
+            a.ui().window().with_winit_window(|w| {
+                let _ = w.drag_window();
+            });
+        });
         self.ui().set_window_controls(
             cfg!(target_os = "linux")
                 && std::env::var_os("WAYLAND_DISPLAY").is_some()
