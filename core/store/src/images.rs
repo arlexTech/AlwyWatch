@@ -37,7 +37,9 @@ impl ImageCache {
             Ok(Some(path))
         } else {
             // Index says yes, disk says no (user cleared app cache): forget it.
-            self.store.image_remove(key)?;
+            if let Some(size) = self.store.image_remove(key)? {
+                self.sub_total(size);
+            }
             Ok(None)
         }
     }
@@ -51,7 +53,11 @@ impl ImageCache {
         let tmp = path.with_extension("tmp");
         std::fs::write(&tmp, bytes)?;
         std::fs::rename(&tmp, &path)?;
-        self.store.image_insert(key, bytes.len() as u64)?;
+        // A replaced image no longer counts: the total would otherwise creep up with every
+        // refreshed poster and evict far more than the cap requires.
+        if let Some(old) = self.store.image_insert(key, bytes.len() as u64)? {
+            self.sub_total(old);
+        }
         let total =
             self.total.fetch_add(bytes.len() as u64, Ordering::Relaxed) + bytes.len() as u64;
         if total > self.cap_bytes {
@@ -60,7 +66,7 @@ impl ImageCache {
             for (victim, size) in self.store.image_evict(total - target)? {
                 if victim != key {
                     let _ = std::fs::remove_file(image_file(&self.dir, &victim));
-                    self.total.fetch_sub(size, Ordering::Relaxed);
+                    self.sub_total(size);
                 } else {
                     // Never evict what we just wrote; re-register it.
                     self.store.image_insert(key, size)?;
@@ -68,6 +74,20 @@ impl ImageCache {
             }
         }
         Ok(path)
+    }
+
+    fn sub_total(&self, n: u64) {
+        // Never below zero (an index edited outside this process); a plain CAS loop, as
+        // `fetch_update` is deprecated on newer toolchains and `try_update` is past our MSRV.
+        let mut t = self.total.load(Ordering::Relaxed);
+        while let Err(now) = self.total.compare_exchange_weak(
+            t,
+            t.saturating_sub(n),
+            Ordering::Relaxed,
+            Ordering::Relaxed,
+        ) {
+            t = now;
+        }
     }
 
     pub fn total_bytes(&self) -> u64 {
@@ -109,6 +129,20 @@ mod tests {
     }
 
     #[test]
+    fn replacing_an_image_counts_it_once() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Arc::new(Store::open_in_memory().unwrap());
+        let cache = ImageCache::new(store.clone(), dir.path(), 1000).unwrap();
+        cache.put("keep", &[0u8; 300]).unwrap();
+        for _ in 0..10 {
+            cache.put("poster", &[0u8; 400]).unwrap();
+        }
+        assert_eq!(cache.total_bytes(), 700);
+        assert!(cache.get("keep").unwrap().is_some(), "nothing was evicted");
+        assert_eq!(store.image_total().unwrap(), 700);
+    }
+
+    #[test]
     fn missing_file_is_a_miss_and_index_survives_restart() {
         let dir = tempfile::tempdir().unwrap();
         let store = Arc::new(Store::open_in_memory().unwrap());
@@ -119,6 +153,7 @@ mod tests {
         assert_eq!(again.total_bytes(), 3);
         std::fs::remove_file(&p).unwrap();
         assert!(again.get("x").unwrap().is_none());
+        assert_eq!(again.total_bytes(), 0, "a forgotten image no longer counts");
         cache.clear().unwrap();
         assert_eq!(cache.total_bytes(), 0);
     }
