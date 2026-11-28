@@ -22,6 +22,8 @@ struct DetailView: View {
     @State private var downloads: [Download] = []
     @State private var sheet: DownloadTarget?
     @State private var creatingRoom = false
+    /// "Mark all episodes watched/unwatched?" for a show.
+    @State private var confirmMarkAll = false
     /// The show's seasons in Seerr ("More seasons"), looked up once the page is shown.
     @State private var seerrSeasons: [SeerrSeasonInfo]?
     @State private var requestingSeasons = false
@@ -125,6 +127,7 @@ struct DetailView: View {
             }
             let cast = people.filter { $0.kind == .actor }
             if !cast.isEmpty {
+                Text(tr("Cast")).font(.headline).padding(.top, 4)
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: 12) {
                         ForEach(Array(cast.prefix(30).enumerated()), id: \.offset) { _, p in
@@ -169,7 +172,8 @@ struct DetailView: View {
         // Wraps on narrow phones: Play first, the icon actions after it (Android's row).
         FlowLayout(spacing: 10) {
             if let target {
-                let resumable = target.user.positionMs > 0 && !target.user.played
+                // A position, even on a title already watched once (watching it again).
+                let resumable = target.user.positionMs > 0
                 let at = formatClock(Double(target.user.positionMs) / 1000)
                 let ep: String? = item.playable ? nil : tr("S{season} · E{episode}", ["season": target.seasonNumber ?? 1, "episode": target.episodeNumber ?? 1])
                 let label: String = {
@@ -214,6 +218,16 @@ struct DetailView: View {
                     .buttonStyle(ActionButtonStyle())
                     .accessibilityLabel(tr("Play from the start"))
                 }
+                // The title itself (not a show's next episode) out of Continue watching, asked first.
+                if resumable, item.playable {
+                    Button {
+                        model.removing = .init(account: account, item: target, changed: { changed += 1 })
+                    } label: {
+                        Image(systemName: "xmark.circle")
+                    }
+                    .buttonStyle(ActionButtonStyle())
+                    .accessibilityLabel(tr("Remove from Continue watching"))
+                }
             }
             // My list (plex.tv watchlist, Jellyfin favorites): movies and shows.
             if item.kind == .movie || item.kind == .series {
@@ -237,19 +251,40 @@ struct DetailView: View {
             }
             downloadButton(item)
             Button {
-                Task {
-                    do {
-                        try await model.core.setPlayed(accountId: account, itemId: item.id, played: !item.user.played)
-                        changed += 1
-                    } catch {
-                        self.error = message(error)
-                    }
-                }
+                // A whole show: asked first (unwatched forgets where you stopped).
+                if item.kind == .series { confirmMarkAll = true } else { markPlayed(item, !item.user.played) }
             } label: {
                 Image(systemName: item.user.played ? "checkmark.circle.fill" : "checkmark.circle")
             }
             .buttonStyle(ActionButtonStyle())
-            .accessibilityLabel(item.user.played ? tr("Mark unwatched") : tr("Mark watched"))
+            .accessibilityLabel(item.kind == .series
+                ? (item.user.played ? tr("Mark all episodes unwatched") : tr("Mark all episodes watched"))
+                : (item.user.played ? tr("Mark unwatched") : tr("Mark watched")))
+            .confirmationDialog(
+                item.user.played ? tr("Mark all episodes of {title} unwatched?", ["title": item.title]) : item.title,
+                isPresented: $confirmMarkAll,
+                titleVisibility: .visible
+            ) {
+                if item.user.played {
+                    Button(tr("Mark unwatched"), role: .destructive) { markPlayed(item, false) }
+                } else {
+                    Button(tr("Mark all episodes watched")) { markPlayed(item, true) }
+                }
+                Button(tr("Cancel"), role: .cancel) {}
+            } message: {
+                if item.user.played { Text(tr("This forgets where you stopped.")) }
+            }
+        }
+    }
+
+    private func markPlayed(_ item: Item, _ played: Bool) {
+        Task {
+            do {
+                try await model.core.setPlayed(accountId: account, itemId: item.id, played: played)
+                changed += 1
+            } catch {
+                self.error = message(error)
+            }
         }
     }
 
