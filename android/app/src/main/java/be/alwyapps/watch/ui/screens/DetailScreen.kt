@@ -876,7 +876,7 @@ private fun TrackPills(
         src.streams
             .filter { it.kind == be.alwyapps.watch.core.media.StreamKind.SUBTITLE }
             .sortedBy { if (it.external == null) 0 else 1 }
-    val settings = remember { PlayerSettings(core, true) }
+    val settings = PlayerSettings(core, be.alwyapps.watch.ui.LocalDimens.current.isTv)
     val p = pref
 
     // The server's tracks in the player's order, numbered for the core (see TrackPrefs).
