@@ -3977,7 +3977,7 @@ async fn an_invitation_makes_the_jellyfin_login_too() {
         .and(header("authorization", admin))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!([
             {"Id": "ja", "Name": "alice", "Policy": {"IsAdministrator": true}},
-            {"Id": "jb", "Name": "bob", "Policy": {"IsAdministrator": false, "IsDisabled": false}}
+            {"Id": "jb", "Name": "bob", "Policy": {"IsAdministrator": false, "IsDisabled": false, "EnableAllFolders": false, "EnabledFolders": ["kids", "films"], "MaxParentalRating": 12}}
         ])))
         .mount(&e.jf)
         .await;
@@ -4095,7 +4095,7 @@ async fn an_invitation_makes_the_jellyfin_login_too() {
         .iter()
         .find(|j| j["server_id"] == "jfsrv")
         .unwrap();
-    assert_eq!(jfsrv["users"], json!([{"id": "jb", "name": "bob"}]));
+    assert_eq!(jfsrv["users"], json!([{"id": "jb", "name": "bob", "libraries": 2, "max_rating": 12}]));
     assert_eq!(jfsrv["last_like"], "jb");
     assert_eq!(list["invites"][0]["jellyfin"], "HomeJelly");
     assert_eq!(list["mail"], false);
@@ -4264,7 +4264,7 @@ async fn a_jellyfin_login_whose_access_cant_be_set_is_deleted_and_the_invitation
     Mock::given(method("GET"))
         .and(path("/Users"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!([
-            {"Id": "jb", "Name": "bob", "Policy": {"IsAdministrator": false, "IsDisabled": false}}
+            {"Id": "jb", "Name": "bob", "Policy": {"IsAdministrator": false, "IsDisabled": false, "EnableAllFolders": false, "EnabledFolders": ["kids", "films"], "MaxParentalRating": 12}}
         ])))
         .mount(&e.jf)
         .await;

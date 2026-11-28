@@ -299,9 +299,14 @@ pub async fn list(State(s): State<Shared>, Admin(id): Admin) -> Result<Json<Invi
             .map(|u| {
                 u.into_iter()
                     .filter(|u| u.is_regular())
-                    .map(|u| JellyfinUser {
-                        id: u.id,
-                        name: u.name,
+                    .map(|u| {
+                        let (libraries, max_rating) = u.access();
+                        JellyfinUser {
+                            id: u.id,
+                            name: u.name,
+                            libraries,
+                            max_rating,
+                        }
                     })
                     .collect()
             })

@@ -26,6 +26,16 @@ pub struct JfPolicy {
     pub is_administrator: bool,
     #[serde(default)]
     pub is_disabled: bool,
+    #[serde(default = "yes")]
+    pub enable_all_folders: bool,
+    #[serde(default)]
+    pub enabled_folders: Vec<String>,
+    #[serde(default)]
+    pub max_parental_rating: Option<i32>,
+}
+
+fn yes() -> bool {
+    true
 }
 
 impl JfUser {
@@ -34,6 +44,16 @@ impl JfUser {
         self.policy
             .as_ref()
             .is_some_and(|p| !p.is_administrator && !p.is_disabled)
+    }
+
+    /// How many libraries they see (None: all) and their rating limit (None: none).
+    pub fn access(&self) -> (Option<u32>, Option<i32>) {
+        self.policy.as_ref().map_or((None, None), |p| {
+            (
+                (!p.enable_all_folders).then_some(p.enabled_folders.len() as u32),
+                p.max_parental_rating,
+            )
+        })
     }
 }
 

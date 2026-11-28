@@ -1702,14 +1702,14 @@ msgid "Jellyfin server"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
-#: web/src/admin.rs
 #: desktop/ui/app.slint
+#: ios/AlwyWatch/Admin.swift
 msgid "With the same access as"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: desktop/src/app/invites.rs
-#: web/src/admin.rs
+#: ios/AlwyWatch/Admin.swift
 msgid "Jellyfin's defaults"
 msgstr ""
 
@@ -1796,7 +1796,7 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: desktop/src/app/invites.rs
-#: ios/AlwyWatch/Admin.swift
+#: web/src/admin.rs
 msgid "Ended"
 msgstr ""
 
@@ -6986,6 +6986,12 @@ msgid "Code"
 msgstr ""
 
 #: web/src/admin.rs
+msgid "{n} library"
+msgid_plural "{n} libraries"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/src/admin.rs
 msgid "Server settings need a Jellyfin administrator's or the Plex owner's login, signed in here (they hold every password and key, so an admin login linked to your account isn't enough). Add one in Settings → Servers."
 msgstr ""
 
@@ -7424,6 +7430,18 @@ msgid "Turn it off once everything works, or keep choices will never protect any
 msgstr ""
 
 #: web/src/admin.rs
+msgid "every library"
+msgstr ""
+
+#: web/src/admin.rs
+msgid "{libraries}, no age limit"
+msgstr ""
+
+#: web/src/admin.rs
+msgid "{libraries}, up to {age}"
+msgstr ""
+
+#: web/src/admin.rs
 msgid "Set this site's address in Server settings first: invitations need it for their link."
 msgstr ""
 
@@ -7456,15 +7474,23 @@ msgid "Same username and password as their AlwyWatch account."
 msgstr ""
 
 #: web/src/admin.rs
-msgid "Libraries and parental ratings are copied from this person."
+msgid "What they can watch"
+msgstr ""
+
+#: web/src/admin.rs
+msgid "Every library, no age limit"
+msgstr ""
+
+#: web/src/admin.rs
+msgid "Like {name}: {access}"
+msgstr ""
+
+#: web/src/admin.rs
+msgid "Which Jellyfin libraries they see and up to which age rating. Copying someone also copies whether they may download; never admin rights."
 msgstr ""
 
 #: web/src/admin.rs
 msgid "A few words in the email."
-msgstr ""
-
-#: web/src/admin.rs
-msgid "How many people can use it"
 msgstr ""
 
 #: web/src/admin.rs
@@ -7484,7 +7510,19 @@ msgid "They open the link (or {site}/join and type the code)."
 msgstr ""
 
 #: web/src/admin.rs
-msgid "Sent and waiting"
+msgid "Invitations sent"
+msgstr ""
+
+#: web/src/admin.rs
+msgid "Pending"
+msgstr ""
+
+#: web/src/admin.rs
+msgid "Accepted"
+msgstr ""
+
+#: web/src/admin.rs
+msgid "None."
 msgstr ""
 
 #: web/src/admin.rs
