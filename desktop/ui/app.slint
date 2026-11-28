@@ -661,7 +661,7 @@ component TrackRow inherits Rectangle {
             width: 20px;
             height: 20px;
             y: 13px;
-            colorize: ta.has-hover ? #000000 : (root.selected ? #ffffff : transparent);
+            colorize: !root.selected ? transparent : (ta.has-hover ? #000000 : #ffffff);
         }
         Text {
             text: root.label;
