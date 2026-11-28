@@ -326,6 +326,7 @@ fn run(req: PlayRequest, report: &dyn Fn(Progress)) -> Result<(), String> {
         (v.attached)(m.clone());
     }
     let mut shown = PlayerView::default();
+    let mut lists = Lists::default();
     // One header per call: the Jellyfin header contains commas that list-splitting would break.
     // (`http-header-fields-append` is a command-line form only: libmpv rejects it as an option.)
     for h in &req.media.headers {
@@ -814,6 +815,7 @@ fn run(req: PlayRequest, report: &dyn Fn(Progress)) -> Result<(), String> {
                     v,
                     &req,
                     &mut shown,
+                    &mut lists,
                     view_note,
                     view_skip,
                     view_countdown,
@@ -866,6 +868,7 @@ fn run(req: PlayRequest, report: &dyn Fn(Progress)) -> Result<(), String> {
                 v,
                 &req,
                 &mut shown,
+                &mut lists,
                 view_note,
                 view_skip,
                 view_countdown,
@@ -879,6 +882,19 @@ fn run(req: PlayRequest, report: &dyn Fn(Progress)) -> Result<(), String> {
     Ok(())
 }
 
+/// The controls' track and sound-output lists, read again only when they may have changed:
+/// a full read is dozens of mpv calls (and a JSON parse), and the loop turns 10 times a second.
+#[derive(Default)]
+struct Lists {
+    /// What the track lists depend on: how many tracks, the audio and subtitle chosen.
+    tracks_key: Option<(Option<String>, Option<String>, Option<String>)>,
+    audio: Vec<TrackItem>,
+    subtitles: Vec<TrackItem>,
+    /// The device chosen and when the outputs were read (devices come and go: every 3 s).
+    outputs_key: Option<(Option<String>, Instant)>,
+    outputs: Vec<TrackItem>,
+}
+
 /// Sends what the controls show when it changed.
 #[allow(clippy::too_many_arguments)] // the loop's state, passed as is
 fn push_view(
@@ -886,6 +902,7 @@ fn push_view(
     v: &ViewLink,
     req: &PlayRequest,
     shown: &mut PlayerView,
+    lists: &mut Lists,
     note: String,
     skip: String,
     countdown: u32,
@@ -948,6 +965,25 @@ fn push_view(
         }
         out
     };
+    let key = (
+        m.get_string("track-list/count"),
+        m.get_string("aid"),
+        m.get_string("sid"),
+    );
+    if lists.tracks_key.as_ref() != Some(&key) {
+        lists.audio = tracks("audio");
+        lists.subtitles = tracks("sub");
+        lists.tracks_key = Some(key);
+    }
+    let device = m.get_string("audio-device");
+    if !lists
+        .outputs_key
+        .as_ref()
+        .is_some_and(|(d, at)| *d == device && at.elapsed() < Duration::from_secs(3))
+    {
+        lists.outputs = outputs(m);
+        lists.outputs_key = Some((device, Instant::now()));
+    }
     let now = PlayerView {
         // Steps of a quarter second: fewer UI updates, smooth enough for the bar and clock.
         position_ms: position_ms / 250 * 250,
@@ -960,13 +996,13 @@ fn push_view(
         has_next: req.has_next,
         has_previous: req.has_previous,
         near_end,
-        audio: tracks("audio"),
-        subtitles: tracks("sub"),
+        audio: lists.audio.clone(),
+        subtitles: lists.subtitles.clone(),
         volume: m
             .get_f64("volume")
             .map_or(100, |v| v.clamp(0.0, 100.0).round() as u32),
         muted: m.get_flag("mute").unwrap_or(false),
-        outputs: outputs(m),
+        outputs: lists.outputs.clone(),
     };
     if now != *shown {
         (v.show)(now.clone());
