@@ -556,6 +556,8 @@ component IconButton inherits Focusable {
     in property <bool> danger;
     /// The tip ends at the button's right edge (last button of the window: stays inside).
     in property <bool> tip-end;
+    /// On (watched): the icon in the accent colour while not hovered or focused.
+    in property <bool> lit;
     width: root.small ? 36px : 44px;
     height: root.small ? 36px : 44px;
     border-radius: self.height / 2;
@@ -568,6 +570,7 @@ component IconButton inherits Focusable {
         height: self.width;
         tint: root.focus-on || (!root.flat && !root.small && root.hover-on) ? #000
             : root.danger && root.hover-on ? #ffffff
+            : root.lit ? Palette.accent
             : root.small ? Palette.muted : Palette.text;
     }
     if root.tip != "" && root.active : Rectangle {
@@ -2711,9 +2714,11 @@ export component AppWindow inherits Window {
                                             tip: @tr("Download");
                                             clicked => { root.series-download-menu(); }
                                         }
-                                        IconButton {
+                                        // A show: "Mark as" under Episodes does it (asking before unwatching).
+                                        if !root.detail.is-series : IconButton {
                                             icon: @image-url("icons/check.svg");
-                                            tip: @tr("Watched or not");
+                                            lit: root.detail.played;
+                                            tip: root.detail.played ? @tr("Mark unwatched") : @tr("Mark watched");
                                             clicked => { root.toggle-played(root.detail.id); }
                                         }
                                     }
