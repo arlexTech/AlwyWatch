@@ -105,7 +105,8 @@ final class DownloadRunner: ObservableObject {
     }
 }
 
-/// The downloads, re-read every second while shown (or when they change here).
+/// The downloads, re-read every second while one is queued or running (and whenever they
+/// change here: pause, resume, delete, a run's end all bump the runner's version).
 struct DownloadPoll: ViewModifier {
     @EnvironmentObject var model: AppModel
     @Binding var list: [Download]
@@ -114,9 +115,10 @@ struct DownloadPoll: ViewModifier {
         content.task(id: model.downloads.version) {
             while !Task.isCancelled {
                 list = (try? model.core.downloads()) ?? list
-                // Every second while something downloads, every few seconds otherwise.
-                let busy = list.contains { $0.state != .completed }
-                try? await Task.sleep(nanoseconds: busy ? 1_000_000_000 : 3_000_000_000)
+                // Nothing moving (all done, paused or failed): no re-reading until a change.
+                let busy = list.contains { $0.state == .queued || $0.state == .running || $0.state == .waiting }
+                guard busy else { return }
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
             }
         }
     }
