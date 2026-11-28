@@ -1945,6 +1945,8 @@ export component AppWindow inherits Window {
     in-out property <bool> spdif;
     in property <bool> auto-skip-intro;
     in property <bool> auto-next: true;
+    // Settings → Servers: the home mixes every server (default) or shows the current one.
+    in property <bool> combined: true;
     // Watch together: what others may do in rooms I create.
     in property <bool> together-title: true;
     in property <bool> together-play: true;
@@ -4094,6 +4096,16 @@ export component AppWindow inherits Window {
                                     if root.accounts.length >= 2 : Button { label: @tr("Copy watch history"); has-icon: true; icon: @image-url("icons/schedule.svg"); clicked => { root.go(Page.historycopy); } }
                                 }
                                 if root.keep-active : Text { text: @tr("AlwyWatch follows the login showing now when its server is on your AlwyWatch server."); color: Palette.muted; font-size: 12px; wrap: word-wrap; }
+                            }
+                            // Several servers: one home mixing them, or the one showing now (as on Android).
+                            if root.accounts.length >= 2 : Group {
+                                title: @tr("HOME");
+                                SettingToggle {
+                                    title: @tr("Show all servers together");
+                                    subtitle: @tr("Together, the home mixes every server; a title on several is shown once, from the preferred one.");
+                                    on: root.combined;
+                                    clicked => { root.toggle-setting("ui.combined"); }
+                                }
                             }
                             if root.sync-rows.length > 0 : Group {
                                 title: @tr("KEEP IN SYNC");
