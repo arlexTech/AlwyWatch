@@ -2759,7 +2759,13 @@ export component AppWindow inherits Window {
                                 padding-top: 72px;
                                 spacing: 16px;
                                 alignment: start;
-                                if root.add-step == "choose" && root.add-from-keep : Text { text: @tr("Add a server"); color: Palette.text; font-size: 36px; font-weight: 800; }
+                                // Opened from Settings: back where it was, as the other steps.
+                                if root.add-step == "choose" && root.add-from-keep : HorizontalLayout {
+                                    spacing: 12px;
+                                    alignment: start;
+                                    if root.can-go-back : IconButton { y: (parent.height - self.height) / 2; icon: @image-url("icons/arrow_back.svg"); tip: @tr("Cancel"); clicked => { root.back(); } }
+                                    Text { text: @tr("Add a server"); color: Palette.text; font-size: 36px; font-weight: 800; vertical-alignment: center; }
+                                }
                                 if root.add-step == "choose" && root.add-from-keep && root.preset-servers.length > 0 : Text { text: @tr("From your AlwyWatch server"); color: Palette.text; font-size: 17px; font-weight: 700; }
                                 if root.add-step == "choose" && root.add-from-keep : VerticalLayout {
                                     spacing: 16px;
@@ -4039,25 +4045,25 @@ export component AppWindow inherits Window {
                             if root.keep-active : Group {
                                 title: @tr("WATCH TOGETHER");
                                 Text {
-                                    text: @tr("In rooms you create, what the others may do. You can always do everything.");
+                                    text: @tr("In rooms you create, what your guests may do. You can always do everything.");
                                     color: Palette.muted;
                                     font-size: 12px;
                                     wrap: word-wrap;
                                 }
                                 SettingToggle {
-                                    title: @tr("Others can change what's playing");
+                                    title: @tr("Guests can change what's playing");
                                     subtitle: @tr("Next episode, another title.");
                                     on: root.together-title;
                                     clicked => { root.toggle-setting("together.others_title"); }
                                 }
                                 SettingToggle {
-                                    title: @tr("Others can pause and play");
+                                    title: @tr("Guests can pause and play");
                                     subtitle: "";
                                     on: root.together-play;
                                     clicked => { root.toggle-setting("together.others_play"); }
                                 }
                                 SettingToggle {
-                                    title: @tr("Others can move forward or back");
+                                    title: @tr("Guests can move forward or back");
                                     subtitle: "";
                                     on: root.together-seek;
                                     clicked => { root.toggle-setting("together.others_seek"); }

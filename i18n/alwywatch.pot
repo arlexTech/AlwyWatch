@@ -4766,13 +4766,13 @@ msgstr ""
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: web/src/prefs.rs
 #: desktop/ui/app.slint
-msgid "In rooms you create, what the others may do. You can always do everything."
+msgid "In rooms you create, what your guests may do. You can always do everything."
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: web/src/prefs.rs
 #: desktop/ui/app.slint
-msgid "Others can change what's playing"
+msgid "Guests can change what's playing"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
@@ -4784,13 +4784,13 @@ msgstr ""
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: web/src/prefs.rs
 #: desktop/ui/app.slint
-msgid "Others can pause and play"
+msgid "Guests can pause and play"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: web/src/prefs.rs
 #: desktop/ui/app.slint
-msgid "Others can move forward or back"
+msgid "Guests can move forward or back"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt

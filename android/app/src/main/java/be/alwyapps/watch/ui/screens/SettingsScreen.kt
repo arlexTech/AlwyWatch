@@ -680,7 +680,7 @@ private fun PlaybackSection() {
     if (core.keepActive()) TogetherRightsGroup()
 }
 
-/** In watch together rooms I create, what the others may do (follows me to my other devices). */
+/** In watch together rooms I create, what my guests may do (follows me to my other devices). */
 @Composable
 private fun TogetherRightsGroup() {
     val core = LocalCore.current
@@ -692,21 +692,21 @@ private fun TogetherRightsGroup() {
     }
     Group(tr("Watch together")) {
         Text(
-            tr("In rooms you create, what the others may do. You can always do everything."),
+            tr("In rooms you create, what your guests may do. You can always do everything."),
             Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         ToggleRow(
-            tr("Others can change what's playing"),
+            tr("Guests can change what's playing"),
             rights.changeTitle,
             { change(rights.copy(changeTitle = it)) },
             subtitle = tr("Next episode, another title."),
         )
         Divider()
-        ToggleRow(tr("Others can pause and play"), rights.playPause, { change(rights.copy(playPause = it)) })
+        ToggleRow(tr("Guests can pause and play"), rights.playPause, { change(rights.copy(playPause = it)) })
         Divider()
-        ToggleRow(tr("Others can move forward or back"), rights.seek, { change(rights.copy(seek = it)) })
+        ToggleRow(tr("Guests can move forward or back"), rights.seek, { change(rights.copy(seek = it)) })
     }
 }
 
