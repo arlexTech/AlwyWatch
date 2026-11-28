@@ -780,7 +780,7 @@ pub fn Settings() -> impl IntoView {
                         <crate::lang::LanguageSetting />
                         <section class="group">
                             <h2>{tr!("Storage")}</h2>
-                            <p class="muted small">{tr!("Sign-ins and settings are kept in this browser, not synced with your other devices. Sign out on shared computers.")}</p>
+                            <p class="muted small">{tr!("Sign-ins are kept in this browser only. Playback settings and your list of servers follow your AlwyWatch account. Sign out on shared computers.")}</p>
                         </section>
                         <section class="group">
                             <h2>{tr!("About")}</h2>

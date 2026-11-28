@@ -698,7 +698,8 @@ fn request_state(r: &SeerrRequest) -> String {
         (RequestStatus::Declined, _) => tr!("Declined"),
         (RequestStatus::Failed, _) => tr!("Failed"),
         (RequestStatus::Pending, _) => tr!("Waiting for approval"),
-        (_, Availability::Processing) => tr!("Downloading"),
+        // Approved, not on the server yet: not necessarily downloading (no progress here).
+        (_, Availability::Processing) => tr!("Requested"),
         _ => tr!("Approved"),
     }
 }
