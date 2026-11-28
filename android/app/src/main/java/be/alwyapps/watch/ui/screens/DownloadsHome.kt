@@ -648,7 +648,8 @@ fun DownloadedShowScreen(
         if (!seriesId.startsWith("title:")) {
             item {
                 ActionButton(tr("Open the show"), {
-                    nav.push(Route.Detail(seriesId))
+                    // On the server these episodes came from (it may not be the one in use).
+                    nav.push(Route.Detail(seriesId, account = eps.firstOrNull()?.accountId?.takeIf { it != account }))
                 }, icon = Icons.Info)
             }
         }
