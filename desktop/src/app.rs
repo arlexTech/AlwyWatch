@@ -6485,6 +6485,7 @@ impl App {
         on!(on_admin_open, |a| a.admin_open());
         on!(on_admin_invite, |a| a.admin_invite());
         on!(on_invite_end, |a, id| a.invite_end(id.into()));
+        on!(on_invite_filter_pick, |a, _id| a.render_invites());
         on!(on_invite_access, |a, what| a.invite_access_toggle(&what));
         on!(on_open_server_settings, |a| a.open_server_settings());
         on!(on_create_invite_edited, |a, url, code| a

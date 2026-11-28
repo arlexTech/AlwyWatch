@@ -4,7 +4,7 @@
 //! AlwyWatch account" step, what an invitation code gives.
 
 use super::*;
-use crate::InviteRow;
+use crate::{InviteChip, InviteRow};
 
 /// A Jellyfin server an invitation can make a login on.
 struct Target {
@@ -190,7 +190,7 @@ impl App {
         .ok();
     }
 
-    fn render_invites(&self) {
+    pub(super) fn render_invites(&self) {
         let ui = self.ui();
         let st = self.state.borrow();
         let s = &st.invites;
@@ -216,6 +216,16 @@ impl App {
         ui.set_invite_has_ratings(t.is_some_and(|t| !t.ratings.is_empty()));
         ui.set_invite_downloads(s.downloads);
         let now = now_secs();
+        // As the web app: accepted once used, pending while it still works, else ended.
+        let state = |m: &Made| {
+            if !m.used_by.is_empty() {
+                "accepted"
+            } else if m.uses_left > 0 && m.expires > now {
+                "pending"
+            } else {
+                "ended"
+            }
+        };
         let rows: Vec<InviteRow> = s
             .made
             .iter()
@@ -224,8 +234,33 @@ impl App {
                 title: sstr(m.email.clone().unwrap_or_else(|| tr!("Link"))),
                 detail: sstr(detail(m, now)),
                 active: m.uses_left > 0 && m.expires > now,
+                state: sstr(state(m)),
             })
             .collect();
+        let chips: Vec<InviteChip> = [
+            ("all", tr!("All")),
+            ("pending", tr!("Pending")),
+            ("accepted", tr!("Accepted")),
+            ("ended", tr!("Ended")),
+        ]
+        .into_iter()
+        .map(|(id, label)| {
+            let n = rows.iter().filter(|r| id == "all" || r.state == id).count();
+            InviteChip {
+                id: sstr(id),
+                label: sstr(format!("{label} · {n}")),
+                count: n as i32,
+            }
+        })
+        .collect();
+        ui.set_invite_chips(ModelRc::new(VecModel::from(chips)));
+        let filter = ui.get_invite_filter();
+        let shown: Vec<InviteRow> = rows
+            .iter()
+            .filter(|r| filter == "all" || r.state == filter)
+            .cloned()
+            .collect();
+        ui.set_invites_shown(ModelRc::new(VecModel::from(shown)));
         ui.set_invites(ModelRc::new(VecModel::from(rows)));
     }
 
