@@ -452,7 +452,7 @@ fn RequestPanel(
                     }
                 }
                 Err(e) => tr!(
-                    "Couldn't request {title}: {error}",
+                    "Could not request {title}: {error}",
                     title = name,
                     error = request_error(&e)
                 ),
