@@ -680,3 +680,48 @@ async fn a_changed_file_without_validator_forgets_the_old_one() {
         .unwrap();
     assert_eq!(validator, None, "the old version's validator is gone");
 }
+
+#[tokio::test]
+async fn a_download_waiting_for_the_network_can_be_paused() {
+    let s = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(502))
+        .mount(&s)
+        .await;
+    let dir = tempfile::tempdir().unwrap();
+    let m = manager(dir.path(), file_sink());
+    let id = m.enqueue(request(format!("{}/f", s.uri()), None)).unwrap();
+    assert_eq!(m.run(id).await.unwrap(), DownloadState::Waiting);
+    m.pause(id).unwrap();
+    assert_eq!(m.get(id).unwrap().state, DownloadState::Paused);
+    assert!(m.pending().unwrap().is_empty(), "does not start by itself");
+    let hits = s.received_requests().await.unwrap().len();
+    assert_eq!(m.run(id).await.unwrap(), DownloadState::Paused);
+    assert_eq!(s.received_requests().await.unwrap().len(), hits);
+}
+
+#[tokio::test]
+async fn the_same_download_never_runs_twice_at_once() {
+    let s = MockServer::start().await;
+    let data = body(256 * 1024);
+    Mock::given(method("GET"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_body_bytes(data.clone())
+                .set_delay(Duration::from_millis(200)),
+        )
+        .mount(&s)
+        .await;
+    let dir = tempfile::tempdir().unwrap();
+    let m = Arc::new(manager(dir.path(), file_sink()));
+    let id = m.enqueue(request(format!("{}/f", s.uri()), None)).unwrap();
+    let first = {
+        let m = m.clone();
+        tokio::spawn(async move { m.run(id).await })
+    };
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    assert_eq!(m.run(id).await.unwrap(), DownloadState::Running);
+    assert_eq!(first.await.unwrap().unwrap(), DownloadState::Completed);
+    assert_eq!(read_file(&m, id), data, "one writer, intact file");
+    assert_eq!(s.received_requests().await.unwrap().len(), 1);
+}

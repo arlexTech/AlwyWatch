@@ -2023,6 +2023,8 @@ impl AlwyWatch {
                         DownloadState::Completed => done += 1,
                         // The network is down: stop here, the platform reruns us when it is back.
                         DownloadState::Waiting => break,
+                        // Another runner has it: leave the queue to that one (no busy loop).
+                        DownloadState::Running => break,
                         // Paused, failed or no space: leave it and continue with the next one.
                         _ => {}
                     }
