@@ -1996,6 +1996,10 @@ export component AppWindow inherits Window {
     in property <string> alwy-account;
     in property <string> keep-message;
     in property <[LeavingRow]> leaving;
+    // Leaving soon: how many titles before the filter, and the filter (all | urgent | mine | kept).
+    in property <int> leaving-total;
+    in-out property <string> leaving-filter: "all";
+    callback leaving-filter-pick();
     in property <[TogetherRow]> together-rooms;
     in property <string> together-status;
     // Watch together room (lobby, and the room behind the player).
@@ -3374,7 +3378,24 @@ export component AppWindow inherits Window {
                             Button { label: @tr("Swipe them!"); primary: true; has-icon: true; icon: @image-url("icons/favorite.svg"); clicked => { root.go(Page.triage); } }
                             if root.keep-admin : Button { label: @tr("Admin"); has-icon: true; icon: @image-url("icons/settings.svg"); clicked => { root.go(Page.keepadmin); } }
                         }
-                        if root.leaving.length == 0 : Text { text: @tr("Nothing is leaving. Nothing to do."); color: Palette.muted; }
+                        // Which titles, as on Android and iOS.
+                        if root.leaving-total > 0 : HorizontalLayout {
+                            spacing: 8px;
+                            alignment: start;
+                            padding-bottom: 4px;
+                            for f in [
+                                { id: "all", title: @tr("All") },
+                                { id: "urgent", title: @tr("Within a week") },
+                                { id: "mine", title: @tr("My choices") },
+                                { id: "kept", title: @tr("Kept") },
+                            ] : Button {
+                                label: f.title;
+                                primary: root.leaving-filter == f.id;
+                                clicked => { root.leaving-filter = f.id; root.leaving-filter-pick(); }
+                            }
+                        }
+                        if root.leaving-total == 0 : Text { text: @tr("Nothing is leaving. Nothing to do."); color: Palette.muted; }
+                        if root.leaving-total > 0 && root.leaving.length == 0 : Text { text: @tr("None."); color: Palette.muted; }
                         ListView {
                             vertical-stretch: 1;
                             changed content-y => { root.leaving-scrolled(-self.content-y / 118px); }

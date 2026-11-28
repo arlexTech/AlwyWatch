@@ -655,13 +655,27 @@ impl App {
     }
 
     fn render_leaving(self: &Rc<Self>, list: &[LeavingItem]) {
+        // The filter chips, as on Android: all, leaving within a week, my choices, kept.
+        let filter = self.ui().get_leaving_filter();
+        let now = now_secs();
+        let shown: Vec<&LeavingItem> = list
+            .iter()
+            .filter(|i| leaving_filter(i, &filter, now))
+            .collect();
+        self.ui().set_leaving_total(list.len() as i32);
         let model = Rc::new(VecModel::from(
-            list.iter().map(Self::leaving_row).collect::<Vec<_>>(),
+            shown
+                .iter()
+                .map(|i| Self::leaving_row(i))
+                .collect::<Vec<_>>(),
         ));
         self.ui().set_leaving(ModelRc::from(model.clone()));
         {
             let mut st = self.state.borrow_mut();
-            st.leaving_posters = list.iter().map(|i| (i.poster_url.clone(), false)).collect();
+            st.leaving_posters = shown
+                .iter()
+                .map(|i| (i.poster_url.clone(), false))
+                .collect();
             st.leaving_model = Some(model);
         }
         self.leaving_scrolled(0);
@@ -6529,6 +6543,11 @@ impl App {
         on!(on_keep_vote, |a, key, choice| a
             .keep_vote(key.into(), choice.into()));
         on!(on_keep_look_up, |a| a.keep_look_up());
+        on!(on_leaving_filter_pick, |a| {
+            if let Ok(Some(list)) = a.core.cached_leaving_soon() {
+                a.render_leaving(&list);
+            }
+        });
         on!(on_watch_together, |a, id| {
             if let Some(account) = a.account_of(&id) {
                 a.watch_together(account, id.into());
@@ -6832,6 +6851,22 @@ fn now_secs() -> i64 {
 }
 
 /// Past its date while deletion is off: listed, but nothing is planned.
+/// Whether Leaving soon's filter `filter` (all | urgent | mine | kept) shows `e`: "urgent" is
+/// planned to go within 7 days (as Android's red badges), "kept" kept by someone.
+fn leaving_filter(e: &LeavingItem, filter: &str, now: i64) -> bool {
+    match filter {
+        "urgent" => {
+            !matches!(e.protection, Protection::Forever | Protection::UntilWatched)
+                && !keep_paused(e, now)
+                && e.effective_deletion_date
+                    .is_some_and(|d| (d - now).div_euclid(86_400) <= 7)
+        }
+        "mine" => e.my_vote.is_some(),
+        "kept" => e.protection != Protection::None,
+        _ => true,
+    }
+}
+
 fn keep_paused(e: &LeavingItem, now: i64) -> bool {
     !e.collection_active
         && e.protection == Protection::None
