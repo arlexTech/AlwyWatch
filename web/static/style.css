@@ -42,7 +42,7 @@ h2 { font-size: 1.15rem; margin: 1.4em 0 .6em; }
 .iconbtn { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: var(--text); flex: none; }
 .iconbtn:hover { background: var(--surface); }
 .iconbtn[aria-current="page"] { color: var(--accent); }
-.search-icon { display: none; }
+.search-icon, .list-icon { display: none; }
 .topbar .profile-menu { margin: 0 0 0 4px; }
 .topbar .profile-menu summary { background: none; padding: 0; }
 .topbar .pname { display: none; }
@@ -72,9 +72,10 @@ h2 { font-size: 1.15rem; margin: 1.4em 0 .6em; }
 /* Phones: the apps' layout, a header and a tab bar at the bottom. */
 @media (max-width: 720px) {
   .menu, .topsearch { display: none; }
-  .search-icon { display: grid; }
+  .search-icon, .list-icon { display: grid; }
   .topbar { height: auto; gap: 2px; padding: calc(8px + env(safe-area-inset-top)) 12px 8px 16px; background: var(--bg); border: 0; }
   .topbar .logo { width: auto; margin-right: auto; font-size: 1.6rem; }
+  .topbar .back-btn + .logo { margin-right: auto; }
   .tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
     padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
     background: linear-gradient(#ffffff0a, #ffffff0a), var(--bg); border-top: 1px solid var(--outline); }
@@ -84,6 +85,14 @@ h2 { font-size: 1.15rem; margin: 1.4em 0 .6em; }
   .tabbar a[aria-current="page"] { color: var(--text); }
   .tabbar a[aria-current="page"] .icon { background: var(--surface-high); }
   .page { padding: 4px 16px calc(96px + env(safe-area-inset-bottom)); }
+}
+/* Small phones: the logo and four buttons still fit on one line. */
+@media (max-width: 430px) {
+  .topbar .logo { font-size: 1.35rem; }
+  .topbar .logo img { margin-right: 8px; }
+  .topbar .iconbtn { width: 40px; }
+  /* With a way back too: the mark alone. */
+  .topbar .back-btn + .logo { font-size: 0; }
 }
 
 button, .button { font: inherit; color: var(--text); background: var(--surface); border: 0;
@@ -127,7 +136,7 @@ button:disabled { opacity: .5; cursor: default; }
 .hero-poster { width: 200px; border-radius: var(--radius); box-shadow: 0 10px 40px #000a; }
 .overview { max-width: 70ch; color: #f4f4f6dd; }
 @media (max-width: 720px) {
-  .hero { margin: -16px -16px 0; padding: 80px 16px 20px; }
+  .hero { margin: -4px -16px 0; padding: 80px 16px 20px; }
   .hero-poster { display: none; }
 }
 
@@ -225,7 +234,8 @@ button.small.selected { box-shadow: inset 0 0 0 2px var(--accent); color: var(--
 select.chip.small { font-size: .9rem; padding-top: 6px; padding-bottom: 6px; }
 button.danger { background: var(--danger); color: #000; font-weight: 600; }
 button.danger:hover { background: #ff7a7e; }
-.dialog-back { position: fixed; inset: 0; background: #000b; display: grid; place-items: center; z-index: 10; padding: 16px; }
+/* Above the top bar and the tab bar (z-index 30). */
+.dialog-back { position: fixed; inset: 0; background: #000b; display: grid; place-items: center; z-index: 40; padding: 16px; }
 .dialog { background: #16161b; border: 1px solid var(--outline); border-radius: var(--radius); padding: 8px 24px 16px; max-width: 520px; width: 100%; }
 
 /* Watch together. */
@@ -435,6 +445,8 @@ code.wrap { overflow-wrap: anywhere; font-size: .85rem; background: var(--surfac
 .made { margin: 12px 0; }
 .save-bar { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
   max-width: 800px; padding: 12px 0; background: var(--bg); border-top: 1px solid var(--outline); }
+/* Phones: above the tab bar, not under it. */
+@media (max-width: 720px) { .shell:has(.tabbar) .save-bar { bottom: calc(72px + env(safe-area-inset-bottom)); } }
 .choice.selected { box-shadow: inset 0 0 0 2px var(--accent); }
 .page.setup { max-width: 900px; margin: 0 auto; }
 /* The home's Leaving soon row: its button beside the title, and a badge on each poster. */
