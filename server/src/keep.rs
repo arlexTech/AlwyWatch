@@ -211,9 +211,8 @@ impl State {
                 .map_err(|e| e.to_string())?;
             items.push((c, list));
         }
-        self.db.begin_sync().map_err(|e| e.to_string())?;
-        let mut n = 0;
-        for (c, list) in items {
+        let mut rows = Vec::new();
+        for (c, list) in &items {
             let kind = if c.kind.contains("show")
                 || c.kind.contains("season")
                 || c.kind.contains("episode")
@@ -223,23 +222,27 @@ impl State {
                 "movie"
             };
             for i in list {
-                let poster = i.poster_url();
-                self.db
-                    .upsert_collection_item(&crate::db::NewItem {
-                        key: &i.media_server_id,
-                        collection_id: c.id,
-                        collection_title: &c.title,
-                        active: c.is_active,
-                        deletion_date: i.deletion_date(c),
-                        poster: poster.as_deref(),
-                        tmdb: i.tmdb_id.map(|v| v.to_string()),
-                        tvdb: i.tvdb_id.map(|v| v.to_string()),
-                        kind,
-                    })
-                    .map_err(|e| e.to_string())?;
-                n += 1;
+                rows.push((c, i, kind, i.poster_url()));
             }
         }
+        let n = rows.len();
+        let new: Vec<_> = rows
+            .iter()
+            .map(|(c, i, kind, poster)| crate::db::NewItem {
+                key: &i.media_server_id,
+                collection_id: c.id,
+                collection_title: &c.title,
+                active: c.is_active,
+                deletion_date: i.deletion_date(c),
+                poster: poster.as_deref(),
+                tmdb: i.tmdb_id.map(|v| v.to_string()),
+                tvdb: i.tvdb_id.map(|v| v.to_string()),
+                kind,
+            })
+            .collect();
+        self.db
+            .replace_collection_items(&new)
+            .map_err(|e| e.to_string())?;
         // Titles: fetched once per item (Maintainerr only returns ids in collections).
         loop {
             let missing = self.db.items_missing_meta(50).map_err(|e| e.to_string())?;

@@ -433,6 +433,16 @@ pub struct ItemRow {
     pub meta_at: Option<i64>,
 }
 
+/// Adds or refreshes one collection item (see `replace_collection_items`).
+const UPSERT_ITEM: &str = "INSERT INTO items(key, collection_id, collection_title, collection_active, in_collection, deletion_date,
+                               poster, tmdb, tvdb, kind, last_seen)
+             VALUES (?1, ?2, ?3, ?4, 1, ?5, ?6, ?7, ?8, ?9, ?10)
+             ON CONFLICT(key) DO UPDATE SET collection_id = excluded.collection_id,
+               collection_title = excluded.collection_title, collection_active = excluded.collection_active,
+               in_collection = 1, deletion_date = excluded.deletion_date,
+               poster = COALESCE(excluded.poster, poster), tmdb = COALESCE(excluded.tmdb, tmdb),
+               tvdb = COALESCE(excluded.tvdb, tvdb), kind = excluded.kind, last_seen = excluded.last_seen";
+
 /// One collection item as seen in a Maintainerr sync.
 pub struct NewItem<'a> {
     pub key: &'a str,
@@ -1232,25 +1242,32 @@ impl Db {
 
     // ----- items ----------------------------------------------------------------------------
 
-    /// Marks every item as out of collection before a sync re-adds the current ones.
-    pub fn begin_sync(&self) -> rusqlite::Result<()> {
-        self.c().execute("UPDATE items SET in_collection = 0", [])?;
-        Ok(())
-    }
-
-    pub fn upsert_collection_item(&self, i: &NewItem<'_>) -> rusqlite::Result<()> {
-        self.c().execute(
-            "INSERT INTO items(key, collection_id, collection_title, collection_active, in_collection, deletion_date,
-                               poster, tmdb, tvdb, kind, last_seen)
-             VALUES (?1, ?2, ?3, ?4, 1, ?5, ?6, ?7, ?8, ?9, ?10)
-             ON CONFLICT(key) DO UPDATE SET collection_id = excluded.collection_id,
-               collection_title = excluded.collection_title, collection_active = excluded.collection_active,
-               in_collection = 1, deletion_date = excluded.deletion_date,
-               poster = COALESCE(excluded.poster, poster), tmdb = COALESCE(excluded.tmdb, tmdb),
-               tvdb = COALESCE(excluded.tvdb, tvdb), kind = excluded.kind, last_seen = excluded.last_seen",
-            params![i.key, i.collection_id, i.collection_title, i.active, i.deletion_date, i.poster, i.tmdb, i.tvdb, i.kind, now()],
-        )?;
-        Ok(())
+    /// Replaces what the deletion lists hold with `items`, in one transaction: a reader never
+    /// sees the lists half-filled (titles flickering to "not listed" during every sync), a
+    /// failure midway leaves the previous reading, and it is one commit, not one per title.
+    pub fn replace_collection_items(&self, items: &[NewItem<'_>]) -> rusqlite::Result<()> {
+        let mut c = self.c();
+        let tx = c.transaction()?;
+        tx.execute("UPDATE items SET in_collection = 0", [])?;
+        {
+            let mut st = tx.prepare(UPSERT_ITEM)?;
+            let at = now();
+            for i in items {
+                st.execute(params![
+                    i.key,
+                    i.collection_id,
+                    i.collection_title,
+                    i.active,
+                    i.deletion_date,
+                    i.poster,
+                    i.tmdb,
+                    i.tvdb,
+                    i.kind,
+                    at
+                ])?;
+            }
+        }
+        tx.commit()
     }
 
     pub fn set_meta(
@@ -1501,6 +1518,42 @@ impl Desired {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn new_item(key: &str) -> NewItem<'_> {
+        NewItem {
+            key,
+            collection_id: 1,
+            collection_title: "Old movies",
+            active: false,
+            deletion_date: Some(10),
+            poster: None,
+            tmdb: None,
+            tvdb: None,
+            kind: "movie",
+        }
+    }
+
+    #[test]
+    fn a_failed_list_reading_keeps_the_previous_one() {
+        let db = Db::open_in_memory().unwrap();
+        db.replace_collection_items(&[new_item("a"), new_item("b")])
+            .unwrap();
+        // A reading that breaks midway (here: the table refuses the second row).
+        db.c()
+            .execute_batch(
+                "CREATE TRIGGER no_c BEFORE INSERT ON items WHEN NEW.key = 'c'
+                 BEGIN SELECT RAISE(ABORT, 'disk full'); END;",
+            )
+            .unwrap();
+        assert!(
+            db.replace_collection_items(&[new_item("a"), new_item("c")])
+                .is_err()
+        );
+        let listed = |k: &str| db.item(k).unwrap().unwrap().in_collection;
+        assert!(listed("a") && listed("b"), "nothing half-applied");
+        db.replace_collection_items(&[new_item("a")]).unwrap();
+        assert!(listed("a") && !listed("b"), "left the lists");
+    }
 
     fn vote(kind: VoteKind, until: Option<i64>, fulfilled: bool) -> VoteRow {
         VoteRow {
