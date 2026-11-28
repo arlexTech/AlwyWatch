@@ -418,6 +418,8 @@ component Focusable inherits Rectangle {
     in property <bool> has-menu: false;
     property <bool> long-pressed;
     init => { if root.autofocus { fs.focus(); } }
+    /// Gives it the keyboard (back to the control that opened a menu, once it closes).
+    public function grab-focus() { fs.focus(); }
     border-radius: 14px;
     fs := FocusScope {
         key-pressed(e) => {
@@ -674,6 +676,37 @@ component TrackRow inherits Rectangle {
         }
     }
     ta := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+// One line of the choice menu: the check on the chosen line only; the keyboard's line white
+// (as focused on TV), the mouse's a light fill.
+component ChoiceRow inherits Focusable {
+    in property <string> label;
+    in property <bool> selected;
+    height: 46px;
+    border-radius: 10px;
+    background: root.focus-on ? #ffffff : root.hover-on ? #ffffff2e : (root.selected ? #ffffff1f : transparent);
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        spacing: 12px;
+        Image {
+            source: @image-url("icons/check.svg");
+            width: 20px;
+            height: 20px;
+            y: 13px;
+            colorize: !root.selected ? transparent : (root.focus-on ? #000000 : #ffffff);
+        }
+        Text {
+            text: root.label;
+            color: root.focus-on ? #000000 : (root.selected || root.hover-on ? #ffffff : #ffffffb8);
+            font-size: 15px;
+            font-weight: root.selected ? 600 : 400;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+    }
 }
 
 component PlayerOverlay inherits Rectangle {
@@ -1766,6 +1799,15 @@ component SettingChoice inherits HorizontalLayout {
     in property <string> title;
     in property <string> subtitle;
     in property <string> value;
+    /// The choice menu is open: when it closes, the keyboard comes back to the button opening it.
+    in property <bool> menu-shown;
+    property <bool> opened;
+    changed menu-shown => {
+        if !self.menu-shown && self.opened {
+            self.opened = false;
+            pick.grab-focus();
+        }
+    }
     callback clicked();
     spacing: 10px;
     VerticalLayout {
@@ -1783,7 +1825,7 @@ component SettingChoice inherits HorizontalLayout {
         background: self.hover-on ? Palette.surface-high.brighter(0.25) : Palette.surface-high;
         border-width: self.focus-on ? 2px : 0;
         border-color: #ffffff;
-        clicked => { root.clicked(); }
+        clicked => { root.opened = true; root.clicked(); }
         row := HorizontalLayout {
             padding-left: 18px;
             padding-right: 12px;
@@ -2256,6 +2298,8 @@ export component AppWindow inherits Window {
     in-out property <bool> choice-open;
     in property <string> choice-title;
     in property <[PlayerTrack]> choice-items;
+    // The line that has the keyboard when the menu opens (the chosen one).
+    in property <int> choice-focus;
     in property <bool> profile-gate-back; // the gate's PIN step can go back to the tiles
     in property <bool> profile-gate-menu; // opened from the menu: it can be closed
     callback profile-switcher(); // the menu's profile item: "Who's watching?" over the app
@@ -4068,14 +4112,14 @@ export component AppWindow inherits Window {
                                     on: root.auto-next;
                                     clicked => { root.toggle-setting("player.auto_next"); }
                                 }
-                                SettingChoice { title: @tr("Next episode countdown"); subtitle: ""; value: root.countdown-label; clicked => { root.choose("player.countdown", self.title); } }
+                                SettingChoice { menu-shown: root.choice-open; title: @tr("Next episode countdown"); subtitle: ""; value: root.countdown-label; clicked => { root.choose("player.countdown", self.title); } }
                             }
                             Group {
                                 title: @tr("SKIPPING AND RESUMING");
-                                SettingChoice { title: @tr("Skip back"); subtitle: @tr("Left arrow, or a double click on the left of the picture."); value: root.seek-back-label; clicked => { root.choose("player.seek_back", self.title); } }
-                                SettingChoice { title: @tr("Skip forward"); subtitle: @tr("Right arrow, or a double click on the right of the picture."); value: root.seek-forward-label; clicked => { root.choose("player.seek_forward", self.title); } }
-                                SettingChoice { title: @tr("Rewind when resuming"); subtitle: ""; value: root.resume-rewind-label; clicked => { root.choose("player.resume_rewind", self.title); } }
-                                SettingChoice { title: @tr("Are you still watching?"); subtitle: @tr("Pauses when no key or player button has been pressed for that long."); value: root.still-watching-label; clicked => { root.choose("player.still_watching", self.title); } }
+                                SettingChoice { menu-shown: root.choice-open; title: @tr("Skip back"); subtitle: @tr("Left arrow, or a double click on the left of the picture."); value: root.seek-back-label; clicked => { root.choose("player.seek_back", self.title); } }
+                                SettingChoice { menu-shown: root.choice-open; title: @tr("Skip forward"); subtitle: @tr("Right arrow, or a double click on the right of the picture."); value: root.seek-forward-label; clicked => { root.choose("player.seek_forward", self.title); } }
+                                SettingChoice { menu-shown: root.choice-open; title: @tr("Rewind when resuming"); subtitle: ""; value: root.resume-rewind-label; clicked => { root.choose("player.resume_rewind", self.title); } }
+                                SettingChoice { menu-shown: root.choice-open; title: @tr("Are you still watching?"); subtitle: @tr("Pauses when no key or player button has been pressed for that long."); value: root.still-watching-label; clicked => { root.choose("player.still_watching", self.title); } }
                             }
                             if root.keep-active : Group {
                                 title: @tr("WATCH TOGETHER");
@@ -4110,15 +4154,15 @@ export component AppWindow inherits Window {
                                 alignment: start;
                             Group {
                                 title: @tr("LANGUAGES");
-                                SettingChoice { title: @tr("Audio language"); subtitle: ""; value: root.audio-lang-label; clicked => { root.choose("player.audio_lang", self.title); } }
-                                SettingChoice { title: @tr("Subtitles"); subtitle: @tr("Automatic: when the audio is not in your subtitle language."); value: root.sub-mode-label; clicked => { root.choose("player.sub_mode", self.title); } }
-                                SettingChoice { title: @tr("Subtitle language"); subtitle: ""; value: root.sub-lang-label; clicked => { root.choose("player.sub_lang", self.title); } }
+                                SettingChoice { menu-shown: root.choice-open; title: @tr("Audio language"); subtitle: ""; value: root.audio-lang-label; clicked => { root.choose("player.audio_lang", self.title); } }
+                                SettingChoice { menu-shown: root.choice-open; title: @tr("Subtitles"); subtitle: @tr("Automatic: when the audio is not in your subtitle language."); value: root.sub-mode-label; clicked => { root.choose("player.sub_mode", self.title); } }
+                                SettingChoice { menu-shown: root.choice-open; title: @tr("Subtitle language"); subtitle: ""; value: root.sub-lang-label; clicked => { root.choose("player.sub_lang", self.title); } }
                                 Text { text: @tr("A movie or show remembers the tracks picked for it while watching, and its next episodes follow."); color: Palette.muted; font-size: 12px; wrap: word-wrap; }
                             }
                             Group {
                                 title: @tr("SUBTITLE LOOK");
-                                SettingChoice { title: @tr("Size"); subtitle: ""; value: root.sub-size-label; clicked => { root.choose("player.sub_size", self.title); } }
-                                SettingChoice { title: @tr("Colour"); subtitle: ""; value: root.sub-color-label; clicked => { root.choose("player.sub_color", self.title); } }
+                                SettingChoice { menu-shown: root.choice-open; title: @tr("Size"); subtitle: ""; value: root.sub-size-label; clicked => { root.choose("player.sub_size", self.title); } }
+                                SettingChoice { menu-shown: root.choice-open; title: @tr("Colour"); subtitle: ""; value: root.sub-color-label; clicked => { root.choose("player.sub_color", self.title); } }
                                 SettingToggle {
                                     title: @tr("Background box");
                                     subtitle: @tr("Otherwise a dark outline keeps them readable.");
@@ -4207,7 +4251,7 @@ export component AppWindow inherits Window {
                             }
                             Group {
                                 title: @tr("LANGUAGE");
-                                SettingChoice { title: @tr("Language"); subtitle: ""; value: root.language-label; clicked => { root.choose("language", self.title); } }
+                                SettingChoice { menu-shown: root.choice-open; title: @tr("Language"); subtitle: ""; value: root.language-label; clicked => { root.choose("language", self.title); } }
                             }
                             Group {
                                 title: @tr("STORAGE");
@@ -4286,7 +4330,7 @@ export component AppWindow inherits Window {
                                     on: root.invite-jellyfin;
                                     clicked => { root.invite-jellyfin = !root.invite-jellyfin; }
                                 }
-                                if root.invite-server != "" && root.invite-jellyfin && root.invite-server-many : SettingChoice {
+                                if root.invite-server != "" && root.invite-jellyfin && root.invite-server-many : SettingChoice { menu-shown: root.choice-open;
                                     title: @tr("Jellyfin server");
                                     subtitle: "";
                                     value: root.invite-server;
@@ -4308,7 +4352,7 @@ export component AppWindow inherits Window {
                                     }
                                     if root.invite-no-lib : Text { text: @tr("Choose at least one library"); color: Palette.muted; font-size: 12px; }
                                 }
-                                if root.invite-server != "" && root.invite-jellyfin && root.invite-has-ratings : SettingChoice {
+                                if root.invite-server != "" && root.invite-jellyfin && root.invite-has-ratings : SettingChoice { menu-shown: root.choice-open;
                                     title: @tr("Age limit");
                                     subtitle: @tr("Titles rated above it are hidden.");
                                     value: root.invite-rating;
@@ -4321,7 +4365,7 @@ export component AppWindow inherits Window {
                                     clicked => { root.invite-access("downloads"); }
                                 }
                                 if root.invite-emailing : Field { placeholder: @tr("Personal note (optional): a few words in the email"); text <=> root.invite-note; }
-                                SettingChoice {
+                                SettingChoice { menu-shown: root.choice-open;
                                     title: @tr("Valid for");
                                     subtitle: "";
                                     value: @tr("{n} day" | "{n} days" % root.invite-days);
@@ -4950,38 +4994,46 @@ export component AppWindow inherits Window {
     if root.choice-open && !root.player-on : Rectangle {
         background: #000000a6;
         TouchArea { clicked => { root.choice-open = false; } }
+        // Around the list: its lines take the keys first (Return picks), the rest comes here.
         FocusScope {
-            init => { self.focus(); }
             key-pressed(e) => {
-                if (e.text == Key.Escape) { root.choice-open = false; return accept; }
+                if (e.text == Key.Escape || e.text == Key.Backspace) { root.choice-open = false; return accept; }
+                if (e.text == Key.DownArrow) { root.move-focus(true); return accept; }
+                if (e.text == Key.UpArrow) { root.move-focus(false); return accept; }
                 return reject;
             }
-        }
-        Rectangle {
-            width: min(440px, root.width - 32px);
-            height: min(cl.preferred-height + 2 * 20px + 52px, root.height - 96px);
-            border-radius: 20px;
-            background: #1c1c22;
-            border-width: 1px;
-            border-color: #ffffff1a;
-            TouchArea { }
-            VerticalLayout {
-                padding: 20px;
-                spacing: 8px;
-                HorizontalLayout {
-                    height: 44px;
-                    Text { text: root.choice-title; color: #ffffff; font-size: 18px; font-weight: 700; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
-                    PlayerButton { size: 40px; icon: @image-url("icons/close.svg"); clicked => { root.choice-open = false; } }
-                }
-                Flickable {
-                    vertical-stretch: 1;
-                    cl := VerticalLayout {
-                        alignment: start;
-                        spacing: 2px;
-                        for t in root.choice-items : TrackRow {
-                            label: t.label;
-                            selected: t.selected;
-                            clicked => { root.choice-open = false; root.choice-pick(t.id); }
+            Rectangle {
+                width: min(440px, root.width - 32px);
+                height: min(cl.preferred-height + 2 * 20px + 52px, root.height - 96px);
+                border-radius: 20px;
+                background: #1c1c22;
+                border-width: 1px;
+                border-color: #ffffff1a;
+                TouchArea { }
+                VerticalLayout {
+                    padding: 20px;
+                    spacing: 8px;
+                    HorizontalLayout {
+                        height: 44px;
+                        Text { text: root.choice-title; color: #ffffff; font-size: 18px; font-weight: 700; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                        PlayerButton { size: 40px; icon: @image-url("icons/close.svg"); clicked => { root.choice-open = false; } }
+                    }
+                    cf := Flickable {
+                        vertical-stretch: 1;
+                        cl := VerticalLayout {
+                            alignment: start;
+                            spacing: 2px;
+                            for t[i] in root.choice-items : ChoiceRow {
+                                label: t.label;
+                                selected: t.selected;
+                                // The chosen line has the keyboard first (else the first line).
+                                autofocus: i == root.choice-focus;
+                                clicked => { root.choice-open = false; root.choice-pick(t.id); }
+                                keyboard-focused => {
+                                    if (self.y + cf.content-y < 0) { cf.content-y = -self.y; }
+                                    if (self.y + self.height + cf.content-y > cf.height) { cf.content-y = cf.height - self.y - self.height; }
+                                }
+                            }
                         }
                     }
                 }

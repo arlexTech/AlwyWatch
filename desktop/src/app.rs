@@ -3606,6 +3606,8 @@ impl App {
         };
         let ui = self.ui();
         ui.set_choice_title(title.into());
+        let chosen = items.iter().position(|(_, _, on)| *on).unwrap_or(0);
+        ui.set_choice_focus(chosen as i32);
         ui.set_choice_items(ModelRc::new(VecModel::from(
             items
                 .into_iter()
