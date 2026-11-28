@@ -355,13 +355,22 @@ impl Store {
         )? > 0)
     }
 
-    pub(crate) fn image_insert(&self, key: &str, size: u64) -> Result<()> {
-        self.conn().execute(
+    /// Records an image; returns the size of the entry it replaced, if any.
+    pub(crate) fn image_insert(&self, key: &str, size: u64) -> Result<Option<u64>> {
+        let mut conn = self.conn();
+        let tx = conn.transaction()?;
+        let old: Option<i64> = tx
+            .query_row("SELECT size FROM images WHERE key = ?1", [key], |r| {
+                r.get(0)
+            })
+            .optional()?;
+        tx.execute(
             "INSERT INTO images(key, size, last_access) VALUES (?1, ?2, ?3)
              ON CONFLICT(key) DO UPDATE SET size = excluded.size, last_access = excluded.last_access",
             params![key, size as i64, now()],
         )?;
-        Ok(())
+        tx.commit()?;
+        Ok(old.map(|s| s as u64))
     }
 
     pub(crate) fn image_total(&self) -> Result<u64> {
@@ -375,8 +384,9 @@ impl Store {
 
     /// Removes and returns the least recently used entries until `bytes_to_free` is covered.
     pub(crate) fn image_evict(&self, bytes_to_free: u64) -> Result<Vec<(String, u64)>> {
-        let conn = self.conn();
-        let mut stmt = conn.prepare("SELECT key, size FROM images ORDER BY last_access, key")?;
+        let mut conn = self.conn();
+        let tx = conn.transaction()?;
+        let mut stmt = tx.prepare("SELECT key, size FROM images ORDER BY last_access, key")?;
         let mut freed = 0u64;
         let mut victims = Vec::new();
         let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))?;
@@ -389,16 +399,25 @@ impl Store {
             victims.push((k, s as u64));
         }
         drop(stmt);
+        // One transaction: a single commit instead of one per evicted image.
         for (k, _) in &victims {
-            conn.execute("DELETE FROM images WHERE key = ?1", [k])?;
+            tx.execute("DELETE FROM images WHERE key = ?1", [k])?;
         }
+        tx.commit()?;
         Ok(victims)
     }
 
-    pub(crate) fn image_remove(&self, key: &str) -> Result<()> {
-        self.conn()
-            .execute("DELETE FROM images WHERE key = ?1", [key])?;
-        Ok(())
+    /// Forgets an image; returns its recorded size, if it was there.
+    pub(crate) fn image_remove(&self, key: &str) -> Result<Option<u64>> {
+        let size: Option<i64> = self
+            .conn()
+            .query_row(
+                "DELETE FROM images WHERE key = ?1 RETURNING size",
+                [key],
+                |r| r.get(0),
+            )
+            .optional()?;
+        Ok(size.map(|s| s as u64))
     }
 }
 
