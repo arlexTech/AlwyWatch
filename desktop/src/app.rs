@@ -157,8 +157,9 @@ struct State {
     forever: Option<keep_service::ForeverStats>,
     /// "Mark unwatched" waiting for its confirmation: (season or series id, its label).
     mark_pending: Option<String>,
-    /// "Remove from Continue watching" waiting for its confirmation: the card menu's item, row.
-    cw_pending: Option<(String, String)>,
+    /// A card menu's action waiting for its confirmation ("Remove from Continue watching",
+    /// "Mark all episodes unwatched"): the menu's item, row, and the action run once confirmed.
+    cw_pending: Option<(String, String, &'static str)>,
     /// Short messages for the open player (an invitation arrived).
     player_notes: Option<std::sync::mpsc::Sender<String>>,
     /// The playing mpv, for the in-window controls.
@@ -4593,9 +4594,20 @@ impl App {
                 return self.navigate(Route::Detail(series));
             }
             "" => return,
+            // Forgets where every episode was stopped: asked first, as on the show's page.
+            "all_unwatched" => {
+                self.state.borrow_mut().cw_pending = Some((id, row, "all_unwatched_ok"));
+                let ui = self.ui();
+                ui.set_mark_confirm_ok_label(sstr(tr!("Mark unwatched")));
+                ui.set_mark_confirm(sstr(tr!(
+                    "Mark all episodes of {title} unwatched? This forgets where you stopped.",
+                    title = i.title.clone()
+                )));
+                return;
+            }
             // Asked first, as in every app (the shared "Mark … unwatched?" dialog).
             "remove_cw" => {
-                self.state.borrow_mut().cw_pending = Some((id, row));
+                self.state.borrow_mut().cw_pending = Some((id, row, "remove_cw_ok"));
                 let ui = self.ui();
                 ui.set_mark_confirm_ok_label(sstr(tr!("Remove")));
                 // An episode with its show, as in the other apps.
@@ -4649,7 +4661,7 @@ impl App {
                 "watched" | "all_watched" => {
                     core.set_played(account.clone(), id.clone(), true).await
                 }
-                "unwatched" | "all_unwatched" => {
+                "unwatched" | "all_unwatched_ok" => {
                     core.set_played(account.clone(), id.clone(), false).await
                 }
                 "remove_cw_ok" => {
@@ -4694,6 +4706,17 @@ impl App {
             .items
             .get(&id)
             .is_some_and(|i| i.user.played);
+        // The button shows the change at once; the server's answer confirms or undoes it.
+        let page = id.clone();
+        let shown = move |this: &Self, on: bool| {
+            let ui = this.ui();
+            let mut d = ui.get_detail();
+            if d.id.as_str() == page {
+                d.played = on;
+                ui.set_detail(d);
+            }
+        };
+        shown(self, !played);
         let (core, this) = (self.core.clone(), Rc::downgrade(self));
         slint::spawn_local(async move {
             let r = core.set_played(account.clone(), id.clone(), !played).await;
@@ -4704,7 +4727,10 @@ impl App {
                         this.render_detail(&i.item);
                     }
                 }
-                Err(e) => this.set_error(Some(e)),
+                Err(e) => {
+                    shown(&this, played);
+                    this.set_error(Some(e));
+                }
             }
         })
         .ok();
@@ -4781,10 +4807,10 @@ impl App {
         let ui = self.ui();
         ui.set_mark_confirm(SharedString::new());
         ui.set_mark_confirm_ok_label(sstr(tr!("Mark unwatched")));
-        if let Some(menu) = cw {
+        if let Some((id, row, action)) = cw {
             if ok {
-                self.state.borrow_mut().card_menu = Some(menu);
-                self.card_menu_pick("remove_cw_ok".into());
+                self.state.borrow_mut().card_menu = Some((id, row));
+                self.card_menu_pick(action.into());
             }
             return;
         }
