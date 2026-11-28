@@ -3385,44 +3385,12 @@ fn shows_not_episodes(items: Vec<Item>) -> Vec<Item> {
         .collect()
 }
 
-/// Plex's default "Weeks to consider for Continue Watching": a show not watched for longer
-/// leaves the row (its episode keeps its place).
-pub const SHOW_CONTINUE_WEEKS: i64 = 16;
-
-/// A watched title that was reopened for a moment (servers keep that position and list it
-/// as "in progress"): not something to continue. Its show's next episode takes the place.
-/// A real rewatch counts once it is past two minutes or 5 % of the title, and only for films:
-/// a watched episode is never continued (as on Plex, which leaves such places but doesn't list
-/// them; see `history::watch_state`).
-pub(crate) fn finished_and_barely_reopened(i: &Item) -> bool {
-    let limit = (i.runtime_ms.unwrap_or(0) / 20).max(120_000);
-    i.user.played && (i.kind != ItemKind::Movie || i.user.position_ms < limit)
-}
+pub use media_api::SHOW_CONTINUE_WEEKS;
 
 /// Merges in-progress items and next episodes into one list by recency (see
-/// [`Home::continue_watching`]): in-progress items by their own date, next episodes by when
-/// their show was last watched (set by `fetch_home`); undated next episodes last, in the
-/// server's order (the sort is stable).
-///
-/// As Plex's On Deck (and so the same on every server): films in progress stay however old,
-/// a show only while it was watched in the last [`SHOW_CONTINUE_WEEKS`] weeks.
+/// [`Home::continue_watching`] and [`media_api::continue_watching_by`], shared with the web).
 pub fn continue_watching(resume: &[Item], next_up: &[Item]) -> Vec<Item> {
-    let since = unix_now() - SHOW_CONTINUE_WEEKS * 7 * 86_400;
-    let mut all: Vec<Item> = resume
-        .iter()
-        .filter(|i| !finished_and_barely_reopened(i))
-        .chain(next_up)
-        .filter(|i| i.kind == ItemKind::Movie || i.user.last_played_at.is_none_or(|t| t >= since))
-        .cloned()
-        .collect();
-    all.sort_by_key(|i| std::cmp::Reverse(i.user.last_played_at.unwrap_or(0)));
-    // One entry per show: its most recent one (an episode in progress beats the next one).
-    let mut seen = std::collections::HashSet::new();
-    all.retain(|i| match (&i.kind, &i.series_id) {
-        (ItemKind::Episode, Some(s)) => seen.insert(s.clone()),
-        _ => seen.insert(i.id.clone()),
-    });
-    all
+    media_api::continue_watching_by(resume, next_up, |i| i, unix_now())
 }
 
 fn requests_key(all: bool) -> &'static str {

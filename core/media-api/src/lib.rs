@@ -335,3 +335,53 @@ pub(crate) fn file_name(path: &str) -> Option<String> {
         .filter(|s| !s.is_empty())
         .map(str::to_owned)
 }
+
+/// Plex's default "Weeks to consider for Continue Watching": a show not watched for longer
+/// leaves the row (its episode keeps its place).
+pub const SHOW_CONTINUE_WEEKS: i64 = 16;
+
+/// A watched title that was reopened for a moment (servers keep that position and list it
+/// as "in progress"): not something to continue. Its show's next episode takes the place.
+/// A real rewatch counts once it is past two minutes or 5 % of the title, and only for films:
+/// a watched episode is never continued (as on Plex, which leaves such places but doesn't list
+/// them).
+pub fn finished_and_barely_reopened(i: &Item) -> bool {
+    let limit = (i.runtime_ms.unwrap_or(0) / 20).max(120_000);
+    i.user.played && (i.kind != ItemKind::Movie || i.user.position_ms < limit)
+}
+
+/// "Continue watching", the same in every app: in-progress items and next episodes in one list
+/// by recency (in-progress items by their own date, next episodes by when their show was last
+/// watched, see [`MediaServer::shows_last_watched`]); undated next episodes last, in the
+/// server's order. As Plex's On Deck: films in progress stay however old, a show only while it
+/// was watched in the last [`SHOW_CONTINUE_WEEKS`] weeks; one entry per show (an episode in
+/// progress beats the next one). `item` reaches the item in `T` (the web tags each with its
+/// sign-in), `now` is in seconds.
+pub fn continue_watching_by<T: Clone>(
+    resume: &[T],
+    next_up: &[T],
+    item: impl Fn(&T) -> &Item,
+    now: i64,
+) -> Vec<T> {
+    let since = now - SHOW_CONTINUE_WEEKS * 7 * 86_400;
+    let mut all: Vec<T> = resume
+        .iter()
+        .filter(|t| !finished_and_barely_reopened(item(t)))
+        .chain(next_up)
+        .filter(|t| {
+            let i = item(t);
+            i.kind == ItemKind::Movie || i.user.last_played_at.is_none_or(|at| at >= since)
+        })
+        .cloned()
+        .collect();
+    all.sort_by_key(|t| std::cmp::Reverse(item(t).user.last_played_at.unwrap_or(0)));
+    let mut seen = std::collections::HashSet::new();
+    all.retain(|t| {
+        let i = item(t);
+        match (&i.kind, &i.series_id) {
+            (ItemKind::Episode, Some(s)) => seen.insert(s.clone()),
+            _ => seen.insert(i.id.clone()),
+        }
+    });
+    all
+}
