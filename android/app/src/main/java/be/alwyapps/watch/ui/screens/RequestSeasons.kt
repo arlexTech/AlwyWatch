@@ -81,7 +81,7 @@ internal fun seasonLabel(
 
 /** A square check box (the row around it is the click and focus target). */
 @Composable
-private fun CheckBox(checked: Boolean) {
+internal fun CheckBox(checked: Boolean) {
     Box(
         Modifier
             .size(24.dp)
