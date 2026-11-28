@@ -324,6 +324,12 @@ impl App {
             sub_look: Default::default(),
             together: None,
             notes: None,
+            now_playing: crate::media_keys::NowPlaying {
+                title: "Test pattern S01E01".into(),
+                steps: (10, 30),
+                window: crate::media_keys::NowPlaying::window_of(self.ui().window()),
+                ..Default::default()
+            },
         };
         let _ = player::spawn(req, |p| {
             if p.event == alwywatch_core::PlaybackEvent::Stop {

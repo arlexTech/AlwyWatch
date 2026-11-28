@@ -3728,6 +3728,21 @@ impl App {
         let ui = self.ui();
         ui.set_player_step_back(secs("player.seek_back", 10).clamp(1, 600) as i32);
         ui.set_player_step_forward(secs("player.seek_forward", 30).clamp(1, 600) as i32);
+        // For the OS media controls: what plays, with the poster when it is cached.
+        let now_playing = crate::media_keys::NowPlaying {
+            title: title.clone(),
+            subtitle: item.as_ref().map(item_subtitle).unwrap_or_default(),
+            artwork: item.as_ref().and_then(|i| {
+                let r = image_ref(i, ImageKind::SeriesPrimary)?;
+                self.core
+                    .cached_image(account.clone(), id.clone(), r, POSTER_PX)
+            }),
+            steps: (
+                ui.get_player_step_back() as u64,
+                ui.get_player_step_forward() as u64,
+            ),
+            window: crate::media_keys::NowPlaying::window_of(ui.window()),
+        };
         // Resuming alone: a few seconds earlier, to find the thread again (Settings →
         // Playback). Never in a room (everyone is at the same place there).
         let resumed = item
@@ -3906,6 +3921,7 @@ impl App {
                 sub_look,
                 together: None,
                 notes: None,
+                now_playing,
             };
             let mut req = req;
             // Short messages for this player (an invitation arrived meanwhile).

@@ -44,6 +44,8 @@ pub struct PlayRequest {
     /// Draw inside the app's window and send what the controls show here; None: mpv's own
     /// window (also the fallback when the window can't host the video).
     pub view: Option<ViewLink>,
+    /// For the OS media controls (media keys, the desktop's media overlay).
+    pub now_playing: crate::media_keys::NowPlaying,
 }
 
 /// How text subtitles look: the same choices and keys as on Android.
@@ -347,6 +349,9 @@ fn run(req: PlayRequest, report: &dyn Fn(Progress)) -> Result<(), String> {
     ])?;
     m.command(&["enable-section", "alwywatch"])?;
     m.command(&["loadfile", &req.media.url])?;
+    // Media keys and the desktop's media overlay, while the player is open.
+    let mut media_keys =
+        crate::media_keys::MediaKeys::open(m.clone(), req.now_playing.clone(), req.has_previous);
 
     let snapshot = |event, finished| Progress {
         event,
@@ -434,6 +439,9 @@ fn run(req: PlayRequest, report: &dyn Fn(Progress)) -> Result<(), String> {
             0.5
         };
         let event = m.wait_event(until_start.map_or(tick, |u| u.min(tick)));
+        if let Some(k) = media_keys.as_mut() {
+            k.tick();
+        }
         if let Some(t) = together {
             while let Ok(msg) = t.rx.try_recv() {
                 match msg {

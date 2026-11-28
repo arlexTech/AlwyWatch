@@ -9,6 +9,7 @@ mod headless;
 mod instance;
 mod lang;
 mod localtime;
+mod media_keys;
 mod mpv;
 mod platform;
 mod player;
