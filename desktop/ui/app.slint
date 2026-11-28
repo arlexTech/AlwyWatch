@@ -2385,7 +2385,7 @@ export component AppWindow inherits Window {
                             spacing: 2px;
                             alignment: start;
                             NavItem { label: @tr("Home"); icon: @image-url("icons/home.svg"); selected: root.page == Page.home; clicked => { root.go(Page.home); } }
-                            NavItem { label: @tr("My list"); icon: @image-url("icons/bookmark.svg"); selected: root.page == Page.mylist && root.list-title == "My list"; clicked => { root.go(Page.mylist); } }
+                            NavItem { label: @tr("My list"); icon: @image-url("icons/bookmark.svg"); selected: root.page == Page.mylist && root.list-title == @tr("My list"); clicked => { root.go(Page.mylist); } }
                             if root.keep-active && root.leaving-available : NavItem {
                                 label: @tr("Leaving soon");
                                 icon: @image-url("icons/hourglass_bottom.svg");
