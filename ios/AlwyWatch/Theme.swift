@@ -27,6 +27,16 @@ struct ActionButtonStyle: ButtonStyle {
             .foregroundStyle(primary ? Color.black : Palette.onSurface)
             .background(primary ? Palette.accent : Palette.surfaceHigh, in: Capsule())
             .opacity(configuration.isPressed ? 0.7 : 1)
+            .modifier(DimWhenDisabled())
+    }
+}
+
+/// A custom button style isn't dimmed by `.disabled` on its own: faded, so a button that
+/// does nothing for now (busy, missing input) looks it.
+struct DimWhenDisabled: ViewModifier {
+    @Environment(\.isEnabled) private var enabled
+    func body(content: Content) -> some View {
+        content.opacity(enabled ? 1 : 0.45)
     }
 }
 

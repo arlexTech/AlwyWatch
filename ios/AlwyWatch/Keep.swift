@@ -451,6 +451,8 @@ struct ChipStyle: ButtonStyle {
             .background(Palette.surfaceHigh, in: Capsule())
             .overlay(Capsule().stroke(selected ? Palette.accent : .clear, lineWidth: 2))
             .opacity(configuration.isPressed ? 0.7 : 1)
+            .modifier(DimWhenDisabled())
+            .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 

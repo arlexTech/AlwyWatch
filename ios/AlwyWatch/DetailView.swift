@@ -323,6 +323,7 @@ struct DetailView: View {
                                 .background(season == s.id ? Palette.accent : Palette.surfaceHigh, in: Capsule())
                         }
                         .buttonStyle(.plain)
+                        .accessibilityAddTraits(season == s.id ? .isSelected : [])
                     }
                     // "More seasons" (Seerr): only when some season can be requested.
                     if canRequestMore {
@@ -342,6 +343,7 @@ struct DetailView: View {
                 ForEach(episodes) { ep in
                     EpisodeRow(account: account, episode: ep, dl: download(ep.id))
                         .onTapGesture { player = PlayRequest(account: account, item: ep) }
+                        .accessibilityAddTraits(.isButton)
                         .contextMenu { ItemMenu(account: account, item: ep) { changed += 1 } }
                 }
             }
