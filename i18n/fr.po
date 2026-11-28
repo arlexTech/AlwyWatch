@@ -1707,14 +1707,14 @@ msgid "Jellyfin server"
 msgstr "Serveur Jellyfin"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
-#: web/src/admin.rs
 #: desktop/ui/app.slint
+#: ios/AlwyWatch/Admin.swift
 msgid "With the same access as"
 msgstr "Avec les mêmes accès que"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: desktop/src/app/invites.rs
-#: web/src/admin.rs
+#: ios/AlwyWatch/Admin.swift
 msgid "Jellyfin's defaults"
 msgstr "Réglages par défaut de Jellyfin"
 
@@ -1801,7 +1801,7 @@ msgstr "Jusqu'au {date}"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: desktop/src/app/invites.rs
-#: ios/AlwyWatch/Admin.swift
+#: web/src/admin.rs
 msgid "Ended"
 msgstr "Terminée"
 
@@ -6991,6 +6991,12 @@ msgid "Code"
 msgstr "Code"
 
 #: web/src/admin.rs
+msgid "{n} library"
+msgid_plural "{n} libraries"
+msgstr[0] "{n} bibliothèque"
+msgstr[1] "{n} bibliothèques"
+
+#: web/src/admin.rs
 msgid "Server settings need a Jellyfin administrator's or the Plex owner's login, signed in here (they hold every password and key, so an admin login linked to your account isn't enough). Add one in Settings → Servers."
 msgstr "Les réglages du serveur demandent une connexion d'administrateur Jellyfin ou du propriétaire Plex, ouverte ici (ils contiennent tous les mots de passe et clés : une connexion admin liée à votre compte ne suffit pas). Ajoutez-en une dans Réglages → Serveurs."
 
@@ -7429,6 +7435,18 @@ msgid "Turn it off once everything works, or keep choices will never protect any
 msgstr "Désactivez-le quand tout fonctionne, sinon les choix de conservation ne protégeront jamais rien."
 
 #: web/src/admin.rs
+msgid "every library"
+msgstr "toutes les bibliothèques"
+
+#: web/src/admin.rs
+msgid "{libraries}, no age limit"
+msgstr "{libraries}, sans limite d’âge"
+
+#: web/src/admin.rs
+msgid "{libraries}, up to {age}"
+msgstr "{libraries}, jusqu’à {age} ans"
+
+#: web/src/admin.rs
 msgid "Set this site's address in Server settings first: invitations need it for their link."
 msgstr "Indiquez d'abord l'adresse de ce site dans les paramètres du serveur : les invitations en ont besoin pour leur lien."
 
@@ -7461,16 +7479,24 @@ msgid "Same username and password as their AlwyWatch account."
 msgstr "Mêmes nom d'utilisateur et mot de passe que son compte AlwyWatch."
 
 #: web/src/admin.rs
-msgid "Libraries and parental ratings are copied from this person."
-msgstr "Les bibliothèques et le contrôle parental sont copiés de cette personne."
+msgid "What they can watch"
+msgstr "Ce que la personne pourra regarder"
+
+#: web/src/admin.rs
+msgid "Every library, no age limit"
+msgstr "Toutes les bibliothèques, sans limite d’âge"
+
+#: web/src/admin.rs
+msgid "Like {name}: {access}"
+msgstr "Comme {name} : {access}"
+
+#: web/src/admin.rs
+msgid "Which Jellyfin libraries they see and up to which age rating. Copying someone also copies whether they may download; never admin rights."
+msgstr "Les bibliothèques Jellyfin visibles et la limite d’âge. Copier quelqu’un copie aussi le droit de télécharger, jamais les droits d’administration."
 
 #: web/src/admin.rs
 msgid "A few words in the email."
 msgstr "Quelques mots dans l'e-mail."
-
-#: web/src/admin.rs
-msgid "How many people can use it"
-msgstr "Nombre de personnes pouvant l'utiliser"
 
 #: web/src/admin.rs
 msgid "Set this site's address in Server settings so invitations come with a link."
@@ -7489,8 +7515,20 @@ msgid "They open the link (or {site}/join and type the code)."
 msgstr "La personne ouvre le lien (ou {site}/join et saisit le code)."
 
 #: web/src/admin.rs
-msgid "Sent and waiting"
-msgstr "Envoyées et en attente"
+msgid "Invitations sent"
+msgstr "Invitations envoyées"
+
+#: web/src/admin.rs
+msgid "Pending"
+msgstr "En attente"
+
+#: web/src/admin.rs
+msgid "Accepted"
+msgstr "Acceptées"
+
+#: web/src/admin.rs
+msgid "None."
+msgstr "Aucune."
 
 #: web/src/admin.rs
 msgid "until {date}"
@@ -9349,6 +9387,15 @@ msgstr "Ce fichier ne peut pas être lu sur cet appareil."
 #: ios/AlwyWatch/Sync.swift
 msgid "Keep AlwyWatch open until it ends: iOS pauses it shortly after you leave the app."
 msgstr "Gardez AlwyWatch ouvert jusqu'à la fin : iOS le met en pause peu après que vous quittez l'app."
+
+#~ msgid "Libraries and parental ratings are copied from this person."
+#~ msgstr "Les bibliothèques et le contrôle parental sont copiés de cette personne."
+
+#~ msgid "How many people can use it"
+#~ msgstr "Nombre de personnes pouvant l'utiliser"
+
+#~ msgid "Sent and waiting"
+#~ msgstr "Envoyées et en attente"
 
 #~ msgid "Minimize"
 #~ msgstr "Réduire"

@@ -1105,6 +1105,18 @@ fn day(t: i64) -> String {
         .unwrap_or_default()
 }
 
+/// What copying a person's Jellyfin access gives: "every library, up to 12".
+fn access_summary(libraries: Option<u32>, max_rating: Option<i32>) -> String {
+    let libs = match libraries {
+        None => tr!("every library"),
+        Some(n) => trn!("{n} library", "{n} libraries", n as i64),
+    };
+    match max_rating {
+        None => tr!("{libraries}, no age limit", libraries = libs),
+        Some(r) => tr!("{libraries}, up to {age}", libraries = libs, age = r),
+    }
+}
+
 /// Settings → Admin → Invitations: invite someone by email or with a link, with a Jellyfin
 /// login made at the same time; the invitations, which can be ended.
 #[component]
@@ -1118,7 +1130,8 @@ pub fn Invitations() -> impl IntoView {
     let like = RwSignal::new(String::new());
     let note = RwSignal::new(String::new());
     let days = RwSignal::new(7i64);
-    let uses = RwSignal::new(1i64);
+    // The list of invitations: "all", "pending", "accepted", "ended".
+    let filter = RwSignal::new("all");
     let made = RwSignal::new(None::<account::Invite>);
     let error = RwSignal::new(None::<String>);
     let busy = RwSignal::new(false);
@@ -1138,7 +1151,6 @@ pub fn Invitations() -> impl IntoView {
                     t.last_like
                         .clone()
                         .filter(|l| t.users.iter().any(|u| &u.id == l))
-                        .or_else(|| t.users.first().map(|u| u.id.clone()))
                         .unwrap_or_default(),
                 );
             }
@@ -1160,11 +1172,8 @@ pub fn Invitations() -> impl IntoView {
         let has_url = info().is_some_and(|i| i.public_url);
         let req = InviteRequest {
             days: days.get_untracked(),
-            uses: if to.is_some() {
-                1
-            } else {
-                uses.get_untracked()
-            },
+            // One invitation, one person.
+            uses: 1,
             like: jellyfin.as_ref().and_then(|_| some(like.get_untracked())),
             jellyfin,
             note: to
@@ -1278,14 +1287,16 @@ pub fn Invitations() -> impl IntoView {
                                             move || {
                                                 let users = tg.iter().find(|t| t.server_id == server.get()).map(|t| t.users.clone()).unwrap_or_default();
                                                 view! {
-                                                    <label>{tr!("With the same access as")}
+                                                    <label>{tr!("What they can watch")}
                                                         <select prop:value=move || like.get() on:change=move |ev| like.set(event_target_value(&ev))>
+                                                            <option value="" selected=move || like.get().is_empty()>{tr!("Every library, no age limit")}</option>
                                                             {users.into_iter().map(|u| { let id = u.id.clone(); view! {
-                                                                <option value=u.id.clone() selected=move || like.get() == id>{u.name}</option>
+                                                                <option value=u.id.clone() selected=move || like.get() == id>{
+                                                                    tr!("Like {name}: {access}", name = u.name.clone(), access = access_summary(u.libraries, u.max_rating))
+                                                                }</option>
                                                             }}).collect_view()}
-                                                            <option value="" selected=move || like.get().is_empty()>{tr!("Jellyfin's defaults")}</option>
                                                         </select>
-                                                        <span class="hint">{tr!("Libraries and parental ratings are copied from this person.")}</span>
+                                                        <span class="hint">{tr!("Which Jellyfin libraries they see and up to which age rating. Copying someone also copies whether they may download; never admin rights.")}</span>
                                                     </label>
                                                 }
                                             }
@@ -1306,15 +1317,6 @@ pub fn Invitations() -> impl IntoView {
                                     }).collect_view()}
                                 </select>
                             </label>
-                            <Show when=move || !by_email()>
-                                <label>{tr!("How many people can use it")}
-                                    <select on:change=move |ev| uses.set(event_target_value(&ev).parse().unwrap_or(1))>
-                                        {[1i64, 5, 10].into_iter().map(|n| view! {
-                                            <option value=n.to_string() selected=move || uses.get() == n>{n.to_string()}</option>
-                                        }).collect_view()}
-                                    </select>
-                                </label>
-                            </Show>
                             {(!public).then(|| view! {
                                 <p class="muted small"><A href="/settings/admin/server#signup">{tr!("Set this site's address in Server settings so invitations come with a link.")}</A></p>
                             })}
@@ -1354,9 +1356,33 @@ pub fn Invitations() -> impl IntoView {
             {move || error.get().map(|e| view! { <ErrorText text=e /> })}
             {move || info().filter(|i| !i.invites.is_empty()).map(|i| {
                 let now = (js_sys::Date::now() / 1000.0) as i64;
+                let state = move |x: &account::InviteItem| {
+                    if !x.used_by.is_empty() {
+                        "accepted"
+                    } else if x.uses_left > 0 && x.expires > now {
+                        "pending"
+                    } else {
+                        "ended"
+                    }
+                };
+                let all = i.invites.clone();
                 view! {
-                    <h3>{tr!("Sent and waiting")}</h3>
-                    {i.invites.into_iter().map(|x| {
+                    <h3>{tr!("Invitations sent")}</h3>
+                    <div class="chips" role="group" aria-label=tr!("Show")>
+                        {[("all", tr!("All")), ("pending", tr!("Pending")), ("accepted", tr!("Accepted")), ("ended", tr!("Ended"))].into_iter().map(|(k, label)| {
+                            let n = all.iter().filter(|x| k == "all" || state(x) == k).count();
+                            view! {
+                                <button type="button" class="chip" class:selected=move || filter.get() == k aria-pressed=move || (filter.get() == k).to_string()
+                                    on:click=move |_| filter.set(k)>{format!("{label} · {n}")}</button>
+                            }
+                        }).collect_view()}
+                    </div>
+                    {move || {
+                    let shown: Vec<_> = all.iter().filter(|x| filter.get() == "all" || state(x) == filter.get()).cloned().collect();
+                    if shown.is_empty() {
+                        return view! { <p class="muted small">{tr!("None.")}</p> }.into_any();
+                    }
+                    shown.into_iter().map(|x| {
                         let active = x.uses_left > 0 && x.expires > now;
                         let id = x.id;
                         let what = x.email.clone().unwrap_or_else(|| tr!("Link"));
@@ -1380,7 +1406,8 @@ pub fn Invitations() -> impl IntoView {
                                 {active.then(|| view! { <button type="button" class="small" on:click=move |_| end(id)>{tr!("End")}</button> })}
                             </div>
                         }
-                    }).collect_view()}
+                    }).collect_view().into_any()
+                    }}
                 }
             })}
         </section>

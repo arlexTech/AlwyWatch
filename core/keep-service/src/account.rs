@@ -227,6 +227,12 @@ pub struct JellyfinTarget {
 pub struct JellyfinUser {
     pub id: String,
     pub name: String,
+    /// What copying them gives: how many libraries (None: all of them) and the highest
+    /// rating allowed (Jellyfin's score, about an age; None: no limit).
+    #[serde(default)]
+    pub libraries: Option<u32>,
+    #[serde(default)]
+    pub max_rating: Option<i32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
