@@ -1156,7 +1156,8 @@ class PlayerActivity : ComponentActivity() {
                 }
             }
         }
-        if (!ui.visible && (ui.nearEnd || ui.skipLabel != null) && (event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER)) {
+        val promptShown = (ui.nearEnd || ui.skipLabel != null) && (!ui.promptExpired || ui.upNextIn != null)
+        if (!ui.visible && promptShown && (event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER)) {
             // The "Next episode" / "Skip intro" prompt has the focus: OK goes to it.
             return super.dispatchKeyEvent(event)
         }
