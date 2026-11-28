@@ -486,6 +486,37 @@ impl Room {
         ))
     }
 
+    /// "Leave this room?", with what leaving does (as the apps ask): true to leave.
+    pub fn confirm_leave(&self) -> bool {
+        let me = self.member.get_untracked();
+        let (hosting, others) = self.state.with_untracked(|s| {
+            let Some(s) = s.as_ref() else {
+                return (false, false);
+            };
+            let my_key = s
+                .members
+                .iter()
+                .find(|m| Some(&m.id) == me.as_ref())
+                .map(|m| m.user_key.clone());
+            let hosting = me.as_ref().is_some_and(|m| s.is_host(m));
+            let others = s
+                .members
+                .iter()
+                .any(|m| Some(&m.user_key) != my_key.as_ref());
+            (hosting, others)
+        });
+        let why = match (hosting, others) {
+            (true, true) => tr!(
+                "You're the host: the room stays open for the others and one of them becomes the host."
+            ),
+            (true, false) => tr!(
+                "You're alone in it: the room closes, and the invitations you sent are withdrawn."
+            ),
+            _ => tr!("To come back, you'll need a new invitation."),
+        };
+        crate::account::confirm(&format!("{}\n\n{why}", tr!("Leave this room?")))
+    }
+
     /// This seat has the host's rights (not tracked).
     pub fn hosting_untracked(&self) -> bool {
         let me = self.member.get_untracked();
@@ -1384,6 +1415,9 @@ fn Lobby(room: Room) -> impl IntoView {
     };
     let nav2 = navigate.clone();
     let leave = move |_| {
+        if !room.confirm_leave() {
+            return;
+        }
         room.leave("", true);
         nav2("/together", Default::default());
     };
@@ -1636,7 +1670,7 @@ pub fn PeoplePicker(
                     <button class="primary" disabled=move || busy.get() || picked.with(Vec::is_empty) on:click=send>
                         {move || match picked.with(Vec::len) {
                             0 => tr!("Invite"),
-                            n => trn!("Invite {n} person", "Invite {n} people", n),
+                            n => trn!("Send {n} invitation", "Send {n} invitations", n),
                         }}
                     </button>
                 </div>

@@ -2112,7 +2112,7 @@ fn PlayerView(
                                 <span class="pname">{p.member.name.clone()}</span>
                             </div>
                         }).collect_view())}
-                        <button class="prow" on:click=move |_| { room_panel.set(false); room.leave(&tr!("You left watch together"), true) }>
+                        <button class="prow" on:click=move |_| if room.confirm_leave() { room_panel.set(false); room.leave(&tr!("You left watch together"), true) }>
                             <span>{tr!("Leave")}</span>
                         </button>
                     </aside>
