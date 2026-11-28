@@ -6,7 +6,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use i18n::tr;
-use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use super::{APP, App};
 use crate::PlayerTrack;
@@ -82,22 +82,40 @@ impl App {
         };
         ui.set_player_audio_label(label(&v.audio).into());
         ui.set_player_subtitle_label(label(&v.subtitles).into());
-        let model = |list: Vec<TrackItem>| {
-            ModelRc::new(VecModel::from(
-                list.into_iter()
-                    .map(|t| PlayerTrack {
-                        id: t.id.into(),
-                        label: t.label.into(),
-                        selected: t.selected,
+        // A new list only when it changed (the view comes 4 times a second while playing: new
+        // models each time rebuilt the panel's rows and dropped clicks on them).
+        let model = |now: ModelRc<PlayerTrack>, list: Vec<TrackItem>| {
+            let same = now.row_count() == list.len()
+                && list.iter().enumerate().all(|(i, t)| {
+                    now.row_data(i).is_some_and(|r| {
+                        r.id == t.id.as_str()
+                            && r.label == t.label.as_str()
+                            && r.selected == t.selected
                     })
-                    .collect::<Vec<_>>(),
-            ))
+                });
+            (!same).then(|| {
+                ModelRc::new(VecModel::from(
+                    list.into_iter()
+                        .map(|t| PlayerTrack {
+                            id: t.id.into(),
+                            label: t.label.into(),
+                            selected: t.selected,
+                        })
+                        .collect::<Vec<_>>(),
+                ))
+            })
         };
         ui.set_player_volume(v.volume as i32);
         ui.set_player_muted(v.muted);
-        ui.set_player_audio(model(v.audio));
-        ui.set_player_subtitles(model(v.subtitles));
-        ui.set_player_outputs(model(v.outputs));
+        if let Some(m) = model(ui.get_player_audio(), v.audio) {
+            ui.set_player_audio(m);
+        }
+        if let Some(m) = model(ui.get_player_subtitles(), v.subtitles) {
+            ui.set_player_subtitles(m);
+        }
+        if let Some(m) = model(ui.get_player_outputs(), v.outputs) {
+            ui.set_player_outputs(m);
+        }
     }
 
     /// The whole app full screen or not (the sidebar's button, F11), kept for the next launch.
