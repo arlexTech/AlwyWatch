@@ -589,9 +589,9 @@ class PlayerActivity : ComponentActivity() {
                     dataSourceFactory = dataSource,
                     renderersFactory = renderers,
                 )
-        if (settings.matchFrameRate) {
-            p.videoChangeFrameRateStrategy = C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS
-        }
+        // Off means off: Media3's own default (ONLY_IF_SEAMLESS) would still switch some TVs.
+        p.videoChangeFrameRateStrategy =
+            if (settings.matchFrameRate) C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS else C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
         val item =
             MediaItem
                 .Builder()
@@ -965,7 +965,7 @@ class PlayerActivity : ComponentActivity() {
                 SegmentKind.INTRO -> tr("Skip intro")
                 SegmentKind.RECAP -> tr("Skip recap")
                 SegmentKind.PREVIEW -> tr("Skip preview")
-                SegmentKind.COMMERCIAL -> tr("Skip")
+                SegmentKind.COMMERCIAL -> tr("Skip ad")
             }
         // Credits with a next episode: count down, then play it (unless Back cancelled it).
         // Episodes only: a movie's suggestion waits to be picked.
