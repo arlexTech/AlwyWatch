@@ -85,7 +85,7 @@ pub fn Card(
         <A href=href attr:class=if wide { "card wide" } else { "card" }>
             <div class="art">
                 {src.map(|s| view! { <img src=s loading="lazy" alt="" /> })}
-                {item.user.played.then(|| view! { <span class="badge">"✓"</span> })}
+                {item.user.played.then(|| view! { <span class="badge" role="img" aria-label=tr!("Watched")>"✓"</span> })}
                 {progress.map(|p| view! { <div class="bar"><div style=format!("width:{p}%") /></div> })}
             </div>
             <div class="title">{title}</div>
@@ -178,7 +178,7 @@ pub fn Grid(items: Vec<(String, Item)>) -> impl IntoView {
 
 #[component]
 pub fn Loading() -> impl IntoView {
-    view! { <div class="loading"><div class="spinner" /></div> }
+    view! { <div class="loading" role="status" aria-label=tr!("Loading…")><div class="spinner" /></div> }
 }
 
 #[component]
