@@ -139,7 +139,8 @@ fun SettingsScreen(
     val nav = LocalNavigator.current
     val d = LocalDimens.current
     val ctx = LocalContext.current
-    val settings = remember { PlayerSettings(core) }
+    val onTv = LocalDimens.current.isTv
+    val settings = remember { PlayerSettings(core, onTv) }
     val accounts = remember { core.accounts() }
     val keep = remember { core.keepConnection() }
     val account = remember { core.account() }
@@ -593,7 +594,8 @@ private fun SecondsRow(
 private fun PlaybackSection() {
     val core = LocalCore.current
     val d = LocalDimens.current
-    val settings = remember { PlayerSettings(core) }
+    val onTv = LocalDimens.current.isTv
+    val settings = remember { PlayerSettings(core, onTv) }
     Group(tr("Intros and credits")) {
         var autoSkip by remember { mutableStateOf(settings.autoSkipIntro) }
         ToggleRow(
@@ -624,7 +626,7 @@ private fun PlaybackSection() {
             { settings.countdownS = it },
         )
     }
-    Group(tr("Remote and resuming")) {
+    Group(tr("Skipping and resuming")) {
         SecondsRow(
             tr("Skip back"),
             listOf("5" to seconds(5), "10" to seconds(10), "15" to seconds(15), "30" to seconds(30)),
@@ -651,22 +653,27 @@ private fun PlaybackSection() {
             listOf("0" to tr("Never")) + listOf(2, 3, 4).map { "$it" to trn("After {n} hour", "After {n} hours", it) },
             { settings.stillWatchingH },
             { settings.stillWatchingH = it },
-            subtitle = tr("Pauses when the remote has not been touched for that long."),
+            subtitle =
+                if (d.isTv) {
+                    tr("Pauses when the remote has not been touched for that long.")
+                } else {
+                    tr("Pauses when no key or player button has been pressed for that long.")
+                },
         )
     }
-    Group(tr("Picture")) {
-        var matchRate by remember { mutableStateOf(settings.matchFrameRate) }
-        ToggleRow(
-            tr("Match display refresh rate"),
-            matchRate,
-            {
-                matchRate = it
-                settings.matchFrameRate = it
-            },
-            subtitle = tr("Switches the TV to the video's frame rate (no judder)."),
-        )
-        // Tunneling only exists on TV devices.
-        if (d.isTv) {
+    // Refresh rate and tunneling are TV things: no Picture group on phones.
+    if (d.isTv) {
+        Group(tr("Picture")) {
+            var matchRate by remember { mutableStateOf(settings.matchFrameRate) }
+            ToggleRow(
+                tr("Match display refresh rate"),
+                matchRate,
+                {
+                    matchRate = it
+                    settings.matchFrameRate = it
+                },
+                subtitle = tr("Switches the TV to the video's frame rate (no judder)."),
+            )
             Divider()
             var tunneling by remember { mutableStateOf(settings.tunneling) }
             ToggleRow(
@@ -716,7 +723,8 @@ private fun TogetherRightsGroup() {
 @Composable
 private fun AudioSection() {
     val core = LocalCore.current
-    val settings = remember { PlayerSettings(core) }
+    val onTv = LocalDimens.current.isTv
+    val settings = remember { PlayerSettings(core, onTv) }
     val languages =
         listOf("eng", "fra", "nld", "deu", "spa", "ita", "por", "jpn", "kor", "zho", "ara", "rus", "pol", "swe", "tur", "hin")
             .map { it to (languageName(it) ?: it) }
@@ -785,7 +793,8 @@ private fun AudioSection() {
 private fun InterfaceSection() {
     val core = LocalCore.current
     val d = LocalDimens.current
-    val settings = remember { PlayerSettings(core) }
+    val onTv = LocalDimens.current.isTv
+    val settings = remember { PlayerSettings(core, onTv) }
     val prefs = remember { UiPrefs(core, d.isTv) }
     if (usesRail()) {
         Group(

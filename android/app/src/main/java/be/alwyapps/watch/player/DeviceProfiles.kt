@@ -168,7 +168,7 @@ object DeviceProfiles {
 /** Player preferences stored in the core settings. */
 class PlayerSettings(
     private val core: AlwyWatch,
-    private val isTv: Boolean = true,
+    private val isTv: Boolean,
 ) {
     var tunneling: Boolean
         get() = core.getSetting("player.tunneling") == "1"
