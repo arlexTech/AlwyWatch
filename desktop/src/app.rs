@@ -3701,6 +3701,7 @@ impl App {
         ui.set_sub_color_label(label("player.sub_color"));
         ui.set_still_watching_label(label("player.still_watching"));
         ui.set_sub_box(get("player.sub_bg").as_deref() == Some("1"));
+        ui.set_combined(get("ui.combined").as_deref() != Some("0"));
         ui.set_sub_raised(get("player.sub_raised").as_deref() == Some("1"));
         let r = self.core.together_rights();
         ui.set_together_title(r.change_title);
@@ -6664,7 +6665,7 @@ impl App {
             // Defaults: automatic next episode is on, automatic intro skip is off.
             let was = match key.as_str() {
                 "player.auto_next" => on.as_deref() != Some("0"),
-                k if k.starts_with("together.") => on.as_deref() != Some("0"),
+                k if k.starts_with("together.") || k == "ui.combined" => on.as_deref() != Some("0"),
                 _ => on.as_deref() == Some("1"),
             };
             let _ = a.core.set_setting(key, if was { "0" } else { "1" }.into());
