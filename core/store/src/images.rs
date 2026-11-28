@@ -50,7 +50,10 @@ impl ImageCache {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        let tmp = path.with_extension("tmp");
+        // One temporary file per write: two rails fetching the same poster at once would
+        // otherwise share it, and the second rename finds it gone (a broken image).
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let tmp = path.with_extension(format!("{}.tmp", NEXT.fetch_add(1, Ordering::Relaxed)));
         std::fs::write(&tmp, bytes)?;
         std::fs::rename(&tmp, &path)?;
         // A replaced image no longer counts: the total would otherwise creep up with every
@@ -126,6 +129,29 @@ mod tests {
         assert!(cache.get("b").unwrap().is_some());
         assert!(cache.get("c").unwrap().is_some());
         assert_eq!(cache.total_bytes(), 800);
+    }
+
+    #[test]
+    fn the_same_image_written_at_once_from_many_threads_never_fails() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Arc::new(Store::open_in_memory().unwrap());
+        let cache = Arc::new(ImageCache::new(store, dir.path(), 1 << 20).unwrap());
+        let writers: Vec<_> = (0..8)
+            .map(|_| {
+                let cache = cache.clone();
+                std::thread::spawn(move || {
+                    for _ in 0..50 {
+                        cache.put("poster", &[7u8; 4096]).unwrap();
+                    }
+                })
+            })
+            .collect();
+        for w in writers {
+            w.join().unwrap();
+        }
+        let p = cache.get("poster").unwrap().unwrap();
+        assert_eq!(std::fs::read(p).unwrap(), vec![7u8; 4096]);
+        assert_eq!(cache.total_bytes(), 4096);
     }
 
     #[test]
