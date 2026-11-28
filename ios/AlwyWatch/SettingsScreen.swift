@@ -431,7 +431,7 @@ private struct PlaybackSettings: View {
     }
 }
 
-/// In watch together rooms I create, what the others may do.
+/// In watch together rooms I create, what my guests may do.
 private struct TogetherRightsSettings: View {
     @EnvironmentObject var model: AppModel
     @State private var rights: TogetherRights?
@@ -439,14 +439,14 @@ private struct TogetherRightsSettings: View {
     var body: some View {
         Section {
             if let r = rights {
-                toggle(tr("Others can change what's playing"), tr("Next episode, another title."), r.changeTitle) { var n = r; n.changeTitle = $0; return n }
-                toggle(tr("Others can pause and play"), nil, r.playPause) { var n = r; n.playPause = $0; return n }
-                toggle(tr("Others can move forward or back"), nil, r.seek) { var n = r; n.seek = $0; return n }
+                toggle(tr("Guests can change what's playing"), tr("Next episode, another title."), r.changeTitle) { var n = r; n.changeTitle = $0; return n }
+                toggle(tr("Guests can pause and play"), nil, r.playPause) { var n = r; n.playPause = $0; return n }
+                toggle(tr("Guests can move forward or back"), nil, r.seek) { var n = r; n.seek = $0; return n }
             }
         } header: {
             Text(tr("Watch together"))
         } footer: {
-            Text(tr("In rooms you create, what the others may do. You can always do everything."))
+            Text(tr("In rooms you create, what your guests may do. You can always do everything."))
         }
         .onAppear { rights = model.core.togetherRights() }
     }

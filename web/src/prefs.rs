@@ -256,19 +256,19 @@ pub fn PlaybackSettings() -> impl IntoView {
         </section>
         <section class="group">
             <h2>{tr!("Watch together")}</h2>
-            <p class="muted small">{tr!("In rooms you create, what the others may do. You can always do everything.")}</p>
+            <p class="muted small">{tr!("In rooms you create, what your guests may do. You can always do everything.")}</p>
             <label class="row toggle">
-                <div>{tr!("Others can change what's playing")}<div class="muted small">{tr!("Next episode, another title.")}</div></div>
+                <div>{tr!("Guests can change what's playing")}<div class="muted small">{tr!("Next episode, another title.")}</div></div>
                 <input type="checkbox" prop:checked=move || prefs.with(|p| p.together.change_title)
                     on:change=move |ev| { let on = event_target_checked(&ev); change(&|p| p.together.change_title = on) } />
             </label>
             <label class="row toggle">
-                <div>{tr!("Others can pause and play")}</div>
+                <div>{tr!("Guests can pause and play")}</div>
                 <input type="checkbox" prop:checked=move || prefs.with(|p| p.together.play_pause)
                     on:change=move |ev| { let on = event_target_checked(&ev); change(&|p| p.together.play_pause = on) } />
             </label>
             <label class="row toggle">
-                <div>{tr!("Others can move forward or back")}</div>
+                <div>{tr!("Guests can move forward or back")}</div>
                 <input type="checkbox" prop:checked=move || prefs.with(|p| p.together.seek)
                     on:change=move |ev| { let on = event_target_checked(&ev); change(&|p| p.together.seek = on) } />
             </label>
