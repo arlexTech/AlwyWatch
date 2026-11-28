@@ -1195,26 +1195,26 @@ component PlayerOverlay inherits Rectangle {
                 VerticalLayout {
                     alignment: start;
                     spacing: 4px;
-                    Text { text: @tr("AUDIO"); color: #ffffff80; font-size: 12px; font-weight: 700; height: 36px; vertical-alignment: bottom; }
+                    Text { text: (@tr("Audio")).to-uppercase(); color: #ffffff80; font-size: 12px; font-weight: 700; height: 36px; vertical-alignment: bottom; }
                     for t in root.audio : TrackRow {
                         label: t.label;
                         selected: t.selected;
                         clicked => { root.cmd("aid", t.id); }
                     }
-                    Text { text: @tr("SUBTITLES"); color: #ffffff80; font-size: 12px; font-weight: 700; height: 44px; vertical-alignment: bottom; }
+                    Text { text: (@tr("Subtitles")).to-uppercase(); color: #ffffff80; font-size: 12px; font-weight: 700; height: 44px; vertical-alignment: bottom; }
                     for t in root.subtitles : TrackRow {
                         label: t.label;
                         selected: t.selected;
                         clicked => { root.cmd("sid", t.id); }
                     }
-                    if root.qualities.length > 1 : Text { text: @tr("QUALITY"); color: #ffffff80; font-size: 12px; font-weight: 700; height: 44px; vertical-alignment: bottom; }
+                    if root.qualities.length > 1 : Text { text: (@tr("Quality")).to-uppercase(); color: #ffffff80; font-size: 12px; font-weight: 700; height: 44px; vertical-alignment: bottom; }
                     if root.qualities.length > 1 : Text { text: @tr("Now: {}", root.quality-label); color: #ffffffb3; font-size: 13px; wrap: word-wrap; }
                     for t in root.qualities : TrackRow {
                         label: t.label;
                         selected: t.selected;
                         clicked => { root.tracks-open = false; root.cmd("quality", t.id); }
                     }
-                    if root.outputs.length > 0 : Text { text: @tr("SOUND OUTPUT"); color: #ffffff80; font-size: 12px; font-weight: 700; height: 44px; vertical-alignment: bottom; }
+                    if root.outputs.length > 0 : Text { text: (@tr("Sound output")).to-uppercase(); color: #ffffff80; font-size: 12px; font-weight: 700; height: 44px; vertical-alignment: bottom; }
                     for t in root.outputs : TrackRow {
                         label: t.label;
                         selected: t.selected;
@@ -1796,7 +1796,8 @@ component DashStreamCard inherits Rectangle {
 component Group inherits VerticalLayout {
     in property <string> title;
     spacing: 8px;
-    if root.title != "" : Text { text: root.title; color: Palette.subtle; font-size: 11px; font-weight: 800; letter-spacing: 1px; }
+    // Written in capitals here: the catalog keeps one, normal-case text per title.
+    if root.title != "" : Text { text: root.title.to-uppercase(); color: Palette.subtle; font-size: 11px; font-weight: 800; letter-spacing: 1px; }
     Rectangle {
         border-radius: 18px;
         background: Palette.surface;
@@ -3156,7 +3157,7 @@ export component AppWindow inherits Window {
                                         VerticalLayout {
                                             padding: 24px;
                                             spacing: 8px;
-                                            Text { text: @tr("QUICK CONNECT"); color: Palette.accent; font-size: 11px; font-weight: 800; letter-spacing: 1px; }
+                                            Text { text: (@tr("Quick Connect")).to-uppercase(); color: Palette.accent; font-size: 11px; font-weight: 800; letter-spacing: 1px; }
                                             Text { text: root.quick-code; color: Palette.text; font-size: 54px; font-weight: 800; letter-spacing: 8px; }
                                             Text { text: @tr("In a Jellyfin app where you're signed in, open your profile → Quick Connect and enter this code."); color: Palette.muted; wrap: word-wrap; }
                                         }
@@ -3346,7 +3347,7 @@ export component AppWindow inherits Window {
                                 if root.seerr-title.overview != "" : Text { text: root.seerr-title.overview; color: Palette.muted; font-size: 15px; wrap: word-wrap; }
                                 if root.seerr-title.genres != "" : Text { text: root.seerr-title.genres; color: Palette.muted; font-size: 13px; }
                                 if root.seerr-title.saga-id != "" : ChoiceCard {
-                                    title: @tr("PART OF THE SAGA");
+                                    title: (@tr("Part of the saga")).to-uppercase();
                                     subtitle: root.seerr-title.saga-name;
                                     icon: @image-url("icons/movie.svg");
                                     clicked => { root.seerr-open-saga(); }
@@ -3546,7 +3547,7 @@ export component AppWindow inherits Window {
                                 VerticalLayout {
                                     alignment: center;
                                     spacing: 8px;
-                                    Text { text: @tr("WATCH TOGETHER"); color: Palette.subtle; font-size: 11px; font-weight: 800; letter-spacing: 1px; }
+                                    Text { text: (@tr("Watch together")).to-uppercase(); color: Palette.subtle; font-size: 11px; font-weight: 800; letter-spacing: 1px; }
                                     Text { text: root.room-title; color: Palette.text; font-size: 32px; font-weight: 800; letter-spacing: -0.5px; wrap: word-wrap; }
                                     Text { text: root.room-status; color: Palette.muted; font-size: 15px; wrap: word-wrap; }
                                     Rectangle { height: 4px; }
@@ -3613,11 +3614,11 @@ export component AppWindow inherits Window {
                             if root.room-message != "" : Text { text: root.room-message; color: Palette.danger; wrap: word-wrap; }
                             if root.room-info != "" : Text { text: root.room-info; color: Palette.muted; wrap: word-wrap; }
                             Group {
-                                title: @tr("IN THE ROOM");
+                                title: @tr("In the room");
                                 for m in root.room-members : PersonLine { person: m; }
                             }
                             Group {
-                                title: @tr("INVITED");
+                                title: @tr("Invited");
                                 if root.room-invited.length == 0 : Text {
                                     text: root.room-is-host ? @tr("Nobody yet. Invite people: they join directly, no code needed.") : @tr("Nobody is waiting to join.");
                                     color: Palette.muted;
@@ -3692,7 +3693,7 @@ export component AppWindow inherits Window {
                             alignment: start;
                             PageTitle { title: @tr("Admin"); subtitle: @tr("Leaving soon: countdown and people's rights"); }
                             Group {
-                                title: @tr("START COUNTDOWN");
+                                title: @tr("Start countdown");
                                 Text {
                                     text: @tr("Every item is already past its date. Before activating a collection in Maintainerr, restart its countdown so people get the full delay to vote. This changes deletion dates in Maintainerr. Click twice to confirm.");
                                     color: Palette.muted;
@@ -3708,7 +3709,7 @@ export component AppWindow inherits Window {
                                 }
                             }
                             Group {
-                                title: @tr("PEOPLE");
+                                title: @tr("People");
                                 for u in root.admin-users : VerticalLayout {
                                     spacing: 6px;
                                     HorizontalLayout {
@@ -3735,7 +3736,7 @@ export component AppWindow inherits Window {
                                 }
                             }
                             Group {
-                                title: @tr("KEPT FOREVER");
+                                title: @tr("Kept forever");
                                 Text { text: root.forever-summary; color: Palette.muted; wrap: word-wrap; }
                                 for p in root.forever-people : VerticalLayout {
                                     spacing: 4px;
@@ -3786,7 +3787,7 @@ export component AppWindow inherits Window {
                             }
                             if root.dash-message != "" : Text { text: root.dash-message; color: Palette.accent; wrap: word-wrap; }
                             Group {
-                                title: @tr("NOW PLAYING");
+                                title: @tr("Now playing");
                                 if root.dash-streams.length == 0 : Text { text: @tr("Nothing is playing."); color: Palette.muted; }
                                 // Three cards a row (rows made in Rust).
                                 for row in root.dash-rows : HorizontalLayout {
@@ -3808,7 +3809,7 @@ export component AppWindow inherits Window {
                             if root.dash-stats-message != "" : Text { text: root.dash-stats-message; color: Palette.muted; wrap: word-wrap; }
                             if root.dash-since != "" : Text { text: root.dash-since; color: Palette.muted; font-size: 13px; wrap: word-wrap; }
                             Group {
-                                title: @tr("TOP USERS");
+                                title: @tr("Top users");
                                 if root.dash-users.length == 0 : Text { text: @tr("Nothing yet."); color: Palette.muted; }
                                 Flickable {
                                     height: root.dash-users.length > 0 ? 150px : 0;
@@ -3846,7 +3847,7 @@ export component AppWindow inherits Window {
                                 }
                             }
                             Group {
-                                title: @tr("PLAY HISTORY");
+                                title: @tr("Play history");
                                 Text { text: root.dash-history-legend; color: Palette.muted; font-size: 13px; }
                                 if root.dash-history-note != "" : Text { text: root.dash-history-note; color: Palette.muted; font-size: 13px; }
                                 Rectangle {
@@ -3860,7 +3861,7 @@ export component AppWindow inherits Window {
                                 }
                             }
                             Group {
-                                title: @tr("TOP PLAYED");
+                                title: @tr("Top played");
                                 Text { text: @tr("Movies"); color: Palette.muted; }
                                 if root.dash-movies.length == 0 : Text { text: @tr("Nothing yet."); color: Palette.muted; font-size: 13px; }
                                 Flickable {
@@ -3915,11 +3916,11 @@ export component AppWindow inherits Window {
                             }
                             if root.history-from.length < 2 : Text { text: @tr("Sign in to both servers first: Settings → Servers → Add a server."); color: Palette.muted; }
                             if root.history-from.length >= 2 : Group {
-                                title: @tr("FROM");
+                                title: @tr("From");
                                 for c in root.history-from : AccountChoiceRow { choice: c; clicked => { root.history-pick("from", c.id); } }
                             }
                             if root.history-from.length >= 2 : Group {
-                                title: @tr("TO");
+                                title: @tr("To");
                                 for c in root.history-to : AccountChoiceRow { choice: c; clicked => { root.history-pick("to", c.id); } }
                             }
                             if root.history-state == "running" : VerticalLayout {
@@ -3982,7 +3983,7 @@ export component AppWindow inherits Window {
                                 alignment: start;
                             // A profile with AlwyWatch: how others see me (from the server).
                             if root.keep-active : Group {
-                                title: @tr("HOW OTHERS SEE YOU");
+                                title: @tr("How others see you");
                                 HorizontalLayout {
                                     spacing: 14px;
                                     UserAvatar { avatar: root.me-avatar; size: 56px; y: (parent.height - self.height) / 2; }
@@ -4002,7 +4003,7 @@ export component AppWindow inherits Window {
                             // A profile without AlwyWatch (or an account without a login yet):
                             // the profile's own name on this computer.
                             if !root.keep-active : Group {
-                                title: @tr("HOW OTHERS SEE YOU");
+                                title: @tr("How others see you");
                                 HorizontalLayout {
                                     spacing: 14px;
                                     Avatar { initial: root.profile-me.initial; tone: root.profile-me.tone; size: 56px; y: (parent.height - self.height) / 2; }
@@ -4016,7 +4017,7 @@ export component AppWindow inherits Window {
                                 }
                             }
                             if root.alwy-on : Group {
-                                title: @tr("ALWYWATCH");
+                                title: @tr("AlwyWatch");
                                 HorizontalLayout {
                                     spacing: 10px;
                                     VerticalLayout {
@@ -4072,8 +4073,8 @@ export component AppWindow inherits Window {
                                             Text { text: l.title; color: Palette.text; font-weight: 700; overflow: elide; }
                                             Text { text: l.detail; color: Palette.muted; font-size: 12px; overflow: elide; }
                                         }
-                                        if l.main : Badge { label: @tr("MAIN"); tone: Palette.accent; fg: #000; y: (parent.height - self.height) / 2; }
-                                        if l.here : Badge { label: @tr("THIS COMPUTER"); tone: Palette.surface-high; y: (parent.height - self.height) / 2; }
+                                        if l.main : Badge { label: (@tr("Main")).to-uppercase(); tone: Palette.accent; fg: #000; y: (parent.height - self.height) / 2; }
+                                        if l.here : Badge { label: (@tr("This computer")).to-uppercase(); tone: Palette.surface-high; y: (parent.height - self.height) / 2; }
                                         if !l.main : Button { label: @tr("Unlink"); y: (parent.height - self.height) / 2; clicked => { root.unlink-ask(l.key); } }
                                     }
                                     if root.link-candidates.length > 0 : Text { text: @tr("Link another login"); color: Palette.subtle; font-size: 11px; font-weight: 800; letter-spacing: 1px; }
@@ -4105,7 +4106,7 @@ export component AppWindow inherits Window {
                                 }
                             }
                             if !root.alwy-on : Group {
-                                title: @tr("CONNECT TO ALWYWATCH");
+                                title: @tr("Connect to AlwyWatch");
                                 Text {
                                     text: @tr("With an AlwyWatch account your name, settings and servers come with you, and you get Leaving soon, requests and watch together. Your Jellyfin and Plex logins stay.");
                                     color: Palette.muted;
@@ -4123,7 +4124,7 @@ export component AppWindow inherits Window {
                                 spacing: 22px;
                                 alignment: start;
                             Group {
-                                title: @tr("YOUR JELLYFIN AND PLEX SERVERS");
+                                title: @tr("Your Jellyfin and Plex servers");
                                 for a in root.accounts : HorizontalLayout {
                                     spacing: 10px;
                                     VerticalLayout {
@@ -4161,7 +4162,7 @@ export component AppWindow inherits Window {
                             }
                             // Several servers: one home mixing them, or the one showing now (as on Android).
                             if root.accounts.length >= 2 : Group {
-                                title: @tr("HOME");
+                                title: @tr("Home");
                                 SettingToggle {
                                     title: @tr("Show all servers together");
                                     subtitle: @tr("Together, the home mixes every server; a title on several is shown once, from the preferred one.");
@@ -4170,7 +4171,7 @@ export component AppWindow inherits Window {
                                 }
                             }
                             if root.sync-rows.length > 0 : Group {
-                                title: @tr("KEEP IN SYNC");
+                                title: @tr("Keep in sync");
                                 for r in root.sync-rows : VerticalLayout {
                                     spacing: 4px;
                                     SettingToggle {
@@ -4188,7 +4189,7 @@ export component AppWindow inherits Window {
                                 Text { text: @tr("Both ways: what you watch, unwatch or where you stop on one server is copied to the other. Right away for what you watch in AlwyWatch, every 6 hours for other apps. Changed on both since the last sync: the further one wins."); color: Palette.muted; font-size: 12px; wrap: word-wrap; }
                             }
                             if root.menu-libraries.length > 0 : Group {
-                                title: @tr("LIBRARIES IN THE MENU");
+                                title: @tr("Libraries in the menu");
                                 for l[i] in root.menu-libraries : HorizontalLayout {
                                     spacing: 10px;
                                     Text { text: l.title; color: l.selected ? Palette.text : Palette.muted; font-weight: 700; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
@@ -4202,7 +4203,7 @@ export component AppWindow inherits Window {
                                 spacing: 22px;
                                 alignment: start;
                             if root.keep-active && root.seerr-bridge-offered : Group {
-                                title: @tr("THROUGH YOUR ALWYWATCH SERVER");
+                                title: @tr("Through your AlwyWatch server");
                                 SettingToggle {
                                     title: @tr("Request through your AlwyWatch server");
                                     subtitle: root.seerr-via-keep ? @tr("Through your AlwyWatch server, as {}", root.seerr-label) : @tr("No other sign-in needed.");
@@ -4216,7 +4217,7 @@ export component AppWindow inherits Window {
                                 wrap: word-wrap;
                             }
                             if !root.seerr-via-keep : Group {
-                                title: @tr("REQUEST SITE");
+                                title: @tr("Request site");
                                 if root.seerr-active : HorizontalLayout {
                                     spacing: 10px;
                                     Text { text: root.seerr-label; color: Palette.text; vertical-alignment: center; }
@@ -4255,7 +4256,7 @@ export component AppWindow inherits Window {
                                 spacing: 22px;
                                 alignment: start;
                             Group {
-                                title: @tr("PLAYBACK");
+                                title: @tr("Playback");
                                 SettingToggle {
                                     title: @tr("Audio passthrough");
                                     subtitle: @tr("Send Dolby/DTS untouched to an HDMI or S/PDIF receiver. This device only.");
@@ -4277,14 +4278,14 @@ export component AppWindow inherits Window {
                                 SettingChoice { menu-shown: root.choice-open; title: @tr("Next episode countdown"); subtitle: ""; value: root.countdown-label; clicked => { root.choose("player.countdown", self.title); } }
                             }
                             Group {
-                                title: @tr("SKIPPING AND RESUMING");
+                                title: @tr("Skipping and resuming");
                                 SettingChoice { menu-shown: root.choice-open; title: @tr("Skip back"); subtitle: @tr("Left arrow, or a double click on the left of the picture."); value: root.seek-back-label; clicked => { root.choose("player.seek_back", self.title); } }
                                 SettingChoice { menu-shown: root.choice-open; title: @tr("Skip forward"); subtitle: @tr("Right arrow, or a double click on the right of the picture."); value: root.seek-forward-label; clicked => { root.choose("player.seek_forward", self.title); } }
                                 SettingChoice { menu-shown: root.choice-open; title: @tr("Rewind when resuming"); subtitle: ""; value: root.resume-rewind-label; clicked => { root.choose("player.resume_rewind", self.title); } }
                                 SettingChoice { menu-shown: root.choice-open; title: @tr("Are you still watching?"); subtitle: @tr("Pauses when no key or player button has been pressed for that long."); value: root.still-watching-label; clicked => { root.choose("player.still_watching", self.title); } }
                             }
                             if root.keep-active : Group {
-                                title: @tr("WATCH TOGETHER");
+                                title: @tr("Watch together");
                                 Text {
                                     text: @tr("In rooms you create, what your guests may do. You can always do everything.");
                                     color: Palette.muted;
@@ -4315,14 +4316,14 @@ export component AppWindow inherits Window {
                                 spacing: 22px;
                                 alignment: start;
                             Group {
-                                title: @tr("LANGUAGES");
+                                title: @tr("Languages");
                                 SettingChoice { menu-shown: root.choice-open; title: @tr("Audio language"); subtitle: ""; value: root.audio-lang-label; clicked => { root.choose("player.audio_lang", self.title); } }
                                 SettingChoice { menu-shown: root.choice-open; title: @tr("Subtitles"); subtitle: @tr("Automatic: when the audio is not in your subtitle language."); value: root.sub-mode-label; clicked => { root.choose("player.sub_mode", self.title); } }
                                 SettingChoice { menu-shown: root.choice-open; title: @tr("Subtitle language"); subtitle: ""; value: root.sub-lang-label; clicked => { root.choose("player.sub_lang", self.title); } }
                                 Text { text: @tr("A movie or show remembers the tracks picked for it while watching, and its next episodes follow."); color: Palette.muted; font-size: 12px; wrap: word-wrap; }
                             }
                             Group {
-                                title: @tr("SUBTITLE LOOK");
+                                title: @tr("Subtitle look");
                                 SettingChoice { menu-shown: root.choice-open; title: @tr("Size"); subtitle: ""; value: root.sub-size-label; clicked => { root.choose("player.sub_size", self.title); } }
                                 SettingChoice { menu-shown: root.choice-open; title: @tr("Colour"); subtitle: ""; value: root.sub-color-label; clicked => { root.choose("player.sub_color", self.title); } }
                                 SettingToggle {
@@ -4344,7 +4345,7 @@ export component AppWindow inherits Window {
                                 spacing: 22px;
                                 alignment: start;
                             Group {
-                                title: @tr("PROFILES");
+                                title: @tr("Profiles");
                                 Text {
                                     text: @tr("A profile is one person on this computer, with their own servers, history and settings. Downloads are shared.");
                                     color: Palette.muted;
@@ -4375,7 +4376,7 @@ export component AppWindow inherits Window {
                                 }
                             }
                             if root.alwy-on : Group {
-                                title: @tr("SIGN IN ANOTHER DEVICE");
+                                title: @tr("Sign in another device");
                                 if root.send-step == "" : HorizontalLayout {
                                     spacing: 10px;
                                     Text { text: @tr("Signs a new phone, TV or computer in to this profile: its AlwyWatch account, logins and settings."); color: Palette.muted; wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; }
@@ -4412,11 +4413,11 @@ export component AppWindow inherits Window {
                                 if root.send-error != "" && root.send-step != "" : Text { text: root.send-error; color: Palette.danger; wrap: word-wrap; }
                             }
                             Group {
-                                title: @tr("LANGUAGE");
+                                title: @tr("Language");
                                 SettingChoice { menu-shown: root.choice-open; title: @tr("Language"); subtitle: ""; value: root.language-label; clicked => { root.choose("language", self.title); } }
                             }
                             Group {
-                                title: @tr("STORAGE");
+                                title: @tr("Storage");
                                 HorizontalLayout {
                                     spacing: 10px;
                                     Text { text: @tr("Image cache"); color: Palette.text; font-weight: 700; vertical-alignment: center; }
@@ -4426,7 +4427,7 @@ export component AppWindow inherits Window {
                                 }
                             }
                             Group {
-                                title: @tr("ABOUT");
+                                title: @tr("About");
                                 Text { text: root.about; color: Palette.text; }
                                 Text { text: @tr("Free software under the GNU AGPL v3 or later."); color: Palette.muted; font-size: 12px; }
                             }
@@ -4435,7 +4436,7 @@ export component AppWindow inherits Window {
                                 spacing: 22px;
                                 alignment: start;
                             Group {
-                                title: @tr("DASHBOARD");
+                                title: @tr("Dashboard");
                                 HorizontalLayout {
                                     spacing: 10px;
                                     Text { text: @tr("What plays now, direct play or converted, bandwidth, CPU, RAM and who watched what"); color: Palette.muted; wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; }
@@ -4443,7 +4444,7 @@ export component AppWindow inherits Window {
                                 }
                             }
                             Group {
-                                title: @tr("LEAVING SOON AND PEOPLE");
+                                title: @tr("Leaving soon and people");
                                 HorizontalLayout {
                                     spacing: 10px;
                                     Text { text: @tr("People and their rights, who they request as, the Leaving soon countdown and what is kept forever."); color: Palette.muted; wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; }
@@ -4451,7 +4452,7 @@ export component AppWindow inherits Window {
                                 }
                             }
                             Group {
-                                title: @tr("ALWYWATCH SERVER");
+                                title: @tr("AlwyWatch server");
                                 HorizontalLayout {
                                     spacing: 10px;
                                     VerticalLayout {
@@ -4464,7 +4465,7 @@ export component AppWindow inherits Window {
                                 }
                             }
                             Group {
-                                title: @tr("INVITE SOMEONE");
+                                title: @tr("Invite someone");
                                 Text { text: @tr("A new person gets an AlwyWatch account, and a Jellyfin login if you like."); color: Palette.muted; font-size: 12px; wrap: word-wrap; }
                                 if root.invite-mail : VerticalLayout {
                                     spacing: 4px;
@@ -4580,7 +4581,7 @@ export component AppWindow inherits Window {
                                 if root.invite-made-message != "" : Text { text: root.invite-made-message; color: Palette.danger; wrap: word-wrap; }
                             }
                             Group {
-                                title: @tr("INVITATIONS");
+                                title: @tr("Invitations");
                                 if root.invites.length == 0 && root.invites-message == "" : Text {
                                     text: root.invites-loaded ? @tr("None yet.") : @tr("Loading…");
                                     color: Palette.subtle;
@@ -4617,7 +4618,7 @@ export component AppWindow inherits Window {
                                 if root.invites-message != "" : Text { text: root.invites-message; color: Palette.danger; wrap: word-wrap; }
                             }
                             Group {
-                                title: @tr("SERVER STATUS");
+                                title: @tr("Server status");
                                 if root.admin-dry-run : Text { text: @tr("Test mode: nothing is changed in Maintainerr or Seerr. Turn it off in Server settings (web app)."); color: Palette.accent; font-weight: 700; wrap: word-wrap; }
                                 for s in root.admin-status : VerticalLayout {
                                     spacing: 2px;
@@ -5261,7 +5262,7 @@ export component AppWindow inherits Window {
                 card := VerticalLayout {
                     padding: 24px;
                     spacing: 14px;
-                    Text { text: @tr("WATCH TOGETHER"); color: Palette.subtle; font-size: 11px; font-weight: 800; letter-spacing: 1px; }
+                    Text { text: (@tr("Watch together")).to-uppercase(); color: Palette.subtle; font-size: 11px; font-weight: 800; letter-spacing: 1px; }
                     Text { text: root.room-title == "" ? @tr("Opening a room…") : root.room-title; color: Palette.text; font-size: 24px; font-weight: 800; wrap: word-wrap; }
                     Text {
                         text: @tr("Paused for now. Invite people, then start: everyone starts at {} at the same moment, once all of them have loaded it.", root.player-room-at);
