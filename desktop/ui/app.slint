@@ -2180,6 +2180,13 @@ export component AppWindow inherits Window {
     callback sign-in-linked(string);
     /// Server row whose "Sign out" was clicked once (a second click signs out).
     property <string> remove-armed;
+    // Not armed forever: a second click much later (or after leaving the page) was taken for
+    // a confirmation.
+    Timer {
+        interval: 5s;
+        running: root.remove-armed != "";
+        triggered => { root.remove-armed = ""; }
+    }
     callback clear-cache();
     callback toggle-spdif();
     /// Flips a boolean setting ("1"/"0") and refreshes the switches.
@@ -3088,7 +3095,7 @@ export component AppWindow inherits Window {
                                 if root.add-step == "account" : VerticalLayout {
                                     spacing: 12px;
                                     Text { text: @tr("Your AlwyWatch account keeps your profile, settings and server list. To watch, you then sign in to your server."); color: Palette.muted; wrap: word-wrap; }
-                                    auser := Field { placeholder: @tr("Username"); }
+                                    auser := Field { placeholder: @tr("Username"); autofocus: true; }
                                     apass := Field {
                                         placeholder: @tr("Password");
                                         input-type: password;
@@ -3141,6 +3148,7 @@ export component AppWindow inherits Window {
                                     spacing: 12px;
                                     url := Field {
                                         placeholder: "jellyfin.example.org";
+                                        autofocus: true;
                                         accepted(t) => { root.jellyfin-url(t); }
                                     }
                                     Text { text: @tr("Your Jellyfin server's address, as you use it in a browser."); color: Palette.muted; }
@@ -3163,7 +3171,7 @@ export component AppWindow inherits Window {
                                         }
                                     }
                                     if root.quick-code != "" : Text { text: @tr("Or with your password"); color: Palette.text; font-size: 17px; font-weight: 700; }
-                                    user := Field { placeholder: @tr("Username"); }
+                                    user := Field { placeholder: @tr("Username"); autofocus: true; }
                                     pass := Field {
                                         placeholder: @tr("Password");
                                         input-type: password;
@@ -4039,7 +4047,7 @@ export component AppWindow inherits Window {
                                 }
                                 if root.address-edit : HorizontalLayout {
                                     spacing: 10px;
-                                    kurl := Field { placeholder: @tr("AlwyWatch server address"); accepted(t) => { root.address-edit = false; root.keep-connect(t); } }
+                                    kurl := Field { placeholder: @tr("AlwyWatch server address"); autofocus: true; accepted(t) => { root.address-edit = false; root.keep-connect(t); } }
                                     Button { label: @tr("Connect"); primary: true; y: (parent.height - self.height) / 2; clicked => { root.address-edit = false; root.keep-connect(kurl.text); } }
                                     Button { label: @tr("Cancel"); y: (parent.height - self.height) / 2; clicked => { root.address-edit = false; } }
                                 }
@@ -4387,7 +4395,7 @@ export component AppWindow inherits Window {
                                     Text { text: @tr("On the new device, choose \"Sign in with a code\" and type its code here."); color: Palette.muted; wrap: word-wrap; }
                                     HorizontalLayout {
                                         spacing: 10px;
-                                        scode := Field { placeholder: "123456"; accepted(t) => { root.send-lookup(t); } }
+                                        scode := Field { placeholder: "123456"; autofocus: true; accepted(t) => { root.send-lookup(t); } }
                                         Button { label: @tr("Continue"); primary: true; y: (parent.height - self.height) / 2; clicked => { root.send-lookup(scode.text); } }
                                         Button { label: @tr("Cancel"); y: (parent.height - self.height) / 2; clicked => { root.send-cancel(); } }
                                     }
