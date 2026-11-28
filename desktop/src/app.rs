@@ -6371,6 +6371,11 @@ impl App {
         on!(on_card_menu_pick, |a, action| a
             .card_menu_pick(action.into()));
         on!(on_series_download_menu, |a| a.series_download_menu());
+        on!(on_detail_remove_continue, |a, id| {
+            // The card menu's path: asked first, then the page redrawn.
+            a.state.borrow_mut().card_menu = Some((id.into(), "continue".into()));
+            a.card_menu_pick("remove_cw".into());
+        });
         on!(on_toggle_played, |a, id| a.toggle_played(id.into()));
         on!(on_mark_many, |a, kind, played| a
             .mark_many(kind.into(), played));
