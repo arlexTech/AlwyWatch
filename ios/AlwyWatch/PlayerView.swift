@@ -304,7 +304,8 @@ final class Playback: ObservableObject {
         self.core = core
         account = request.account
         let item = request.item
-        var at = request.fromStart || item.user.played ? 0 : item.user.positionMs
+        // Where it stopped, also on a title watched before (watching it again); else the start.
+        var at = request.fromStart ? 0 : item.user.positionMs
         // Resuming: play a few seconds again, to remember where you were.
         let rewind = UInt64(max(0, Int(core.getSettingOr("player.resume_rewind", "0")) ?? 0)) * 1000
         if at > 0 { at = at > rewind ? at - rewind : 0 }
