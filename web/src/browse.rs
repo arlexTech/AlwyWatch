@@ -65,7 +65,7 @@ struct ServerHome {
 
 async fn load_server(c: &state::Ctx, acc: String, srv: AnyServer) -> ServerHome {
     let ((resume, next), libs) = state::join2(
-        state::join2(srv.resume(16), srv.next_up(16)),
+        state::join2(srv.resume(50), srv.next_up(20)),
         srv.libraries(),
     )
     .await;
@@ -87,11 +87,19 @@ async fn load_server(c: &state::Ctx, acc: String, srv: AnyServer) -> ServerHome 
         srv.latest(&l.id, fetch)
     }))
     .await;
+    // Next episodes dated by when their show was last really watched (as in the apps), so
+    // they sort with what is in progress and old shows leave the row.
+    let mut next = next.unwrap_or_default();
+    let shows: Vec<String> = next.iter().filter_map(|e| e.series_id.clone()).collect();
+    let watched = srv.shows_last_watched(&shows).await.unwrap_or_default();
+    for e in &mut next {
+        e.user.last_played_at = e.series_id.as_ref().and_then(|s| watched.get(s).copied());
+    }
     let tag = |l: Vec<Item>| l.into_iter().map(|i| (acc.clone(), i)).collect::<Vec<_>>();
     let server = srv.session().server_name.clone();
     ServerHome {
         resume: tag(resume.unwrap_or_default()),
-        next: tag(next.unwrap_or_default()),
+        next: tag(next),
         latest: libs
             .iter()
             .zip(latest)
@@ -209,20 +217,6 @@ async fn load_home(c: &state::Ctx) -> Option<(Rails, Vec<LibLink>)> {
         latest.extend(p.latest);
         libs.extend(p.libs);
     }
-    resume.sort_by_key(|(_, i)| std::cmp::Reverse(i.user.last_played_at.unwrap_or(0)));
-    // One row, like the apps: what is in progress, then the next episode of the shows that
-    // have nothing in progress (the servers' "next up" repeats the in-progress ones).
-    // Same rules as the apps (and Plex's On Deck): a watched title reopened for a moment is
-    // not "in progress" (under two minutes or 5 %), a watched episode never is (its show's
-    // next one is), and a show leaves the row after 16 weeks unwatched; films stay.
-    let since = (js_sys::Date::now() / 1000.0) as i64 - 16 * 7 * 86_400;
-    resume.retain(|(_, i)| {
-        let film = i.kind == ItemKind::Movie;
-        !(i.user.played
-            && (!film || i.user.position_ms < (i.runtime_ms.unwrap_or(0) / 20).max(120_000)))
-            && (film || i.user.last_played_at.is_none_or(|t| t >= since))
-    });
-    next.retain(|(_, i)| i.user.last_played_at.is_none_or(|t| t >= since));
     // Taken out here (Jellyfin's "next up" can't be): until watched again since.
     let hidden = state::load::<HashMap<String, i64>>(HIDDEN).unwrap_or_default();
     let synced = state::load::<HashMap<String, String>>(SYNCED_HIDDEN).unwrap_or_default();
@@ -232,15 +226,15 @@ async fn load_home(c: &state::Ctx) -> Option<(Rails, Vec<LibLink>)> {
     };
     resume.retain(shown);
     next.retain(shown);
-    let mut watching = dedupe(resume);
-    let started: HashSet<String> = watching
-        .iter()
-        .flat_map(|(_, i)| [Some(i.id.clone()), i.series_id.clone()])
-        .flatten()
-        .collect();
-    watching.extend(dedupe(next).into_iter().filter(|(_, i)| {
-        !started.contains(&i.id) && i.series_id.as_ref().is_none_or(|s| !started.contains(s))
-    }));
+    // The apps' row (media_api::continue_watching_by): in progress and next episodes by
+    // recency, Plex's On Deck rules; then one card for a title on two servers.
+    let now = (js_sys::Date::now() / 1000.0) as i64;
+    let watching = dedupe(media_api::continue_watching_by(
+        &resume,
+        &next,
+        |(_, i)| i,
+        now,
+    ));
     // Posters, as in the apps (the show's name on an episode).
     let mut rails: Rails = vec![(
         tr!("Continue watching"),
