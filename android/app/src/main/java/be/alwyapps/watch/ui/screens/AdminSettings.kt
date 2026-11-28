@@ -2,6 +2,7 @@
 package be.alwyapps.watch.ui.screens
 
 import android.content.Intent
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -461,7 +462,7 @@ fun InvitationsScreen() {
                                     color = Muted,
                                     style = MaterialTheme.typography.bodySmall,
                                 )
-                                ToggleRow(tr("Every library"), everyLibrary, { everyLibrary = it })
+                                ToggleRow(tr("Every library"), everyLibrary, { everyLibrary = it }, subtitle = tr("Also those added later."))
                                 if (!everyLibrary) {
                                     for (lib in t.libraries) {
                                         val on = lib.id in libraries
@@ -489,6 +490,7 @@ fun InvitationsScreen() {
                                         },
                                     maxRating?.toString() ?: "",
                                     { maxRating = it.toIntOrNull() },
+                                    subtitle = tr("Titles rated above it are hidden."),
                                 )
                                 Divider()
                                 ToggleRow(tr("Downloads"), downloads, { downloads = it }, subtitle = tr("Can download for offline"))
@@ -603,12 +605,22 @@ private fun InvitationList(
             else -> "ended"
         }
     val shown = if (filter.isEmpty()) items else items.filter { kind(it) == filter }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Scrolls sideways when the counts make it wider than a phone.
+    Row(
+        Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         for ((k, label) in listOf("" to tr("All"), "pending" to tr("Pending"), "accepted" to tr("Accepted"), "ended" to tr("Ended"))) {
-            ActionButton(label, { filter = k }, selected = filter == k)
+            // With their counts, as on the web.
+            val n = if (k.isEmpty()) items.size else items.count { kind(it) == k }
+            ActionButton("$label · $n", { filter = k }, selected = filter == k)
         }
     }
-    if (shown.isEmpty()) return
+    if (shown.isEmpty()) {
+        // A filter that matches nothing says so (it showed nothing at all).
+        Text(tr("None."), Modifier.padding(horizontal = 4.dp), color = Muted, style = MaterialTheme.typography.bodySmall)
+        return
+    }
     Group(tr("Invitations")) {
         shown.forEachIndexed { n, it ->
             if (n > 0) Divider()
