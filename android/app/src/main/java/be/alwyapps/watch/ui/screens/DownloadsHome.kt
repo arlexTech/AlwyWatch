@@ -516,6 +516,7 @@ fun DownloadRow(
                 color = if (dl.state == DownloadState.FAILED || dl.state == DownloadState.PAUSED_NO_SPACE) Danger else Muted,
                 style = MaterialTheme.typography.bodySmall,
                 maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
             val total = dl.total?.toLong() ?: 0L
             if (!dl.done && total > 0) {

@@ -338,7 +338,7 @@ private fun InvitationRow(
                 Text(tr("{name} invites you", "name" to room.host), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Text(room.media.label(), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(roomStatus(room), style = MaterialTheme.typography.bodySmall, color = Muted, maxLines = 2)
+            Text(roomStatus(room), style = MaterialTheme.typography.bodySmall, color = Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 ActionButton(
                     if (busy) tr("Joining…") else tr("Join"),
@@ -417,7 +417,7 @@ private fun MyRoomRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(roomStatus(room), style = MaterialTheme.typography.bodySmall, color = Muted, maxLines = 2)
+                Text(roomStatus(room), style = MaterialTheme.typography.bodySmall, color = Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             if (!d.isTv) ActionButton(tr("Open"), open, primary = true)
         }

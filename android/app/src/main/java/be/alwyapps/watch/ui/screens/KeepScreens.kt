@@ -376,6 +376,7 @@ fun LeavingSoonRail(onFocus: ((LeavingItem) -> Unit)? = null) {
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Muted,
                                 maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -534,7 +535,20 @@ fun LeavingSoonScreen() {
                                 item.voteLabel(),
                                 if (others > 0) trn("{n} other keeps it", "{n} others keep it", others) else null,
                             ).joinToString(" · ").ifEmpty { null }?.let {
-                                Text(it, color = if (item.myVote != null) Accent else Muted, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                                Text(
+                                    it,
+                                    color =
+                                        if (item.myVote !=
+                                            null
+                                        ) {
+                                            Accent
+                                        } else {
+                                            Muted
+                                        },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
                         }
                         androidx.compose.material3.Icon(

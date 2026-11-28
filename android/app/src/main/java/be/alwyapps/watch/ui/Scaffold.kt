@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import be.alwyapps.watch.services
 import kotlinx.coroutines.launch
@@ -499,6 +500,7 @@ private fun TvProfileItem(
                         ),
                     color = if (focused) Color.Black.copy(alpha = 0.6f) else Subtle,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -541,6 +543,7 @@ private fun TvMenuItem(
                 fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                 color = fg,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -575,6 +578,6 @@ private fun RailItem(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Icon(if (selected) tab.selectedIcon else tab.icon, tab.label, Modifier.size(28.dp), tint = fg)
-        if (expanded) Text(tab.label, style = MaterialTheme.typography.titleSmall, color = fg, maxLines = 1)
+        if (expanded) Text(tab.label, style = MaterialTheme.typography.titleSmall, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

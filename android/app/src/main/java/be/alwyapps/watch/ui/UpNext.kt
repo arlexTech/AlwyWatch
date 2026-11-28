@@ -56,12 +56,13 @@ fun UpNextCard(
                     color = Accent,
                 )
                 Text(next.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                item?.let { Text(it.subtitle(), style = MaterialTheme.typography.bodySmall, color = Muted, maxLines = 1) }
+                item?.let { Text(it.subtitle(), style = MaterialTheme.typography.bodySmall, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 Text(
                     if (next.onServer != null) tr("Play") else tr("Not on your servers · request it"),
                     style = MaterialTheme.typography.bodySmall,
                     color = Muted,
                     maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
