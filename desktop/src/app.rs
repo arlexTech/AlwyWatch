@@ -520,7 +520,11 @@ impl App {
                     }
                     DownloadState::Failed => tr!(
                         "Failed: {error}",
-                        error = d.error.clone().unwrap_or_default()
+                        error = d
+                            .error
+                            .as_deref()
+                            .map(|e| failed_reason(e).unwrap_or_else(|| e.to_owned()))
+                            .unwrap_or_default()
                     ),
                     DownloadState::Completed => {
                         tr!("Downloaded · {path}", path = d.file_path)
@@ -6783,6 +6787,21 @@ const SYNCED_SETTINGS: [&str; 4] = [
     "downloads.delete_rule",
 ];
 
+/// Why a download failed, in a few words, when the server's answer says it (the core stores
+/// "server refused the download (HTTP 403)"), as on Android.
+fn failed_reason(error: &str) -> Option<String> {
+    let at = error.find("HTTP ")? + 5;
+    let status: u16 = error.get(at..at + 3)?.parse().ok()?;
+    Some(match status {
+        401 => tr!("Signed out"),
+        // Jellyfin: the user's "Allow media downloading" is off.
+        403 => tr!("Downloads not allowed"),
+        404 => tr!("Not on the server"),
+        500.. => tr!("Server error"),
+        _ => return None,
+    })
+}
+
 fn report(this: &std::rc::Weak<App>, e: CoreError) {
     if let Some(t) = this.upgrade() {
         t.ui().set_status(sstr(e.to_string()));
@@ -7090,6 +7109,20 @@ mod status_tests {
                 .1
                 .starts_with("Plex keeps don't end by themselves.")
         );
+    }
+
+    #[test]
+    fn download_failures_read_plainly() {
+        assert_eq!(
+            failed_reason("server refused the download (HTTP 403)").as_deref(),
+            Some("Downloads not allowed")
+        );
+        assert_eq!(
+            failed_reason("HTTP 404").as_deref(),
+            Some("Not on the server")
+        );
+        assert_eq!(failed_reason("connection reset"), None);
+        assert_eq!(failed_reason("HTTP 416"), None);
     }
 
     #[test]
