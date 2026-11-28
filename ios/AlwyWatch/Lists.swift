@@ -106,7 +106,18 @@ struct ContinueWatchingView: View {
     let account: String
 
     var body: some View {
-        let items = ((try? model.core.cachedHome(accountId: account)) ?? nil)?.continueWatching ?? []
-        PosterGrid(title: tr("Continue watching"), entries: items.map { OwnedItem(account: account, item: $0) })
+        PosterGrid(title: tr("Continue watching"), entries: entries())
+    }
+
+    /// Every server shown together (as the home's row), else only this account.
+    private func entries() -> [OwnedItem] {
+        let all = model.listAccounts()
+        let ids = all.contains(account) ? all : [account]
+        var parts: [AccountHome] = []
+        for a in ids {
+            if let h = (try? model.core.cachedHome(accountId: a)) ?? nil { parts.append(AccountHome(accountId: a, home: h)) }
+        }
+        let merged = mergeHomes(homes: parts)
+        return merged.home.continueWatching.map { OwnedItem(account: merged.owners[$0.id] ?? account, item: $0) }
     }
 }
