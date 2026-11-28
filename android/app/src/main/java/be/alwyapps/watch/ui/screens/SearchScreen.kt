@@ -180,40 +180,48 @@ fun SearchScreen() {
     LaunchedEffect(Unit) { if (query.isEmpty()) runCatching { focus.requestFocus() } }
     // Watched state changed from a result's menu: search again so the marks follow.
     val changed = be.alwyapps.watch.ui.ItemsChanged.version
+    // Until the answers are in: "Searching…", not "No results" while it still looks.
+    var searching by remember { mutableStateOf(false) }
     LaunchedEffect(query, changed) {
         if (query.length < 2) {
             results = emptyList()
             requestable = emptyList()
+            searching = false
             return@LaunchedEffect
         }
-        delay(300)
-        val accounts = runCatching { core.accounts() }.getOrDefault(emptyList()).map { it.id }
-        val together = accounts.size > 1 && runCatching { core.getSetting(COMBINED_KEY) }.getOrNull() != "0"
-        val found = mutableListOf<Pair<String, Item>>()
-        var failed: String? = null
-        // Preferred server first: its copy wins when a title is on several.
-        for (a in if (together) preferredFirst(core, accounts) else listOf(account)) {
-            try {
-                core.search(a, query, 60u).forEach { found += a to it }
-            } catch (e: CoreException) {
-                failed = e.message
+        searching = true
+        try {
+            delay(300)
+            val accounts = runCatching { core.accounts() }.getOrDefault(emptyList()).map { it.id }
+            val together = accounts.size > 1 && runCatching { core.getSetting(COMBINED_KEY) }.getOrNull() != "0"
+            val found = mutableListOf<Pair<String, Item>>()
+            var failed: String? = null
+            // Preferred server first: its copy wins when a title is on several.
+            for (a in if (together) preferredFirst(core, accounts) else listOf(account)) {
+                try {
+                    core.search(a, query, 60u).forEach { found += a to it }
+                } catch (e: CoreException) {
+                    failed = e.message
+                }
             }
-        }
-        // One per title across servers.
-        results = found.distinctBy { (_, i) -> i.sameAs() }
-        error = failed.takeIf { found.isEmpty() }
-        if (seerrOn) {
-            try {
-                // Everything that exists, minus what the library results already show.
-                val have = results.mapNotNull { (_, i) -> i.providerIds.tmdb }.toSet()
-                val norm = { t: String -> t.lowercase().filter { it.isLetterOrDigit() } }
-                val names = results.map { (_, i) -> norm(i.title) }.toSet()
-                requestable = core.seerrSearch(query).filter { it.tmdbId.toString() !in have && norm(it.title) !in names }.take(30)
-                seerrError = null
-            } catch (e: CoreException) {
-                requestable = emptyList()
-                seerrError = e.message
+            // One per title across servers.
+            results = found.distinctBy { (_, i) -> i.sameAs() }
+            error = failed.takeIf { found.isEmpty() }
+            if (seerrOn) {
+                try {
+                    // Everything that exists, minus what the library results already show.
+                    val have = results.mapNotNull { (_, i) -> i.providerIds.tmdb }.toSet()
+                    val norm = { t: String -> t.lowercase().filter { it.isLetterOrDigit() } }
+                    val names = results.map { (_, i) -> norm(i.title) }.toSet()
+                    requestable = core.seerrSearch(query).filter { it.tmdbId.toString() !in have && norm(it.title) !in names }.take(30)
+                    seerrError = null
+                } catch (e: CoreException) {
+                    requestable = emptyList()
+                    seerrError = e.message
+                }
             }
+        } finally {
+            searching = false
         }
     }
     LazyVerticalGrid(
@@ -314,7 +322,8 @@ fun SearchScreen() {
             item(span = { GridItemSpan(maxLineSpan) }) { Text(tr("On your servers"), style = MaterialTheme.typography.titleMedium) }
         }
         if (showMine) {
-            items(results, key = { (_, i) -> i.id }) { (a, i) ->
+            // Two servers can use the same id for different titles: keyed by server too.
+            items(results, key = { (a, i) -> "$a/${i.id}" }) { (a, i) ->
                 androidx.compose.runtime.CompositionLocalProvider(
                     be.alwyapps.watch.ui.LocalItemOwners provides mapOf(i.id to a),
                     be.alwyapps.watch.ui.LocalServerBadges provides (results.map { it.first }.distinct().size > 1),
@@ -369,7 +378,9 @@ fun SearchScreen() {
             }
         }
         if (query.length >= 2 && (!showMine || results.isEmpty()) && (!showOther || requestable.isEmpty()) && error == null) {
-            item(span = { GridItemSpan(maxLineSpan) }) { Text(tr("No results for “{query}”.", "query" to query), color = Muted) }
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Text(if (searching) tr("Searching…") else tr("No results for “{query}”.", "query" to query), color = Muted)
+            }
         }
     }
 }
