@@ -2508,13 +2508,10 @@ impl App {
 
     fn render_home(self: &Rc<Self>, home: &Home, badges: bool) {
         let ui = self.ui();
-        // One row like Plex: in progress and next episodes, most recent first (older caches
-        // without the merged list fall back to building it here).
-        let cw = if home.continue_watching.is_empty() {
-            alwywatch_core::continue_watching(&home.resume, &home.next_up)
-        } else {
-            home.continue_watching.clone()
-        };
+        // One row like Plex: in progress and next episodes, most recent first, as the core
+        // hands it out (without what was removed from it: rebuilding it here when empty
+        // brought those back).
+        let cw = home.continue_watching.clone();
         self.state.borrow_mut().continue_items = cw.clone();
         let cw_title = tr!("Continue watching");
         let new_in = |library: &str| tr!("New in {library}", library = library);
