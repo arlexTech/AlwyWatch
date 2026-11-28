@@ -258,6 +258,8 @@ pub fn PlaybackSettings() -> impl IntoView {
                 </select>
             </div>
         </section>
+        // Rooms need the AlwyWatch server: nothing to set without it.
+        <Show when=move || crate::state::ctx().keep.get().is_some()>
         <section class="group">
             <h2>{tr!("Watch together")}</h2>
             <p class="muted small">{tr!("In rooms you create, what your guests may do. You can always do everything.")}</p>
@@ -277,6 +279,7 @@ pub fn PlaybackSettings() -> impl IntoView {
                     on:change=move |ev| { let on = event_target_checked(&ev); change(&|p| p.together.seek = on) } />
             </label>
         </section>
+        </Show>
     }
 }
 
@@ -301,7 +304,7 @@ pub fn AudioSettings() -> impl IntoView {
                 <select class="chip" aria-label=tr!("Audio language")
                     prop:value=move || prefs.with(|p| p.audio_lang.clone())
                     on:change=move |ev| { let l = event_target_value(&ev); change(&|p| p.audio_lang = l.clone()) }>
-                    <option value="" selected=move || prefs.with(|p| p.audio_lang.is_empty())>{tr!("Original")}</option>
+                    <option value="" selected=move || prefs.with(|p| p.audio_lang.is_empty())>{tr!("Original (the file's default)")}</option>
                     {LANGUAGES.iter().map(|(code, ..)| view! { <option value=*code selected=move || prefs.with(|p| p.audio_lang == *code)>{language_label(code)}</option> }).collect_view()}
                 </select>
             </div>

@@ -106,7 +106,7 @@ async fn load_server(c: &state::Ctx, acc: String, srv: AnyServer) -> ServerHome 
             .filter_map(|(lib, l)| {
                 let r = media_api::recently_added(l.ok()?, LATEST_CARDS as usize);
                 Some((
-                    tr!("Recently added · {library}", library = lib.title),
+                    tr!("Recently added in {library}", library = lib.title),
                     tag(r.items),
                     false,
                     r.notes,
@@ -481,7 +481,7 @@ pub fn Library() -> impl IntoView {
             }>
                 // `selected` on the options: a select's value set before its options don't exist
                 // yet is lost (the first one shows).
-                {[("title", tr!("A to Z")), ("added", tr!("Recently added")), ("released", tr!("Newest releases")),
+                {[("title", tr!("A–Z")), ("added", tr!("Recently added")), ("released", tr!("Newest releases")),
                   ("rating", tr!("Best rated")), ("random", tr!("Random"))].map(|(v, name)| view! {
                     <option value=v selected=move || sort.get() == v>{name}</option>
                 }).collect_view()}
@@ -881,6 +881,8 @@ pub fn Search() -> impl IntoView {
     let others = RwSignal::new(Vec::<SeerrResult>::new());
     let searching = RwSignal::new(false);
     let unreachable = RwSignal::new(0usize);
+    // Seerr still looking: no "No results" yet (requestable titles may come).
+    let asking_seerr = RwSignal::new(false);
     let seq = StoredValue::new(0u32);
     let navigate = leptos_router::hooks::use_navigate();
     let input = NodeRef::<leptos::html::Input>::new();
@@ -901,6 +903,8 @@ pub fn Search() -> impl IntoView {
             found.set(None);
             others.set(Vec::new());
             searching.set(false);
+            unreachable.set(0);
+            asking_seerr.set(false);
             return;
         }
         spawn_local(async move {
@@ -911,6 +915,8 @@ pub fn Search() -> impl IntoView {
             }
             let c = state::ctx();
             searching.set(true);
+            // The last search's requestable titles aren't this one's.
+            others.set(Vec::new());
             let found_on = state::join_all(c.servers().into_iter().map(|(acc, srv)| {
                 let q = q.clone();
                 async move {
@@ -940,8 +946,10 @@ pub fn Search() -> impl IntoView {
             // "Nothing found" would be wrong when a server didn't answer.
             unreachable.set(failed);
             if let Some(s) = c.seerr() {
+                asking_seerr.set(true);
                 let list = s.search(&q, 1).await.unwrap_or_default();
                 if seq.try_get_value() == Some(mine) {
+                    asking_seerr.set(false);
                     others.set(
                         list.into_iter()
                             .filter(|r| {
@@ -975,7 +983,10 @@ pub fn Search() -> impl IntoView {
             <ErrorText text=tr!("Some of your servers didn't answer: their titles are missing here.") />
         })}
         {move || found.get().filter(|_| !searching.get()).map(|f| if f.is_empty() && others.with(|o| o.is_empty()) {
-            view! { <p class="muted">{tr!("Nothing found.")}</p> }.into_any()
+            if asking_seerr.get() {
+                return view! { <p class="muted">{tr!("Searching…")}</p> }.into_any();
+            }
+            view! { <p class="muted">{tr!("No results for “{query}”.", query = text.get_untracked().trim())}</p> }.into_any()
         } else {
             view! { {(!f.is_empty()).then(|| view! { <h2>{tr!("On your servers")}</h2> })}<Grid items=f /> }.into_any()
         })}
