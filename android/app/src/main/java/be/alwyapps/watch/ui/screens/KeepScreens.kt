@@ -182,8 +182,9 @@ fun KeepActions(
                     icon = be.alwyapps.watch.ui.Icons.Schedule,
                 )
             }
-            item { ActionButton(tr("Keep 30 days"), { send(req(VoteKind.KEEP_DAYS, days = 30u)) }) }
-            item { ActionButton(tr("Keep 7 days"), { send(req(VoteKind.KEEP_DAYS, days = 7u)) }) }
+            // Worded as in the sheet: days added to what is left.
+            item { ActionButton(trn("Keep {n} more day", "Keep {n} more days", 30L), { send(req(VoteKind.KEEP_DAYS, days = 30u)) }) }
+            item { ActionButton(trn("Keep {n} more day", "Keep {n} more days", 7L), { send(req(VoteKind.KEEP_DAYS, days = 7u)) }) }
             item { ActionButton(tr("Keep forever"), { send(req(VoteKind.KEEP_FOREVER)) }, icon = be.alwyapps.watch.ui.Icons.FavoriteFilled) }
             item { ActionButton(tr("Fine to delete"), { send(req(VoteKind.DONT_CARE)) }) }
             if (item.myVote != null) item { ActionButton(tr("Remove my choice"), { send(null) }, icon = be.alwyapps.watch.ui.Icons.Close) }
@@ -782,7 +783,7 @@ fun TriageScreen() {
                         icon = be.alwyapps.watch.ui.Icons.Schedule,
                     )
                     ActionButton(tr("Forever"), { vote(req(VoteKind.KEEP_FOREVER)) }, icon = be.alwyapps.watch.ui.Icons.FavoriteFilled)
-                    ActionButton(tr("Keep 30 days"), { vote(req(VoteKind.KEEP_DAYS, days = 30u)) })
+                    ActionButton(trn("Keep {n} more day", "Keep {n} more days", 30L), { vote(req(VoteKind.KEEP_DAYS, days = 30u)) })
                     ActionButton(tr("Fine to delete"), { vote(req(VoteKind.DONT_CARE)) }, icon = be.alwyapps.watch.ui.Icons.Close)
                 }
                 if (d.isTv) {
