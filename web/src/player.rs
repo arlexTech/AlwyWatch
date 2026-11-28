@@ -562,6 +562,9 @@ fn leave(navigate: &impl Fn(&str, leptos_router::NavigateOptions), acc: &str, id
     }
 }
 
+/// The player's volume and mute, kept for the next titles.
+const VOLUME: &str = "aw.player.volume";
+
 /// The player page: one per title (rebuilt when the next episode starts). In a watch
 /// together room (`?room=`, the app's seat in it), it follows the room; the seat outlives the
 /// page (back to the Room page keeps it).
@@ -1674,6 +1677,15 @@ fn PlayerView(
     let buffered_end = RwSignal::new(0f64);
     let muted = RwSignal::new(false);
     let volume = RwSignal::new(1f64);
+    // The volume chosen last time, on each new video.
+    Effect::new(move |_| {
+        if let Some(v) = video.get()
+            && let Some((vol, mute)) = state::load::<(f64, bool)>(VOLUME)
+        {
+            v.set_volume(vol.clamp(0.0, 1.0));
+            v.set_muted(mute);
+        }
+    });
     // The seek bar while it is dragged (seconds): the video goes there on release.
     let scrub = RwSignal::new(None::<f64>);
     let is_fullscreen = RwSignal::new(false);
@@ -1823,6 +1835,42 @@ fn PlayerView(
         });
     };
     let go_next_btn = go_next.clone();
+    // More keys, as the desktop app: ↑/↓ the volume, N the next episode.
+    let go_next_key = go_next.clone();
+    let more_keys = window_event_listener(leptos::ev::keydown, move |ev| {
+        let typing = ev
+            .target()
+            .and_then(|t| t.dyn_into::<web_sys::HtmlElement>().ok())
+            .is_some_and(|e| match e.tag_name().as_str() {
+                "TEXTAREA" | "SELECT" => true,
+                "INPUT" => e.get_attribute("type").as_deref() != Some("range"),
+                _ => false,
+            });
+        if typing
+            || ev.alt_key()
+            || ev.ctrl_key()
+            || ev.meta_key()
+            || dialog.get_untracked()
+            || picking.get_untracked()
+        {
+            return;
+        }
+        let Some(v) = video.get_untracked() else {
+            return;
+        };
+        match ev.key().as_str() {
+            k @ ("ArrowUp" | "ArrowDown") => {
+                let step = if k == "ArrowUp" { 0.1 } else { -0.1 };
+                v.set_muted(false);
+                v.set_volume(((v.volume() + step) * 10.0).round().clamp(0.0, 10.0) / 10.0);
+                wake();
+            }
+            "n" | "N" => go_next_key(),
+            _ => return,
+        }
+        ev.prevent_default();
+    });
+    on_cleanup(move || more_keys.remove());
     // "ends at 22:41", in this device's time.
     let ends_at = move || {
         let left = duration.get() - pos.get() as f64 / 1000.0;
@@ -1876,7 +1924,12 @@ fn PlayerView(
                 }
                 on:waiting=move |_| buffering.set(true)
                 on:canplay=move |_| buffering.set(false)
-                on:volumechange=move |_| if let Some(v) = video.get_untracked() { muted.set(v.muted()); volume.set(v.volume()) }
+                on:volumechange=move |_| if let Some(v) = video.get_untracked() {
+                    muted.set(v.muted());
+                    volume.set(v.volume());
+                    // The next title (and the next visit) starts at this volume.
+                    state::save(VOLUME, &(v.volume(), v.muted()));
+                }
                 on:playing=move |_| {
                     buffering.set(false);
                     // Start once; later "playing" (after a pause or buffering) is a resume.
@@ -2214,7 +2267,7 @@ fn PlayerView(
                     SegmentKind::Credits if has_next => view! {
                         <div class="skip-row">
                             {move || countdown.get().map(|_| view! {
-                                <button class="small" on:click=move |_| cancelled.set(true)>{tr!("Cancel")}</button>
+                                <button class="small" on:click=move |_| cancelled.set(true)>{tr!("Keep watching")}</button>
                             })}
                             <button class="skip" on:click={
                                 let go_next = go_next.clone();
