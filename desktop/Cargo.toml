@@ -44,6 +44,11 @@ tokio = { workspace = true, features = ["sync", "rt"] }
 # through rustls (the core's TLS), so no size cost.
 ring = { version = "0.17", default-features = false }
 
+# OS media controls while the player is open (media keys, headset buttons, the desktop's media
+# overlay): MPRIS through zbus on Linux (already compiled in for Slint and `awake`: no libdbus
+# link), SMTC through the `windows` crate on Windows (already compiled in through Slint's fonts).
+souvlaki = { version = "0.9", default-features = false, features = ["use_zbus"] }
+
 [target.'cfg(windows)'.dependencies]
 # DPAPI for token storage; SetThreadExecutionState keeps the screen on while playing.
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Cryptography", "Win32_System_Power"] }
