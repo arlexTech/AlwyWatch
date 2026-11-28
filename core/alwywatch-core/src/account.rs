@@ -195,6 +195,10 @@ pub struct JellyfinTarget {
 pub struct JellyfinUser {
     pub id: String,
     pub name: String,
+    /// What copying them gives: how many libraries (None: all) and the highest rating
+    /// allowed (about an age; None: no limit).
+    pub libraries: Option<u32>,
+    pub max_rating: Option<i32>,
 }
 
 /// An invitation in the admin's list.
@@ -258,6 +262,8 @@ impl From<account::Invitations> for Invitations {
                         .map(|u| JellyfinUser {
                             id: u.id,
                             name: u.name,
+                            libraries: u.libraries,
+                            max_rating: u.max_rating,
                         })
                         .collect(),
                     last_like: t.last_like,
