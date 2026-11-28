@@ -80,6 +80,13 @@ final class PlayerPresenter: NSObject, AVPlayerViewControllerDelegate, UIGesture
             vc?.present(alert, animated: true)
         }
         playback.onFinished = { [weak vc] in vc?.dismiss(animated: true) }
+        // Paused after hours without a touch (the settings' "Are you still watching?").
+        playback.onStillWatching = { [weak vc, weak playback] title in
+            let alert = UIAlertController(title: tr("Are you still watching?"), message: title, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: tr("Stop"), style: .cancel) { _ in vc?.dismiss(animated: true) })
+            alert.addAction(UIAlertAction(title: tr("Continue"), style: .default) { _ in playback?.keepWatching() })
+            vc?.present(alert, animated: true)
+        }
         // "Skip intro" / "Next episode": above the controls bar, bottom right (where Android
         // puts them). Sized to its content, so it never covers the video's gestures.
         let prompt = UIHostingController(rootView: PlayerPrompt(playback: playback))
@@ -112,6 +119,7 @@ final class PlayerPresenter: NSObject, AVPlayerViewControllerDelegate, UIGesture
 
     @objc private func wakePrompt() {
         playback?.promptWake += 1
+        playback?.touched()
     }
 
     nonisolated func gestureRecognizer(
@@ -254,6 +262,10 @@ final class Playback: ObservableObject {
     @Published private(set) var togetherWaiting: String?
     var onError: ((String) -> Void)?
     var onFinished: (() -> Void)?
+    /// Paused after `player.still_watching` hours without a touch; gets the title.
+    var onStillWatching: ((String) -> Void)?
+    private var lastTouch = Date()
+    private var askingStillWatching = false
     private var error: String? {
         didSet { if let error { onError?(error) } }
     }
@@ -613,6 +625,7 @@ final class Playback: ObservableObject {
                 Task { @MainActor in
                     guard let self, self.player.rate > 0 else { return }
                     self.report(.progress)
+                    self.checkStillWatching()
                 }
             }
         }
@@ -624,6 +637,26 @@ final class Playback: ObservableObject {
                 }
             }
         }
+    }
+
+    /// A touch on the video: someone is watching.
+    func touched() { lastTouch = Date() }
+
+    /// "Continue" in "Are you still watching?".
+    func keepWatching() {
+        askingStillWatching = false
+        lastTouch = Date()
+        player.play()
+    }
+
+    /// Pauses after hours without a touch, like Android (not in a room: others watch).
+    private func checkStillWatching() {
+        guard let core, room == nil, !askingStillWatching, !stopped else { return }
+        let hours = Int(core.getSettingOr("player.still_watching", "2")) ?? 2
+        guard hours > 0, Date().timeIntervalSince(lastTouch) >= Double(hours) * 3600 else { return }
+        askingStillWatching = true
+        player.pause()
+        onStillWatching?(item?.title ?? "")
     }
 
     /// The original didn't play here: the server's conversion, from the same point.
@@ -650,6 +683,11 @@ final class Playback: ObservableObject {
         }
         if rate == 0, lastRate > 0, !stopped { report(.pause) }
         if rate > 0, lastRate == 0, info != nil { report(.progress) }
+        // Played again (Continue, or the player's own button): someone is watching.
+        if rate > 0, lastRate == 0 {
+            askingStillWatching = false
+            lastTouch = Date()
+        }
     }
 
     private func ended() async {
