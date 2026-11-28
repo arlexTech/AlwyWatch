@@ -503,8 +503,9 @@ impl Core {
         {
             return Ok((c.value, c.fetched_at));
         }
+        let generation = self.store.cache_generation();
         let value = fetch().await?;
-        self.store.cache_put(key, &value)?;
+        self.store.cache_put_since(key, &value, generation)?;
         Ok((value, store::now()))
     }
 

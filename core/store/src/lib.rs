@@ -13,6 +13,7 @@
 mod images;
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -122,6 +123,9 @@ CREATE INDEX IF NOT EXISTS images_lru ON images(last_access);
 
 pub struct Store {
     conn: Mutex<Connection>,
+    /// Bumped (under the connection lock) whenever entries are marked stale: a fetch that
+    /// started before cannot know about the change it may have missed.
+    invalidations: AtomicU64,
 }
 
 impl Store {
@@ -148,6 +152,7 @@ impl Store {
         };
         Ok(Self {
             conn: Mutex::new(conn),
+            invalidations: AtomicU64::new(0),
         })
     }
 
@@ -156,6 +161,7 @@ impl Store {
         conn.execute_batch(SCHEMA)?;
         Ok(Self {
             conn: Mutex::new(conn),
+            invalidations: AtomicU64::new(0),
         })
     }
 
@@ -206,26 +212,46 @@ impl Store {
 
     pub fn cache_put<T: Serialize + ?Sized>(&self, key: &str, value: &T) -> Result<()> {
         let bytes = serde_json::to_vec(value)?;
-        self.conn()
-            .prepare_cached(
-                "INSERT INTO cache(key, value, fetched_at) VALUES (?1, ?2, ?3)
-                 ON CONFLICT(key) DO UPDATE SET value = excluded.value, fetched_at = excluded.fetched_at",
-            )?
-            .execute(params![key, bytes, now()])?;
-        Ok(())
+        put(&self.conn(), key, &bytes, now())
+    }
+
+    /// Where the invalidations stand; pass it to [`Store::cache_put_since`] after a fetch.
+    pub fn cache_generation(&self) -> u64 {
+        let _conn = self.conn();
+        self.invalidations.load(Ordering::SeqCst)
+    }
+
+    /// Stores what a fetch started at `generation` returned. When something was marked stale
+    /// meanwhile (a watched mark during a slow home refresh), the answer may predate it: it is
+    /// stored as stale, shown, and fetched again next time, instead of hiding the change for a
+    /// whole TTL. Returns whether it was stored as fresh.
+    pub fn cache_put_since<T: Serialize + ?Sized>(
+        &self,
+        key: &str,
+        value: &T,
+        generation: u64,
+    ) -> Result<bool> {
+        let bytes = serde_json::to_vec(value)?;
+        let conn = self.conn();
+        let fresh = self.invalidations.load(Ordering::SeqCst) == generation;
+        put(&conn, key, &bytes, if fresh { now() } else { 0 })?;
+        Ok(fresh)
     }
 
     /// Keeps the value (so screens still render instantly) but forces the next refresh.
     pub fn cache_mark_stale(&self, key: &str) -> Result<()> {
-        self.conn()
-            .execute("UPDATE cache SET fetched_at = 0 WHERE key = ?1", [key])?;
+        let conn = self.conn();
+        self.invalidations.fetch_add(1, Ordering::SeqCst);
+        conn.execute("UPDATE cache SET fetched_at = 0 WHERE key = ?1", [key])?;
         Ok(())
     }
 
     /// Marks every entry whose key starts with `prefix` as stale (shown, then refreshed).
     pub fn cache_mark_stale_prefix(&self, prefix: &str) -> Result<()> {
+        let conn = self.conn();
+        self.invalidations.fetch_add(1, Ordering::SeqCst);
         // A range on the primary key: only that family's rows are read, not the whole cache.
-        self.conn().execute(
+        conn.execute(
             "UPDATE cache SET fetched_at = 0 WHERE key >= ?1 AND key < ?2",
             params![prefix, prefix_end(prefix)],
         )?;
@@ -441,6 +467,15 @@ impl Store {
     }
 }
 
+fn put(conn: &Connection, key: &str, bytes: &[u8], fetched_at: i64) -> Result<()> {
+    conn.prepare_cached(
+        "INSERT INTO cache(key, value, fetched_at) VALUES (?1, ?2, ?3)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, fetched_at = excluded.fetched_at",
+    )?
+    .execute(params![key, bytes, fetched_at])?;
+    Ok(())
+}
+
 /// The first string after every string starting with `prefix` (keys compare as UTF-8 bytes).
 fn prefix_end(prefix: &str) -> String {
     let mut end = prefix.to_owned();
@@ -486,6 +521,35 @@ mod tests {
         assert_eq!(age("acct/a/episodes\u{1f}s\u{1f}1"), 0);
         assert_ne!(age("acct/a/episodesX"), 0);
         assert_ne!(age("acct/b/episodes\u{1f}s\u{1f}1"), 0);
+    }
+
+    #[test]
+    fn an_answer_older_than_a_stale_mark_is_stored_stale() {
+        let s = Store::open_in_memory().unwrap();
+        let before = s.cache_generation();
+        s.cache_mark_stale_prefix("acct/a/item\u{1f}").unwrap(); // a watched mark meanwhile
+        assert!(
+            !s.cache_put_since("acct/a/home", &Row { a: 1 }, before)
+                .unwrap()
+        );
+        let c = s.cache_get::<Row>("acct/a/home").unwrap().unwrap();
+        assert_eq!(
+            (c.value, c.fetched_at),
+            (Row { a: 1 }, 0),
+            "shown, refetched"
+        );
+        let now = s.cache_generation();
+        assert!(
+            s.cache_put_since("acct/a/home", &Row { a: 2 }, now)
+                .unwrap()
+        );
+        assert_ne!(
+            s.cache_get::<Row>("acct/a/home")
+                .unwrap()
+                .unwrap()
+                .fetched_at,
+            0
+        );
     }
 
     #[test]
