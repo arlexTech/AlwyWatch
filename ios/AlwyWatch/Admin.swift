@@ -569,8 +569,9 @@ struct KeepForeverView: View {
 // ----- Invitations ---------------------------------------------------------------------------
 
 /// Settings → Admin → Invitations: invite someone by email (one use, sent by the server) or
-/// make a link, optionally with a Jellyfin login copying an existing user's access; then the
-/// invitations, each can be ended.
+/// make a link, always for one person, optionally with a Jellyfin login and what it may watch
+/// (libraries, age limit, downloads); then the invitations, filtered by what became of them,
+/// each can be ended.
 struct InvitationsView: View {
     @EnvironmentObject var model: AppModel
     @State private var data: Invitations?
@@ -580,28 +581,35 @@ struct InvitationsView: View {
     @State private var note = ""
     @State private var makeJellyfin = true
     @State private var target: String?
-    @State private var like: String?
+    /// What the Jellyfin login may watch, for the server `accessFor` (reset from its
+    /// `lastAccess` when the server changes or first loads).
+    @State private var accessFor: String?
+    @State private var everyLibrary = true
+    @State private var libraries: Set<String> = []
+    @State private var maxRating: Int32?
+    @State private var downloads = true
     @State private var days: Int64 = 7
-    @State private var uses: Int64 = 1
     @State private var result: AccountInvite?
     @State private var error: String?
     @State private var busy = false
     @State private var ending: InviteItem?
+    /// "" = all; else "pending", "accepted", "ended".
+    @State private var filter = ""
 
     var body: some View {
         let inv = data
         let targets = inv?.jellyfin ?? []
         let t = targets.first { $0.serverId == target } ?? targets.first
-        let likeShown = like ?? t?.lastLike.flatMap { l in t?.users.contains { $0.id == l } == true ? l : nil } ?? t?.users.first?.id ?? ""
         let withEmail = inv?.mail == true && !email.trimmingCharacters(in: .whitespaces).isEmpty
+        let noLibrary = t != nil && makeJellyfin && !everyLibrary && libraries.isEmpty
         List {
             Text(tr("A new person gets an AlwyWatch account, and a Jellyfin login if you like")).foregroundStyle(Palette.muted).listRowBackground(Color.clear)
             if let inv {
                 Section(tr("Invite someone")) {
                     if inv.mail {
                         VStack(alignment: .leading, spacing: 6) {
-                            TextField(tr("Email (optional)"), text: $email)
-                                .keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
+                            TextField(tr("Email (optional)"), text: $email, prompt: Text(verbatim: "friend@example.org"))
+                                .keyboardType(.emailAddress).textContentType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
                             Text(email.isEmpty ? tr("Empty: you get a link and a code to send them yourself.") : tr("AlwyWatch emails them a link that works once."))
                                 .font(.footnote).foregroundStyle(Palette.muted)
                         }
@@ -609,22 +617,19 @@ struct InvitationsView: View {
                         Link(destination: page) {
                             TitledRow(title: tr("Set up email in Server settings to send invitations by email"), subtitle: tr("For now, you get a link and a code to send them yourself."), icon: "info.circle")
                         }
+                    } else {
+                        TitledRow(title: tr("Set up email in Server settings to send invitations by email"), subtitle: tr("For now, you get a link and a code to send them yourself."), icon: "info.circle")
                     }
                     if let t {
                         Toggle(isOn: $makeJellyfin) {
                             TitledRow(title: tr("Also make a Jellyfin login on {server}", ["server": t.name]), subtitle: tr("Same username and password as their AlwyWatch account"))
                         }
-                        if makeJellyfin {
-                            if targets.count > 1 {
-                                Picker(tr("Jellyfin server"), selection: Binding(get: { t.serverId }, set: { target = $0; like = nil })) {
-                                    ForEach(targets, id: \.serverId) { Text($0.name).tag($0.serverId) }
-                                }
-                            }
-                            Picker(selection: Binding(get: { likeShown }, set: { like = $0 })) {
-                                ForEach(t.users, id: \.id) { Text($0.name).tag($0.id) }
-                                Text(tr("Jellyfin's defaults")).tag("")
-                            } label: {
-                                TitledRow(title: tr("With the same access as"), subtitle: tr("Libraries, parental rating and permissions are copied from this user"))
+                        if makeJellyfin && targets.count > 1 {
+                            Picker(tr("Jellyfin server"), selection: Binding(get: { t.serverId }, set: { id in
+                                target = id
+                                resetAccess(targets.first { $0.serverId == id })
+                            })) {
+                                ForEach(targets, id: \.serverId) { Text($0.name).tag($0.serverId) }
                             }
                         }
                     }
@@ -638,35 +643,48 @@ struct InvitationsView: View {
                                 Button(trn("{n} day", "{n} days", Int(n))) { days = n }.buttonStyle(ChipStyle(selected: days == n))
                             }
                         }
-                        if !withEmail {
-                            Text(tr("How many people")).font(.footnote).foregroundStyle(Palette.muted)
-                            HStack(spacing: 8) {
-                                ForEach([Int64(1), 5, 10], id: \.self) { n in
-                                    Button(trn("{n} person", "{n} people", Int(n))) { uses = n }.buttonStyle(ChipStyle(selected: uses == n))
-                                }
-                            }
-                        }
                     }
                     .buttonStyle(.plain)
                     .padding(.vertical, 6)
                 }
                 .listRowBackground(Palette.surface)
+                if let t, makeJellyfin {
+                    Section(tr("Libraries")) {
+                        Toggle(tr("Every library"), isOn: $everyLibrary)
+                        if !everyLibrary {
+                            ForEach(t.libraries, id: \.id) { lib in
+                                libraryRow(lib)
+                            }
+                            if libraries.isEmpty {
+                                Text(tr("Choose at least one library")).font(.footnote).foregroundStyle(Palette.danger)
+                            }
+                        }
+                        Picker(tr("Age limit"), selection: Binding(get: { maxRating.map { String($0) } ?? "" }, set: { maxRating = Int32($0) })) {
+                            Text(tr("No age limit")).tag("")
+                            ForEach(t.ratings, id: \.self) { n in
+                                Text(n == 0 ? tr("All ages only") : tr("Up to {n} years", ["n": String(n)])).tag(String(n))
+                            }
+                        }
+                        Toggle(isOn: $downloads) {
+                            TitledRow(title: tr("Downloads"), subtitle: tr("Can download for offline"))
+                        }
+                    }
+                    .listRowBackground(Palette.surface)
+                }
                 Section {
                     Button {
-                        send(inv, t, likeShown, withEmail)
+                        send(t, withEmail)
                     } label: {
                         Label(busy ? (withEmail ? tr("Sending…") : tr("Creating…")) : (withEmail ? tr("Send invitation") : tr("Create link")), systemImage: "plus")
                     }
-                    .buttonStyle(ActionButtonStyle(primary: true))
+                    .buttonStyle(ActionButtonStyle(primary: !noLibrary))
+                    .disabled(busy || noLibrary)
                     ErrorText(text: error)
                 }
                 .listRowBackground(Color.clear)
                 if let result { InviteResult(invite: result) }
                 if !inv.invites.isEmpty {
-                    Section(tr("Invitations")) {
-                        ForEach(inv.invites, id: \.id) { inviteRow($0) }
-                    }
-                    .listRowBackground(Palette.surface)
+                    invitationList(inv.invites)
                 }
             } else if let loadError {
                 Text(loadError).foregroundStyle(Palette.danger).listRowBackground(Color.clear)
@@ -679,8 +697,11 @@ struct InvitationsView: View {
         .navigationTitle(tr("Invitations"))
         .task(id: version) {
             do {
-                data = try await model.core.accountInvitations()
+                let d = try await model.core.accountInvitations()
+                data = d
                 loadError = nil
+                let first = d.jellyfin.first { $0.serverId == target } ?? d.jellyfin.first
+                if accessFor != first?.serverId { resetAccess(first) }
             } catch {
                 if case .NotFound = error as? CoreError {
                     loadError = tr("Invitations are made with an AlwyWatch account: sign in to yours on this device (Settings → Account), or use the web app.")
@@ -706,6 +727,66 @@ struct InvitationsView: View {
         }
     }
 
+    private func libraryRow(_ lib: JellyfinLibrary) -> some View {
+        let on = libraries.contains(lib.id)
+        return Button {
+            if on { libraries.remove(lib.id) } else { libraries.insert(lib.id) }
+        } label: {
+            HStack {
+                Image(systemName: on ? "checkmark.square.fill" : "square")
+                    .foregroundStyle(on ? Palette.accent : Palette.subtle)
+                Text(lib.name).foregroundStyle(Palette.onSurface)
+                Spacer()
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    /// The invitations, with chips to show only those pending, accepted or ended.
+    @ViewBuilder
+    private func invitationList(_ items: [InviteItem]) -> some View {
+        let shown = filter.isEmpty ? items : items.filter { kind($0) == filter }
+        let labels = ["": tr("All"), "pending": tr("Pending"), "accepted": tr("Accepted"), "ended": tr("Ended")]
+        Section {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(["", "pending", "accepted", "ended"], id: \.self) { k in
+                        Button(labels[k] ?? k) { filter = k }.buttonStyle(ChipStyle(selected: filter == k))
+                    }
+                }
+            }
+        }
+        .listRowBackground(Color.clear)
+        if !shown.isEmpty {
+            Section(tr("Invitations")) {
+                ForEach(shown, id: \.id) { inviteRow($0) }
+            }
+            .listRowBackground(Palette.surface)
+        }
+    }
+
+    /// The access given last time on `t` (only the libraries it still has), else every
+    /// library, no age limit, downloads on.
+    private func resetAccess(_ t: JellyfinTarget?) {
+        accessFor = t?.serverId
+        let last = t?.lastAccess
+        let all = (t?.libraries ?? []).map { $0.id }
+        let kept = (last?.libraries ?? []).filter { all.contains($0) }
+        everyLibrary = kept.isEmpty
+        libraries = Set(kept.isEmpty ? all : kept)
+        let ratings = t?.ratings ?? []
+        maxRating = last?.maxRating.flatMap { ratings.contains($0) ? $0 : nil }
+        downloads = last?.downloads ?? true
+    }
+
+    private func kind(_ it: InviteItem) -> String {
+        let now = Int64(Date().timeIntervalSince1970)
+        if !it.usedBy.isEmpty { return "accepted" }
+        return it.usesLeft > 0 && it.expires > now ? "pending" : "ended"
+    }
+
     private func inviteRow(_ it: InviteItem) -> some View {
         let now = Int64(Date().timeIntervalSince1970)
         let active = it.usesLeft > 0 && it.expires > now
@@ -725,20 +806,29 @@ struct InvitationsView: View {
         }
     }
 
-    private func send(_ inv: Invitations, _ t: JellyfinTarget?, _ likeShown: String, _ withEmail: Bool) {
+    private func send(_ t: JellyfinTarget?, _ withEmail: Bool) {
         guard !busy else { return }
+        let jf = makeJellyfin ? t : nil
+        if jf != nil && !everyLibrary && libraries.isEmpty { return }
         busy = true
         error = nil
-        let jf = makeJellyfin ? t : nil
+        // In the server's order, only the ones it still has.
+        let chosen = libraries
+        let access: JellyfinAccess? = jf.map { tgt in
+            JellyfinAccess(
+                libraries: everyLibrary ? nil : tgt.libraries.map { $0.id }.filter { chosen.contains($0) },
+                maxRating: maxRating,
+                downloads: downloads
+            )
+        }
         Task {
             do {
-                result = try await model.core.accountInviteSend(
+                result = try await model.core.accountInviteGive(
                     email: withEmail ? email.trimmingCharacters(in: .whitespaces) : nil,
                     jellyfin: jf?.serverId,
-                    like: jf != nil && !likeShown.isEmpty ? likeShown : nil,
+                    access: access,
                     note: withEmail ? note : nil,
-                    days: days,
-                    uses: withEmail ? 1 : uses
+                    days: days
                 )
                 email = ""
                 note = ""
