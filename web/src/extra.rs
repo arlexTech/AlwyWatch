@@ -16,6 +16,8 @@ pub fn ItemActions(acc: String, item: Item) -> impl IntoView {
     let played = RwSignal::new(item.user.played);
     let listed = RwSignal::new(item.user.favorite);
     let error = RwSignal::new(None::<String>);
+    // "Remove from Continue watching" shown (set below).
+    let removable = RwSignal::new(false);
     let id = item.id.clone();
     let (a1, i1) = (acc.clone(), id.clone());
     let a2 = acc.clone();
@@ -30,6 +32,10 @@ pub fn ItemActions(acc: String, item: Item) -> impl IntoView {
             match srv.set_played(&id, want).await {
                 Ok(()) => {
                     played.set(want);
+                    // Watched: nothing left to resume.
+                    if want {
+                        removable.try_set(false);
+                    }
                     // The home's copy is refreshed when it is shown next (kept meanwhile: the
                     // home and Continue watching draw from it at once).
                 }
@@ -63,7 +69,7 @@ pub fn ItemActions(acc: String, item: Item) -> impl IntoView {
     let playable = matches!(item.kind, ItemKind::Movie | ItemKind::Episode);
     let started = item.user.position_ms > 0;
     let in_cw = playable && crate::browse::in_continue(&a3, &item.id);
-    let removable = RwSignal::new(playable && (!item.user.played || in_cw) && (started || in_cw));
+    removable.set(playable && (!item.user.played || in_cw) && (started || in_cw));
     let removed = RwSignal::new(false);
     let t4 = match (&item.kind, &item.series_title) {
         (ItemKind::Episode, Some(show)) => format!("{show} · {}", item.title),
@@ -91,13 +97,16 @@ pub fn ItemActions(acc: String, item: Item) -> impl IntoView {
         })}
         <div class="actions">
             {(!show).then(|| view! {
-                <button on:click=toggle_played.clone()>
-                    {move || if played.get() { tr!("✓ Watched · mark unwatched") } else { tr!("Mark watched") }}
+                // Toggles as in the apps: the state is the word, highlighted when on.
+                <button on:click=toggle_played.clone() class:selected=move || played.get() aria-pressed=move || played.get().to_string()
+                    title=move || if played.get() { tr!("Mark unwatched") } else { String::new() }>
+                    {move || if played.get() { tr!("Watched") } else { tr!("Mark watched") }}
                 </button>
             })}
             {can_list.then(|| view! {
-                <button on:click=toggle_listed>
-                    {move || if listed.get() { tr!("★ In my list · remove") } else { tr!("☆ Add to my list") }}
+                <button on:click=toggle_listed class:selected=move || listed.get() aria-pressed=move || listed.get().to_string()
+                    title=move || if listed.get() { tr!("Remove from my list") } else { String::new() }>
+                    {move || if listed.get() { tr!("In my list") } else { tr!("Add to my list") }}
                 </button>
             })}
             {move || removable.get().then(|| view! {
