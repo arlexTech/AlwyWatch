@@ -75,6 +75,13 @@ fun SeerrConnectScreen(onDone: () -> Unit) {
         }
     }
 
+    // One step back (the sign-in choices, then the address), not out of the whole page: a
+    // wrong address or method meant starting over. Leaving a step stops its sign-in wait.
+    val stepBack = {
+        error = null
+        if (method != null) method = null else info = null
+    }
+    androidx.activity.compose.BackHandler(enabled = info != null) { stepBack() }
     Column(
         Modifier
             .fillMaxSize()
@@ -221,5 +228,6 @@ fun SeerrConnectScreen(onDone: () -> Unit) {
             }
         }
         error?.let { Text(it, color = Danger) }
+        if (info != null) ActionButton(tr("Back"), stepBack)
     }
 }
