@@ -412,6 +412,8 @@ pub fn Library() -> impl IntoView {
             srv.genres(&id).await.ok()
         }
     });
+    // "More" waiting for its page: it says so, and can't be pressed twice.
+    let more_busy = RwSignal::new(false);
     let load = move |start: u32| {
         let c = state::ctx();
         let (acc, id) = (acc(), id());
@@ -437,6 +439,7 @@ pub fn Library() -> impl IntoView {
             if seq.try_get_value() != Some(mine) {
                 return;
             }
+            more_busy.set(false);
             match res {
                 Ok(p) => {
                     total.set(Some(p.total));
@@ -472,7 +475,17 @@ pub fn Library() -> impl IntoView {
         load(0);
         here
     });
+    // Its name (from the libraries the home found): on phones nothing else says which it is.
+    let title = move || {
+        let (acc, id) = (acc(), id());
+        state::load::<Vec<(String, String, String, String)>>(state::LIBS)
+            .unwrap_or_default()
+            .into_iter()
+            .find(|l| l.0 == acc && l.1 == id)
+            .map(|l| l.2)
+    };
     view! {
+        {move || title().map(|t| view! { <h1>{t}</h1> })}
         <div class="chips">
             <select class="chip" aria-label=tr!("Sort by") prop:value=move || sort.get() on:change=move |ev| {
                 let v = event_target_value(&ev);
@@ -501,7 +514,9 @@ pub fn Library() -> impl IntoView {
         {move || {
             let n = items.with(|v| v.len() as u32);
             total.get().filter(|&t| t > n).map(|_| view! {
-                <button class="more" on:click=move |_| load(n)>{tr!("More")}</button>
+                <button class="more" disabled=move || more_busy.get() on:click=move |_| { more_busy.set(true); load(n) }>
+                    {move || if more_busy.get() { tr!("Loading…") } else { tr!("More") }}
+                </button>
             })
         }}
         {move || error.get().map(|e| view! { <ErrorText text=e /> })}

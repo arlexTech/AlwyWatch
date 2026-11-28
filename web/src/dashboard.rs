@@ -308,7 +308,6 @@ fn stream_card(
                 <div class="stream-title">
                     <strong>{s.title.clone()}</strong>
                     <span class="muted small">{s.subtitle.clone()}</span>
-                    <span class="muted small">{clock(s.duration_ms)}</span>
                     {merged.then(|| view! { <span class="server-tag">{server.clone()}</span> })}
                 </div>
             </div>
