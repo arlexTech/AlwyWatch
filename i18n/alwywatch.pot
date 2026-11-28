@@ -2489,8 +2489,8 @@ msgid "downloading {progress}"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
 #: desktop/src/app.rs
+#: web/src/keep.rs
 msgid "Not scheduled for deletion"
 msgstr ""
 
@@ -2537,8 +2537,8 @@ msgid "Kept until the person who asked has watched it"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
 #: desktop/src/app.rs
-#: web/src/keep.rs
 msgid "On the deletion list"
 msgstr ""
 
