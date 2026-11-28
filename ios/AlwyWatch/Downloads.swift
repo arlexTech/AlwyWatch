@@ -825,14 +825,13 @@ struct DownloadSettings: View {
 
     var body: some View {
         Section {
-            VStack(alignment: .leading, spacing: 10) {
-                Text(tr("When to delete")).font(.subheadline.weight(.semibold))
-                RuleChips(selected: rule) {
-                    rule = $0
-                    try? model.core.setDefaultDeleteRule(rule: $0)
-                }
+            // One line showing the choice, like the other settings (the choices in its menu).
+            Picker(tr("When to delete"), selection: Binding(get: { rule }, set: { r in
+                rule = r
+                try? model.core.setDefaultDeleteRule(rule: r)
+            })) {
+                ForEach(rulePresets, id: \.self) { r in Text(r.label).tag(r) }
             }
-            .padding(.vertical, 6)
             NavigationLink(value: Route.manageDownloads) {
                 Label(tr("Manage downloads"), systemImage: "arrow.down.circle")
             }

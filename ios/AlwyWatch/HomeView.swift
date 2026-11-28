@@ -268,9 +268,13 @@ struct ItemMenu: View {
         }
     }
 
-    private func act(_ f: @escaping () async throws -> Void) {
+    @MainActor private func act(_ f: @escaping () async throws -> Void) {
         Task {
-            try? await f()
+            do {
+                try await f()
+            } catch {
+                model.failure = tr("Couldn't change it: {error}", ["error": message(error)])
+            }
             changed()
         }
     }
