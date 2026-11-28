@@ -1821,11 +1821,13 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: web/src/admin.rs
+#: ios/AlwyWatch/Admin.swift
 msgid "Pending"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: web/src/admin.rs
+#: ios/AlwyWatch/Admin.swift
 msgid "Accepted"
 msgstr ""
 
@@ -9361,22 +9363,6 @@ msgstr ""
 
 #: server/src/invites.rs
 msgid "Not expecting this? You can ignore this email."
-msgstr ""
-
-#: ios/AlwyWatch/Admin.swift
-msgid "Jellyfin's defaults"
-msgstr ""
-
-#: ios/AlwyWatch/Admin.swift
-msgid "With the same access as"
-msgstr ""
-
-#: ios/AlwyWatch/Admin.swift
-msgid "Libraries, parental rating and permissions are copied from this user"
-msgstr ""
-
-#: ios/AlwyWatch/Admin.swift
-msgid "How many people"
 msgstr ""
 
 #: ios/AlwyWatch/DetailView.swift

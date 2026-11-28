@@ -1826,11 +1826,13 @@ msgstr "Tout"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: web/src/admin.rs
+#: ios/AlwyWatch/Admin.swift
 msgid "Pending"
 msgstr "En attente"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: web/src/admin.rs
+#: ios/AlwyWatch/Admin.swift
 msgid "Accepted"
 msgstr "Acceptées"
 
@@ -9368,22 +9370,6 @@ msgstr "Créer mon compte"
 msgid "Not expecting this? You can ignore this email."
 msgstr "Vous n'attendiez pas ce message ? Vous pouvez ignorer cet e-mail."
 
-#: ios/AlwyWatch/Admin.swift
-msgid "Jellyfin's defaults"
-msgstr "Réglages par défaut de Jellyfin"
-
-#: ios/AlwyWatch/Admin.swift
-msgid "With the same access as"
-msgstr "Avec les mêmes accès que"
-
-#: ios/AlwyWatch/Admin.swift
-msgid "Libraries, parental rating and permissions are copied from this user"
-msgstr "Les bibliothèques, le contrôle parental et les autorisations sont copiés depuis cet utilisateur"
-
-#: ios/AlwyWatch/Admin.swift
-msgid "How many people"
-msgstr "Combien de personnes"
-
 #: ios/AlwyWatch/DetailView.swift
 msgid "Play from the start"
 msgstr "Lire depuis le début"
@@ -9400,6 +9386,18 @@ msgstr "Ce fichier ne peut pas être lu sur cet appareil."
 #: ios/AlwyWatch/Sync.swift
 msgid "Keep AlwyWatch open until it ends: iOS pauses it shortly after you leave the app."
 msgstr "Gardez AlwyWatch ouvert jusqu'à la fin : iOS le met en pause peu après que vous quittez l'app."
+
+#~ msgid "Jellyfin's defaults"
+#~ msgstr "Réglages par défaut de Jellyfin"
+
+#~ msgid "With the same access as"
+#~ msgstr "Avec les mêmes accès que"
+
+#~ msgid "Libraries, parental rating and permissions are copied from this user"
+#~ msgstr "Les bibliothèques, le contrôle parental et les autorisations sont copiés depuis cet utilisateur"
+
+#~ msgid "How many people"
+#~ msgstr "Combien de personnes"
 
 #~ msgid "{n} library"
 #~ msgid_plural "{n} libraries"
