@@ -348,6 +348,15 @@ export struct InviteRow {
     detail: string,
     /// Still works (can be ended).
     active: bool,
+    /// pending | accepted | ended (the list's filter).
+    state: string,
+}
+
+/// A filter of the invitations list: id (all | pending | accepted | ended), "Pending · 2".
+export struct InviteChip {
+    id: string,
+    label: string,
+    count: int,
 }
 
 export struct StatusRow {
@@ -2199,6 +2208,12 @@ export component AppWindow inherits Window {
     in property <string> invite-sent-to;
     property <bool> invite-emailing: root.invite-mail && root.invite-email != "";
     in property <[InviteRow]> invites;
+    // Filters over the invitations, as the web app's: All / Pending / Accepted / Ended.
+    in property <[InviteChip]> invite-chips;
+    // The invitations the filter shows.
+    in property <[InviteRow]> invites-shown;
+    in-out property <string> invite-filter: "all";
+    callback invite-filter-pick(string);
     in property <bool> invites-loaded;
     in property <string> invites-message;
     // The invitation whose "End" waits for its confirmation.
@@ -4462,7 +4477,17 @@ export component AppWindow inherits Window {
                                     text: root.invites-loaded ? @tr("None yet.") : @tr("Loading…");
                                     color: Palette.subtle;
                                 }
-                                for i in root.invites : VerticalLayout {
+                                if root.invites.length > 0 : HorizontalLayout {
+                                    spacing: 8px;
+                                    alignment: start;
+                                    for c in root.invite-chips : Button {
+                                        label: c.label;
+                                        primary: root.invite-filter == c.id;
+                                        clicked => { root.invite-filter = c.id; root.invite-filter-pick(c.id); }
+                                    }
+                                }
+                                if root.invites.length > 0 && root.invites-shown.length == 0 : Text { text: @tr("None."); color: Palette.subtle; }
+                                for i in root.invites-shown : VerticalLayout {
                                     spacing: 6px;
                                     HorizontalLayout {
                                         spacing: 10px;
