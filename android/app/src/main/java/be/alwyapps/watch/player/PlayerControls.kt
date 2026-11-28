@@ -446,7 +446,7 @@ fun PlayerOverlay(
                         }
                     }
                     // Bottom: seek bar, times, extra actions.
-                    SeekBar(position, buffered, duration, onSeek = {
+                    SeekBar(position, buffered, duration, player()?.seekBackIncrement ?: 10_000L, player()?.seekForwardIncrement ?: 10_000L, onSeek = {
                         player()?.seekTo(it)
                         position = it
                         ui.poke()
@@ -725,6 +725,8 @@ private fun SeekBar(
     position: Long,
     buffered: Long,
     duration: Long,
+    backMs: Long,
+    forwardMs: Long,
     onSeek: (Long) -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -745,16 +747,17 @@ private fun SeekBar(
                     repeat = 0
                     return@onKeyEvent false
                 }
-                val step = 10_000L * (1 + repeat / 8)
+                // The Skip back / Skip forward settings, faster while the key is held.
+                val speed = 1 + repeat / 8
                 when (it.key) {
                     Key.DirectionRight -> {
                         repeat++
-                        onSeek((position + step).coerceAtMost(duration))
+                        onSeek((position + forwardMs * speed).coerceAtMost(duration))
                         true
                     }
                     Key.DirectionLeft -> {
                         repeat++
-                        onSeek((position - step).coerceAtLeast(0))
+                        onSeek((position - backMs * speed).coerceAtLeast(0))
                         true
                     }
                     else -> false
