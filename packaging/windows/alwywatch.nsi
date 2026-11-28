@@ -46,7 +46,8 @@ Section "Install"
   ; libmpv (playback) is optional at build time: without it the app browses and says so.
   File /nonfatal "${SRC}\libmpv-2.dll"
   WriteUninstaller "$INSTDIR\uninstall.exe"
-  CreateShortCut "$SMPROGRAMS\${APP}.lnk" "$INSTDIR\alwywatch.exe"
+  ; The icon is the exe's own (resource 1, from desktop/build.rs), named so it never falls back.
+  CreateShortCut "$SMPROGRAMS\${APP}.lnk" "$INSTDIR\alwywatch.exe" "" "$INSTDIR\alwywatch.exe" 0
   WriteRegStr HKCU "Software\${APP}" "InstallDir" "$INSTDIR"
   WriteRegStr HKCU "${UNINST_KEY}" "DisplayName" "${APP}"
   WriteRegStr HKCU "${UNINST_KEY}" "DisplayVersion" "${VERSION}"

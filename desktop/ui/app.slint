@@ -1771,6 +1771,9 @@ component SettingChoice inherits HorizontalLayout {
 
 export component AppWindow inherits Window {
     title: "AlwyWatch";
+    // Title bar and taskbar (Windows, X11; Wayland takes it from the .desktop file). The exe's
+    // own icon (desktop/build.rs) does not reach the window: winit registers its class without one.
+    icon: @image-url("icons/logo.svg");
     preferred-width: 1280px;
     preferred-height: 800px;
     // Black under the video while playing (mpv draws before Slint).
