@@ -516,7 +516,11 @@ class PlayerActivity : ComponentActivity() {
         startMs: Long,
         rewind: Boolean = true,
     ) {
+        // Closing (a load that returned after onStop): no new player that nothing would release.
+        if (isFinishing || isDestroyed) return
         player?.release()
+        // The track panel reads the player it opened with: closed, not left on the released one.
+        ui.tracksOpen = false
         playerItemId = itemId
         this.transcoding = transcoding
         // The quality menu: what plays now, and the sizes the server can convert to.
@@ -2087,6 +2091,9 @@ class PlayerActivity : ComponentActivity() {
 
     override fun onDestroy() {
         if (pipReceiverOn) runCatching { unregisterReceiver(pipReceiver) }
+        if (::view.isInitialized) view.player = null
+        player?.release()
+        player = null
         super.onDestroy()
     }
 

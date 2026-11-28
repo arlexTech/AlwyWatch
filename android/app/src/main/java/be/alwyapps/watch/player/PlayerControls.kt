@@ -45,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -230,7 +231,11 @@ fun PlayerOverlay(
 ) {
     if (ui.stillWatching && !ui.pip) {
         androidx.compose.material3.AlertDialog(
-            onDismissRequest = onStillWatching,
+            // Back closes the question and leaves the film paused (it pressed play again).
+            onDismissRequest = {
+                ui.stillWatching = false
+                ui.poke()
+            },
             containerColor = be.alwyapps.watch.ui.Background,
             title = { Text(tr("Are you still watching?")) },
             text = { Text(ui.title, color = Muted) },
@@ -609,6 +614,8 @@ fun PlayerOverlay(
             Box(
                 Modifier
                     .fillMaxSize()
+                    // Touch only: ← from a track row must not land on this invisible layer.
+                    .focusProperties { canFocus = false }
                     .clickable(
                         interactionSource =
                             remember {
