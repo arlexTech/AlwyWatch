@@ -56,12 +56,17 @@ struct PosterCard: View {
     let account: String
     let item: Item
     var width: CGFloat = 120
+    /// "plex" or "jellyfin": the server it comes from, marked when several are shown together.
+    var server: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             ServerImage(account: account, itemId: item.id, image: item.poster, width: width)
                 .frame(width: width, height: width * 1.5)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
+                .overlay(alignment: .topLeading) {
+                    if let server { ServerMark(kind: server, size: 22).padding(6) }
+                }
                 .overlay(alignment: .bottom) { ProgressLine(progress: item.progress).padding(8) }
                 .overlay(alignment: .topTrailing) {
                     if item.user.played {

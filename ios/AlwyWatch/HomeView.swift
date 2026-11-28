@@ -6,8 +6,11 @@ import SwiftUI
 struct HomeView: View {
     @EnvironmentObject var model: AppModel
     @State private var home: Home?
+    /// Account of every item and library of `home` (several servers shown together).
+    @State private var owners: [String: String] = [:]
+    /// Several servers shown together: cards are marked with their server.
+    @State private var combined = false
     @State private var error: String?
-    @State private var player: PlayRequest?
     /// Downloads mode: the home made of what is on this phone (the top bar toggles it).
     @State private var offline = false
     /// "Settings" from the profile switcher.
@@ -17,9 +20,11 @@ struct HomeView: View {
 
     var body: some View {
         let account = model.account ?? ""
+        // Every server, preferred first, when shown together (Settings → Servers); else this one.
+        let ids = model.listAccounts()
         ScrollView {
             if offline {
-                DownloadsHomeContent(accounts: Set(model.listAccounts()))
+                DownloadsHomeContent(accounts: Set(ids))
                     .padding(.vertical, 12)
             } else {
                 online(account)
@@ -39,15 +44,23 @@ struct HomeView: View {
         .toolbar(.hidden, for: .navigationBar)
         .refreshable { await refresh(force: true) }
         .onAppear { offline = model.core.getSettingOr("ui.downloads_mode", "0") == "1" }
-        .task(id: account) {
-            home = (try? model.core.cachedHome(accountId: account)) ?? nil
+        .task(id: ids.joined(separator: "|")) {
+            showCached(ids)
             await refresh(force: false)
         }
-        .onChange(of: player?.id) { _ in
-            guard let request = player else { return }
-            player = nil
-            RemotePhone.shared.play(request, core: model.core) { Task { await refresh(force: true) } }
+        // Back from playing (here or from a title's page): where you stopped, what's next.
+        .onReceive(NotificationCenter.default.publisher(for: .playbackEnded)) { _ in
+            Task { await refresh(force: true) }
         }
+    }
+
+    /// The account an item or library of the home comes from.
+    private func owner(_ id: String, _ fallback: String) -> String { owners[id] ?? fallback }
+
+    /// "plex"/"jellyfin" for a card's server mark, only when several servers are shown.
+    private func badge(_ id: String) -> String? {
+        guard combined, let o = owners[id], let a = model.accounts.first(where: { $0.id == o }) else { return nil }
+        return a.kind == .plex ? "plex" : "jellyfin"
     }
 
     private func online(_ account: String) -> some View {
@@ -59,14 +72,17 @@ struct HomeView: View {
                             ScrollView(.horizontal, showsIndicators: false) {
                                 LazyHStack(alignment: .top, spacing: 12) {
                                     ForEach(home.continueWatching) { item in
-                                        PosterCard(account: account, item: item)
-                                            .onTapGesture { player = PlayRequest(account: account, item: item) }
-                                            .accessibilityAddTraits(.isButton)
-                                            .contextMenu {
-                                                ItemMenu(account: account, item: item, inContinue: true, open: { opened = $0 }) {
-                                                    Task { await refresh(force: true) }
-                                                }
+                                        let a = owner(item.id, account)
+                                        // Its page (Resume is its first button), as on every app.
+                                        NavigationLink(value: Route.detail(account: a, itemId: item.id)) {
+                                            PosterCard(account: a, item: item, server: badge(item.id))
+                                        }
+                                        .buttonStyle(.plain)
+                                        .contextMenu {
+                                            ItemMenu(account: a, item: item, inContinue: true, open: { opened = $0 }) {
+                                                Task { await refresh(force: true) }
                                             }
+                                        }
                                     }
                                 }
                                 .padding(.horizontal, 16)
@@ -81,7 +97,7 @@ struct HomeView: View {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 8) {
                                 ForEach(home.libraries, id: \.id) { lib in
-                                    NavigationLink(value: Route.library(account: account, id: lib.id, title: lib.title)) {
+                                    NavigationLink(value: Route.library(account: owner(lib.id, account), id: lib.id, title: lib.title)) {
                                         Text(lib.title)
                                             .font(.subheadline.weight(.semibold))
                                             .padding(.horizontal, 16)
@@ -99,17 +115,18 @@ struct HomeView: View {
                             VStack(alignment: .leading, spacing: 10) {
                                 SectionTitle(
                                     title: tr("Recently added in {library}", ["library": rail.library.title]),
-                                    seeAll: .library(account: account, id: rail.library.id, title: rail.library.title, recent: true)
+                                    seeAll: .library(account: owner(rail.library.id, account), id: rail.library.id, title: rail.library.title, recent: true)
                                 )
                                 ScrollView(.horizontal, showsIndicators: false) {
                                     LazyHStack(alignment: .top, spacing: 12) {
                                         ForEach(rail.items) { item in
                                             let note = rail.notes.first { $0.itemId == item.id }
-                                            NavigationLink(value: Route.detail(account: account, itemId: note?.openId ?? item.id)) {
-                                                RailCard(account: account, item: item, note: note?.label)
+                                            let a = owner(item.id, account)
+                                            NavigationLink(value: Route.detail(account: owners[note?.openId ?? item.id] ?? a, itemId: note?.openId ?? item.id)) {
+                                                RailCard(account: a, item: item, note: note?.label, server: badge(item.id))
                                             }
                                             .buttonStyle(.plain)
-                                            .contextMenu { ItemMenu(account: account, item: item) { Task { await refresh(force: true) } } }
+                                            .contextMenu { ItemMenu(account: a, item: item) { Task { await refresh(force: true) } } }
                                         }
                                     }
                                     .padding(.horizontal, 16)
@@ -125,13 +142,56 @@ struct HomeView: View {
             .padding(.vertical, 12)
     }
 
+    /// One home from the given accounts (the core merges: a title on several servers once,
+    /// from the preferred, first, one).
+    private func show(_ ids: [String], _ homes: [Home?]) {
+        var parts: [AccountHome] = []
+        for (i, a) in ids.enumerated() {
+            if i < homes.count, let h = homes[i] { parts.append(AccountHome(accountId: a, home: h)) }
+        }
+        guard !parts.isEmpty else { return }
+        let merged = mergeHomes(homes: parts)
+        combined = ids.count > 1
+        owners = merged.owners
+        home = merged.home
+    }
+
+    private func showCached(_ ids: [String]) {
+        show(ids, ids.map { a in (try? model.core.cachedHome(accountId: a)) ?? nil })
+    }
+
     private func refresh(force: Bool) async {
-        guard let account = model.account else { return }
-        do {
-            home = try await model.core.refreshHome(accountId: account, force: force)
+        let ids = model.listAccounts()
+        guard !ids.isEmpty else { return }
+        let core = model.core
+        // Every server at once; one that fails keeps its cached home.
+        var fresh = [Home?](repeating: nil, count: ids.count)
+        var failed: String?
+        await withTaskGroup(of: (Int, Home?, String?).self) { group in
+            for (i, a) in ids.enumerated() {
+                group.addTask {
+                    do {
+                        let h = try await core.refreshHome(accountId: a, force: force)
+                        return (i, h, nil)
+                    } catch {
+                        return (i, nil, message(error))
+                    }
+                }
+            }
+            for await (i, h, reason) in group {
+                if let h { fresh[i] = h } else { failed = reason }
+            }
+        }
+        if Task.isCancelled { return }
+        var homes: [Home?] = []
+        for (i, a) in ids.enumerated() {
+            homes.append(fresh[i] ?? ((try? core.cachedHome(accountId: a)) ?? nil))
+        }
+        show(ids, homes)
+        if home == nil {
+            error = failed
+        } else {
             error = nil
-        } catch {
-            if home == nil { self.error = message(error) }
         }
     }
 }
@@ -141,10 +201,11 @@ private struct RailCard: View {
     let account: String
     let item: Item
     let note: String?
+    var server: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            PosterCard(account: account, item: item)
+            PosterCard(account: account, item: item, server: server)
             if let note {
                 Text(note).font(.caption2.weight(.semibold)).foregroundStyle(Palette.accent).lineLimit(1).frame(width: 120, alignment: .leading)
             }
