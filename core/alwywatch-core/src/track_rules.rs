@@ -721,6 +721,7 @@ mod tests {
             height: None,
             hdr: None,
             dv_profile: None,
+            frame_rate: None,
             is_default: false,
             is_forced: forced,
             is_external: false,

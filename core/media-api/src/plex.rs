@@ -582,6 +582,8 @@ struct StreamDto {
     dovi_present: Option<bool>,
     #[serde(rename = "DOVIProfile")]
     dovi_profile: Option<u32>,
+    /// A number (23.976), sometimes a string.
+    frame_rate: Option<serde_json::Value>,
     default: Option<bool>,
     forced: Option<bool>,
     key: Option<String>,
@@ -753,6 +755,15 @@ impl PlexClient {
                     height: s.height,
                     hdr,
                     dv_profile: s.dovi_profile,
+                    frame_rate: s
+                        .frame_rate
+                        .as_ref()
+                        .and_then(|v| {
+                            v.as_f64()
+                                .or_else(|| v.as_str().and_then(|t| t.parse().ok()))
+                        })
+                        .map(|f| f as f32)
+                        .filter(|f| f.is_finite() && *f > 0.0 && kind == StreamKind::Video),
                     is_default: s.default.unwrap_or(false),
                     is_forced: s.forced.unwrap_or(false),
                     is_external: external.is_some(),

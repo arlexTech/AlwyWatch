@@ -346,6 +346,8 @@ struct MediaStreamDto {
     height: Option<u32>,
     video_range_type: Option<String>,
     dv_profile: Option<u32>,
+    real_frame_rate: Option<f32>,
+    average_frame_rate: Option<f32>,
     is_default: bool,
     is_forced: bool,
     is_external: bool,
@@ -522,6 +524,10 @@ impl JellyfinClient {
                     width: m.width,
                     height: m.height,
                     dv_profile: m.dv_profile,
+                    frame_rate: (kind == StreamKind::Video)
+                        .then(|| m.real_frame_rate.or(m.average_frame_rate))
+                        .flatten()
+                        .filter(|f| f.is_finite() && *f > 0.0),
                     is_default: m.is_default,
                     is_forced: m.is_forced,
                     is_external: m.is_external,

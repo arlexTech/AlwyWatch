@@ -223,6 +223,9 @@ record! {
         pub height: Option<u32>,
         pub hdr: Option<HdrKind>,
         pub dv_profile: Option<u32>,
+        /// Frames per second of a video stream (23.976…), from the server: players match the
+        /// display to it (MKV demuxers don't say).
+        pub frame_rate: Option<f32>,
         pub is_default: bool,
         pub is_forced: bool,
         pub is_external: bool,

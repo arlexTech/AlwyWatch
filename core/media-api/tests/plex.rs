@@ -214,7 +214,7 @@ async fn playback_info_direct_play_and_download() {
                     "key": "/library/parts/555/1690000/file.mkv", "file": "/media/movies/Arrival.mkv",
                     "size": 4_000_000_000u64, "container": "mkv",
                     "Stream": [
-                        {"id": 1, "streamType": 1, "codec": "hevc", "colorTrc": "smpte2084", "width": 3840, "height": 2160},
+                        {"id": 1, "streamType": 1, "codec": "hevc", "colorTrc": "smpte2084", "width": 3840, "height": 2160, "frameRate": 23.976},
                         {"id": 2, "streamType": 2, "codec": "eac3", "channels": 6, "languageCode": "eng"},
                         {"id": 3, "streamType": 2, "codec": "dca", "channels": 6, "languageCode": "fra", "default": true},
                         {"id": 4, "streamType": 3, "codec": "srt", "key": "/library/streams/4", "languageCode": "fra"}
@@ -245,6 +245,7 @@ async fn playback_info_direct_play_and_download() {
         format!("{}/library/parts/555/1690000/file.mkv", s.uri())
     );
     assert_eq!(src.streams[0].hdr, Some(HdrKind::Hdr10));
+    assert_eq!(src.streams[0].frame_rate, Some(23.976));
     assert_eq!(src.default_audio_index, Some(3));
     assert_eq!(
         src.streams[3].external.as_ref().unwrap().url,

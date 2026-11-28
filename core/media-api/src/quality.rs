@@ -148,6 +148,7 @@ mod tests {
                 height: Some(height),
                 hdr: None,
                 dv_profile: None,
+                frame_rate: None,
                 is_default: true,
                 is_forced: false,
                 is_external: false,
