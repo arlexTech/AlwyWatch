@@ -235,7 +235,7 @@ fun KeepSheet(
                     Column(Modifier.padding(start = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(item.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(
-                            listOfNotNull(item.year?.toString(), item.kind.replaceFirstChar { it.uppercase() }).joinToString(" · "),
+                            listOfNotNull(item.year?.toString(), item.kindLabel()).joinToString(" · "),
                             color = Muted,
                             style = MaterialTheme.typography.bodySmall,
                         )
@@ -369,9 +369,7 @@ fun LeavingSoonRail(onFocus: ((LeavingItem) -> Unit)? = null) {
                             Text(
                                 listOfNotNull(
                                     item.year?.toString(),
-                                    item.kind.replaceFirstChar {
-                                        it.uppercase()
-                                    },
+                                    item.kindLabel(),
                                 ).joinToString(" · "),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Muted,
@@ -1156,3 +1154,11 @@ private fun TriageInfo(item: LeavingItem) {
 
 /** Warm glow behind the triage card. */
 private fun Modifier.triageGlow() = this.then(Modifier.ambientGlow(Accent.copy(alpha = 0.5f)))
+
+/** "Movie" / "Show", translated (the API's "movie" / "show" were shown as is). */
+private fun LeavingItem.kindLabel(): String =
+    when (kind) {
+        "movie" -> tr("Movie")
+        "show" -> tr("Show")
+        else -> kind.replaceFirstChar { it.uppercase() }
+    }
