@@ -418,6 +418,61 @@ async fn keep_days_postpones_by_the_right_amount() {
     assert_eq!(first.key, "101", "kept item moved down the urgency order");
 }
 
+/// A sync that read Maintainerr before a postpone must not write the old date back after it:
+/// the reconciler would then postpone the same title a second time.
+#[tokio::test]
+async fn a_sync_in_flight_does_not_undo_a_postpone() {
+    let e = env().await;
+    e.state.sync().await.unwrap();
+    Mock::given(method("POST"))
+        .and(path("/api/collections/media/postpone"))
+        .respond_with(ResponseTemplate::new(201).set_body_json(json!({})))
+        .expect(1)
+        .mount(&e.maint)
+        .await;
+    let (s, _) = e
+        .call(
+            "PUT",
+            "/v1/votes/100",
+            "jfsrv",
+            "jf-bob",
+            Some(json!({"kind": "keep_days", "days": 30})),
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK);
+    // The same reading as before, slowly: the reconciler runs while it is in flight.
+    let now = now();
+    let date = |offset: i64| {
+        let (y, m, d) = civil((now + offset * DAY).div_euclid(DAY));
+        format!("{y:04}-{m:02}-{d:02} 00:00:00.000")
+    };
+    Mock::given(path("/api/collections/media/2/content/1"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_body_json(json!({"totalSize": 2, "items": [
+                    {"mediaServerId": "101", "tmdbId": 11, "addDate": date(-10)},
+                    {"mediaServerId": "100", "tmdbId": 10, "addDate": date(-25)}
+                ]}))
+                .set_delay(std::time::Duration::from_millis(400)),
+        )
+        .with_priority(1)
+        .mount(&e.maint)
+        .await;
+    let sync = {
+        let s = e.state.clone();
+        tokio::spawn(async move { s.sync().await })
+    };
+    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    assert_eq!(e.state.reconcile_once().await.unwrap(), 1);
+    sync.await.unwrap().unwrap();
+    assert_eq!(
+        e.state.reconcile_once().await.unwrap(),
+        0,
+        "postponed once, not twice"
+    );
+    e.maint.verify().await;
+}
+
 #[tokio::test]
 async fn keep_forever_from_two_users_excludes_once_until_both_withdraw() {
     let e = env().await;
