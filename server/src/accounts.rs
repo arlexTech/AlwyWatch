@@ -647,8 +647,8 @@ impl Db {
         )?;
         c.execute(
             "INSERT INTO invites(code_hash, created_by, created, expires, uses_left, email,
-                                 jellyfin, like_user, note)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                                 jellyfin, like_user, note, access)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
             params![
                 sha256_hex(code.as_bytes()),
                 by,
@@ -659,6 +659,10 @@ impl Db {
                 extra.jellyfin,
                 extra.like_user,
                 extra.note,
+                extra
+                    .access
+                    .as_ref()
+                    .and_then(|a| serde_json::to_string(a).ok()),
             ],
         )?;
         Ok((code, c.last_insert_rowid()))
@@ -746,6 +750,25 @@ impl Db {
         Ok(())
     }
 
+    /// The access an admin's last invitation to `server` gave.
+    pub fn last_access(
+        &self,
+        by: &str,
+        server: &str,
+    ) -> rusqlite::Result<Option<keep_service::account::JellyfinAccess>> {
+        let j: Option<String> = self
+            .c()
+            .query_row(
+                "SELECT access FROM invites
+                 WHERE created_by = ?1 AND jellyfin = ?2 AND access IS NOT NULL
+                 ORDER BY created DESC LIMIT 1",
+                params![by, server],
+                |r| r.get(0),
+            )
+            .optional()?;
+        Ok(j.and_then(|j| serde_json::from_str(&j).ok()))
+    }
+
     /// The Jellyfin user an admin's last invitation to `server` copied access from.
     pub fn last_like(&self, by: &str, server: &str) -> rusqlite::Result<Option<String>> {
         self.c()
@@ -776,6 +799,7 @@ pub struct InviteExtra {
     pub jellyfin: Option<String>,
     pub like_user: Option<String>,
     pub note: Option<String>,
+    pub access: Option<keep_service::account::JellyfinAccess>,
 }
 
 #[derive(Debug, Clone)]
@@ -789,8 +813,7 @@ pub struct InviteRow {
     pub used_by: Vec<String>,
 }
 
-const INVITE_COLUMNS: &str =
-    "rowid, created_by, created, expires, uses_left, email, jellyfin, like_user, note, used_by";
+const INVITE_COLUMNS: &str = "rowid, created_by, created, expires, uses_left, email, jellyfin, like_user, note, used_by, access";
 
 fn row_invite(r: &rusqlite::Row<'_>) -> rusqlite::Result<InviteRow> {
     let used: String = r.get(9)?;
@@ -805,6 +828,9 @@ fn row_invite(r: &rusqlite::Row<'_>) -> rusqlite::Result<InviteRow> {
             jellyfin: r.get(6)?,
             like_user: r.get(7)?,
             note: r.get(8)?,
+            access: r
+                .get::<_, Option<String>>(10)?
+                .and_then(|j| serde_json::from_str(&j).ok()),
         },
         used_by: used
             .split(',')

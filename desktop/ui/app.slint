@@ -2119,7 +2119,15 @@ export component AppWindow inherits Window {
     in property <bool> invite-mail;
     in property <string> invite-server;
     in property <bool> invite-server-many;
-    in property <string> invite-like;
+    // What the Jellyfin login may watch: every library or those ticked, the age limit's
+    // label, downloads. `invite-access` toggles "all", "downloads" or a library (its id).
+    in property <bool> invite-all-libs;
+    in property <[PlayerTrack]> invite-libs;
+    in property <bool> invite-no-lib;
+    in property <string> invite-rating;
+    in property <bool> invite-has-ratings;
+    in property <bool> invite-downloads;
+    callback invite-access(string);
     in-out property <string> invite-email;
     in-out property <string> invite-note;
     in-out property <bool> invite-jellyfin: true;
@@ -4276,11 +4284,33 @@ export component AppWindow inherits Window {
                                     value: root.invite-server;
                                     clicked => { root.choose("invite.server", self.title); }
                                 }
-                                if root.invite-server != "" && root.invite-jellyfin : SettingChoice {
-                                    title: @tr("What they can watch");
-                                    subtitle: @tr("Which Jellyfin libraries they see and up to which age rating. Copying someone also copies whether they may download; never admin rights.");
-                                    value: root.invite-like;
-                                    clicked => { root.choose("invite.like", self.title); }
+                                if root.invite-server != "" && root.invite-jellyfin : SettingToggle {
+                                    title: @tr("Every library");
+                                    subtitle: @tr("Also those added later.");
+                                    on: root.invite-all-libs;
+                                    clicked => { root.invite-access("all"); }
+                                }
+                                if root.invite-server != "" && root.invite-jellyfin && !root.invite-all-libs : VerticalLayout {
+                                    padding-left: 16px;
+                                    for l in root.invite-libs : SettingToggle {
+                                        title: l.label;
+                                        subtitle: "";
+                                        on: l.selected;
+                                        clicked => { root.invite-access(l.id); }
+                                    }
+                                    if root.invite-no-lib : Text { text: @tr("Choose at least one library"); color: Palette.muted; font-size: 12px; }
+                                }
+                                if root.invite-server != "" && root.invite-jellyfin && root.invite-has-ratings : SettingChoice {
+                                    title: @tr("Age limit");
+                                    subtitle: @tr("Titles rated above it are hidden.");
+                                    value: root.invite-rating;
+                                    clicked => { root.choose("invite.rating", self.title); }
+                                }
+                                if root.invite-server != "" && root.invite-jellyfin : SettingToggle {
+                                    title: @tr("Downloads");
+                                    subtitle: @tr("Can download for offline");
+                                    on: root.invite-downloads;
+                                    clicked => { root.invite-access("downloads"); }
                                 }
                                 if root.invite-emailing : Field { placeholder: @tr("Personal note (optional): a few words in the email"); text <=> root.invite-note; }
                                 SettingChoice {
@@ -4294,7 +4324,7 @@ export component AppWindow inherits Window {
                                     Button {
                                         label: root.invite-busy ? (root.invite-emailing ? @tr("Sending…") : @tr("Creating…")) : (root.invite-emailing ? @tr("Send invitation") : @tr("Create link"));
                                         primary: true;
-                                        clicked => { if (!root.invite-busy) { root.admin-invite(); } }
+                                        clicked => { if (!root.invite-busy && !(root.invite-jellyfin && root.invite-no-lib)) { root.admin-invite(); } }
                                     }
                                 }
                                 if root.invite-sent-to != "" : Text { text: @tr("Sent to {}", root.invite-sent-to); color: Palette.accent; font-size: 17px; font-weight: 700; wrap: word-wrap; }

@@ -104,6 +104,18 @@ pub async fn create(
             ));
         }
     }
+    // Access chosen (rather than copied): only with a login to make; an empty choice of
+    // libraries would see nothing.
+    let access = r
+        .access
+        .clone()
+        .filter(|_| jellyfin.is_some() && like.is_none());
+    if access
+        .as_ref()
+        .is_some_and(|a| a.libraries.as_ref().is_some_and(Vec::is_empty))
+    {
+        return Err(bad("choose at least one library"));
+    }
     let note: Option<String> = r
         .note
         .as_deref()
@@ -139,6 +151,7 @@ pub async fn create(
         jellyfin: jellyfin.clone(),
         like_user: like,
         note: note.clone(),
+        access,
     };
     let (code, row) =
         s.db.create_invite_with(&id.user_key, days, uses, &extra)
@@ -293,7 +306,19 @@ pub async fn list(State(s): State<Shared>, Admin(id): Admin) -> Result<Json<Invi
         let Some((server, key)) = jellyfin_target(&s, &x.id) else {
             continue;
         };
-        let users = Jellyfin::new(&s.http, server, key)
+        let jf = Jellyfin::new(&s.http, server, key);
+        let libraries = jf
+            .media_folders()
+            .await
+            .map(|f| {
+                f.into_iter()
+                    .filter(|(_, _, kind)| kind != "boxsets" && kind != "playlists")
+                    .map(|(id, name, _)| keep_service::account::JellyfinLibrary { id, name })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let ratings = jf.rating_ages().await.unwrap_or_default();
+        let users = jf
             .users()
             .await
             .map(|u| {
@@ -316,6 +341,9 @@ pub async fn list(State(s): State<Shared>, Admin(id): Admin) -> Result<Json<Invi
             name: server.name.clone(),
             users,
             last_like: s.db.last_like(&id.user_key, &server.id).ok().flatten(),
+            libraries,
+            ratings,
+            last_access: s.db.last_access(&id.user_key, &server.id).ok().flatten(),
         });
     }
     let names = |key: &str| {
@@ -462,6 +490,13 @@ pub async fn make_jellyfin_login<'a>(
         && let Err(e) = jf.copy_policy(like, &new).await
     {
         eprintln!("[invite] could not copy a Jellyfin user's access: {e}");
+        remove_jellyfin_login(s, server, key, &new).await;
+        return Err(unreachable(e));
+    }
+    if let Some(a) = &invite.extra.access
+        && let Err(e) = jf.set_access(&new, a).await
+    {
+        eprintln!("[invite] could not set the Jellyfin login's access: {e}");
         remove_jellyfin_login(s, server, key, &new).await;
         return Err(unreachable(e));
     }

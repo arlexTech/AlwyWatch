@@ -10,9 +10,10 @@ use crate::InviteRow;
 struct Target {
     id: String,
     name: String,
-    /// (id, "Like sam: 2 libraries, up to 12") of the users whose access a new login can copy.
-    users: Vec<(String, String)>,
-    last_like: Option<String>,
+    /// (id, name) of its libraries, the age limits its ratings use, the access given last.
+    libraries: Vec<(String, String)>,
+    ratings: Vec<i32>,
+    last_access: Option<alwywatch_core::JellyfinAccess>,
 }
 
 /// An invitation in the list.
@@ -31,9 +32,12 @@ pub(super) struct InviteState {
     mail: bool,
     targets: Vec<Target>,
     target: usize,
-    /// Whose access the new Jellyfin login copies: `None` = not chosen (the last one used,
-    /// else Jellyfin's defaults), `Some("")` = Jellyfin's defaults.
-    like: Option<String>,
+    /// What the new Jellyfin login may watch: every library or `libs`, an age limit (None:
+    /// none), downloads. Set from the last invitation's when the server is chosen.
+    all_libs: bool,
+    libs: Vec<String>,
+    rating: Option<i32>,
+    downloads: bool,
     made: Vec<Made>,
     busy: bool,
     /// Bumped on every keystroke in the sign-up invitation field (debounce).
@@ -41,18 +45,28 @@ pub(super) struct InviteState {
 }
 
 impl InviteState {
-    /// The user whose access is copied ("" = Jellyfin's defaults).
-    fn like_shown(&self) -> String {
+    /// The access given last time on the chosen server, else Jellyfin's defaults.
+    fn start_access(&mut self) {
         let Some(t) = self.targets.get(self.target) else {
-            return String::new();
+            return;
         };
-        if let Some(l) = &self.like {
-            return l.clone();
-        }
-        t.last_like
-            .clone()
-            .filter(|l| t.users.iter().any(|(id, _)| id == l))
+        let a = t.last_access.as_ref();
+        let known: Vec<String> = a
+            .and_then(|a| a.libraries.clone())
             .unwrap_or_default()
+            .into_iter()
+            .filter(|l| t.libraries.iter().any(|(id, _)| id == l))
+            .collect();
+        self.all_libs = known.is_empty();
+        self.libs = if known.is_empty() {
+            t.libraries.iter().map(|(id, _)| id.clone()).collect()
+        } else {
+            known
+        };
+        self.rating = a
+            .and_then(|a| a.max_rating)
+            .filter(|r| t.ratings.contains(r));
+        self.downloads = a.is_none_or(|a| a.downloads);
     }
 }
 
@@ -70,15 +84,12 @@ pub(super) fn invite_code(typed: &str) -> String {
     }
 }
 
-/// What copying a person's Jellyfin access gives: "every library, up to 12" (as on the web).
-fn access_summary(libraries: Option<u32>, max_rating: Option<i32>) -> String {
-    let libs = match libraries {
-        None => tr!("every library"),
-        Some(n) => trn!("{n} library", "{n} libraries", n),
-    };
-    match max_rating {
-        None => tr!("{libraries}, no age limit", libraries = libs),
-        Some(r) => tr!("{libraries}, up to {age}", libraries = libs, age = r),
+/// An age limit as the menu says it.
+fn rating_label(r: Option<i32>) -> String {
+    match r {
+        None => tr!("No age limit"),
+        Some(0) => tr!("All ages only"),
+        Some(n) => tr!("Up to {n} years", n = n),
     }
 }
 
@@ -138,25 +149,23 @@ impl App {
                             .map(|j| Target {
                                 id: j.server_id,
                                 name: j.name,
-                                users: j
-                                    .users
+                                libraries: j
+                                    .libraries
                                     .into_iter()
-                                    .map(|u| {
-                                        let access = access_summary(u.libraries, u.max_rating);
-                                        let label = tr!(
-                                            "Like {name}: {access}",
-                                            name = u.name,
-                                            access = access
-                                        );
-                                        (u.id, label)
-                                    })
+                                    .map(|l| (l.id, l.name))
                                     .collect(),
-                                last_like: j.last_like,
+                                ratings: j.ratings,
+                                last_access: j.last_access,
                             })
                             .collect();
-                        s.target = chosen
-                            .and_then(|c| s.targets.iter().position(|x| x.id == c))
-                            .unwrap_or(0);
+                        let kept = chosen
+                            .as_ref()
+                            .and_then(|c| s.targets.iter().position(|x| &x.id == c));
+                        s.target = kept.unwrap_or(0);
+                        // A server chosen anew: its last access (what was set stays).
+                        if kept.is_none() {
+                            s.start_access();
+                        }
                         s.made = v
                             .invites
                             .into_iter()
@@ -189,13 +198,23 @@ impl App {
         let target = s.targets.get(s.target);
         ui.set_invite_server(sstr(target.map(|t| t.name.as_str()).unwrap_or_default()));
         ui.set_invite_server_many(s.targets.len() > 1);
-        let like = s.like_shown();
-        ui.set_invite_like(sstr(
-            target
-                .and_then(|t| t.users.iter().find(|(id, _)| *id == like))
-                .map(|(_, name)| name.clone())
-                .unwrap_or_else(|| tr!("Every library, no age limit")),
-        ));
+        let t = target;
+        ui.set_invite_all_libs(s.all_libs);
+        ui.set_invite_libs(ModelRc::new(VecModel::from(
+            t.map(|t| t.libraries.as_slice())
+                .unwrap_or_default()
+                .iter()
+                .map(|(id, name)| crate::PlayerTrack {
+                    id: sstr(id),
+                    label: sstr(name),
+                    selected: s.libs.contains(id),
+                })
+                .collect::<Vec<_>>(),
+        )));
+        ui.set_invite_no_lib(!s.all_libs && s.libs.is_empty());
+        ui.set_invite_rating(sstr(rating_label(s.rating)));
+        ui.set_invite_has_ratings(t.is_some_and(|t| !t.ratings.is_empty()));
+        ui.set_invite_downloads(s.downloads);
         let now = now_secs();
         let rows: Vec<InviteRow> = s
             .made
@@ -221,18 +240,17 @@ impl App {
                 .enumerate()
                 .map(|(i, t)| (i.to_string(), t.name.clone(), i == s.target))
                 .collect(),
-            "invite.like" => {
-                let now = s.like_shown();
-                let users = s
+            "invite.rating" => {
+                let ratings = s
                     .targets
                     .get(s.target)
-                    .map(|t| t.users.as_slice())
+                    .map(|t| t.ratings.clone())
                     .unwrap_or_default();
-                std::iter::once((String::new(), tr!("Every library, no age limit")))
-                    .chain(users.iter().cloned())
-                    .map(|(id, label)| {
-                        let on = id == now;
-                        (id, label, on)
+                std::iter::once(None)
+                    .chain(ratings.into_iter().map(Some))
+                    .map(|r| {
+                        let id = r.map(|r| r.to_string()).unwrap_or_default();
+                        (id, rating_label(r), r == s.rating)
                     })
                     .collect()
             }
@@ -253,16 +271,36 @@ impl App {
             "invite.server" => {
                 let mut st = self.state.borrow_mut();
                 let s = &mut st.invites;
-                if let Some(i) = id.parse().ok().filter(|i| *i < s.targets.len()) {
-                    if s.target != i {
-                        s.like = None;
-                    }
+                if let Some(i) = id.parse().ok().filter(|i| *i < s.targets.len())
+                    && s.target != i
+                {
                     s.target = i;
+                    s.start_access();
                 }
             }
-            "invite.like" => self.state.borrow_mut().invites.like = Some(id.to_owned()),
+            "invite.rating" => self.state.borrow_mut().invites.rating = id.parse().ok(),
             "invite.days" => self.ui().set_invite_days(id.parse().unwrap_or(7)),
             _ => return,
+        }
+        self.render_invites();
+    }
+
+    /// "Every library", a library's box, "Downloads".
+    pub(super) fn invite_access_toggle(&self, what: &str) {
+        {
+            let mut st = self.state.borrow_mut();
+            let s = &mut st.invites;
+            match what {
+                "all" => s.all_libs = !s.all_libs,
+                "downloads" => s.downloads = !s.downloads,
+                id => {
+                    if s.libs.iter().any(|l| l == id) {
+                        s.libs.retain(|l| l != id);
+                    } else {
+                        s.libs.push(id.to_owned());
+                    }
+                }
+            }
         }
         self.render_invites();
     }
@@ -270,7 +308,7 @@ impl App {
     /// "Send invitation" (with an email) or "Create link".
     pub(super) fn admin_invite(self: &Rc<Self>) {
         let ui = self.ui();
-        let (jellyfin, like, mail) = {
+        let (jellyfin, access, mail) = {
             let st = self.state.borrow();
             let s = &st.invites;
             if s.busy {
@@ -279,15 +317,17 @@ impl App {
             let target = s.targets.get(s.target).filter(|_| ui.get_invite_jellyfin());
             (
                 target.map(|t| t.id.clone()),
-                target.map(|_| s.like_shown()).filter(|l| !l.is_empty()),
+                target.map(|_| alwywatch_core::JellyfinAccess {
+                    libraries: (!s.all_libs).then(|| s.libs.clone()),
+                    max_rating: s.rating,
+                    downloads: s.downloads,
+                }),
                 s.mail,
             )
         };
         let email = Some(ui.get_invite_email().trim().to_owned()).filter(|e| mail && !e.is_empty());
         let note = email.is_some().then(|| ui.get_invite_note().to_string());
         let days = i64::from(ui.get_invite_days().max(1));
-        // One invitation, one person.
-        let uses = 1;
         self.state.borrow_mut().invites.busy = true;
         ui.set_invite_busy(true);
         ui.set_invite_made_message(SharedString::new());
@@ -298,7 +338,7 @@ impl App {
         let (core, this) = (self.core.clone(), Rc::downgrade(self));
         slint::spawn_local(async move {
             let r = core
-                .account_invite_send(email, jellyfin, like, note, days, uses)
+                .account_invite_give(email, jellyfin, access, note, days)
                 .await;
             let Some(t) = this.upgrade() else { return };
             t.state.borrow_mut().invites.busy = false;

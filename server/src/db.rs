@@ -95,7 +95,7 @@ CREATE TABLE IF NOT EXISTS log (
 ";
 
 /// Columns added after the first release (older databases get them on open).
-const ADDED_COLUMNS: [(&str, &str, &str); 12] = [
+const ADDED_COLUMNS: [(&str, &str, &str); 13] = [
     ("users", "custom_name", "TEXT"),
     ("users", "avatar_preset", "TEXT"),
     ("users", "avatar_type", "TEXT"),
@@ -107,6 +107,8 @@ const ADDED_COLUMNS: [(&str, &str, &str); 12] = [
     ("invites", "email", "TEXT"),
     ("invites", "jellyfin", "TEXT"),
     ("invites", "like_user", "TEXT"),
+    // What the Jellyfin login may watch (JSON, keep_service::account::JellyfinAccess).
+    ("invites", "access", "TEXT"),
     ("invites", "note", "TEXT"),
     ("invites", "used_by", "TEXT NOT NULL DEFAULT ''"),
     // Where "forgot password" sends its link (from the invitation, or set in the account).

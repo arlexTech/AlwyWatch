@@ -28,7 +28,8 @@ mod track_rules;
 mod tracks;
 
 pub use account::{
-    AccountSignedIn, AlwyAccount, KnownServer, QrCode, qr_code, qr_sign_in_code, quick_connect_url,
+    AccountSignedIn, AlwyAccount, JellyfinAccess, JellyfinLibrary, KnownServer, QrCode, qr_code,
+    qr_sign_in_code, quick_connect_url,
 };
 pub use app::*;
 pub use downloads::{DeleteRule, Download, DownloadState, EpisodeOf};
