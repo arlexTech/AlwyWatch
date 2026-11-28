@@ -180,6 +180,9 @@ pub struct InviteRequest {
     /// Jellyfin's defaults when none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub like: Option<String>,
+    /// What that login may watch (instead of `like`); Jellyfin's defaults when neither.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub access: Option<JellyfinAccess>,
     /// A few words from the admin, in the email.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
@@ -212,6 +215,25 @@ pub struct Invitations {
     pub invites: Vec<InviteItem>,
 }
 
+/// What a Jellyfin login made by an invitation may watch.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct JellyfinAccess {
+    /// The libraries' ids; None: every library (also those added later).
+    #[serde(default)]
+    pub libraries: Option<Vec<String>>,
+    /// The highest rating allowed (Jellyfin's score, an age); None: no limit.
+    #[serde(default)]
+    pub max_rating: Option<i32>,
+    #[serde(default = "yes")]
+    pub downloads: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct JellyfinLibrary {
+    pub id: String,
+    pub name: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JellyfinTarget {
     pub server_id: String,
@@ -221,6 +243,14 @@ pub struct JellyfinTarget {
     /// The user copied last time, to offer first.
     #[serde(default)]
     pub last_like: Option<String>,
+    /// Its libraries and age limits (the server's ratings, as ages), for `JellyfinAccess`.
+    #[serde(default)]
+    pub libraries: Vec<JellyfinLibrary>,
+    #[serde(default)]
+    pub ratings: Vec<i32>,
+    /// The access given last time, to offer again.
+    #[serde(default)]
+    pub last_access: Option<JellyfinAccess>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

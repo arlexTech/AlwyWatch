@@ -189,6 +189,46 @@ pub struct JellyfinTarget {
     pub users: Vec<JellyfinUser>,
     /// The user copied last time, to offer first.
     pub last_like: Option<String>,
+    /// Its libraries and age limits, for `account_invite_give`; the access given last time.
+    pub libraries: Vec<JellyfinLibrary>,
+    pub ratings: Vec<i32>,
+    pub last_access: Option<JellyfinAccess>,
+}
+
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct JellyfinLibrary {
+    pub id: String,
+    pub name: String,
+}
+
+/// What a Jellyfin login made by an invitation may watch.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct JellyfinAccess {
+    /// Library ids; None: every library.
+    pub libraries: Option<Vec<String>>,
+    /// Age limit (one of the target's `ratings`); None: no limit.
+    pub max_rating: Option<i32>,
+    pub downloads: bool,
+}
+
+impl From<account::JellyfinAccess> for JellyfinAccess {
+    fn from(a: account::JellyfinAccess) -> Self {
+        Self {
+            libraries: a.libraries,
+            max_rating: a.max_rating,
+            downloads: a.downloads,
+        }
+    }
+}
+
+impl From<JellyfinAccess> for account::JellyfinAccess {
+    fn from(a: JellyfinAccess) -> Self {
+        Self {
+            libraries: a.libraries,
+            max_rating: a.max_rating,
+            downloads: a.downloads,
+        }
+    }
 }
 
 #[derive(Debug, Clone, uniffi::Record)]
@@ -267,6 +307,16 @@ impl From<account::Invitations> for Invitations {
                         })
                         .collect(),
                     last_like: t.last_like,
+                    libraries: t
+                        .libraries
+                        .into_iter()
+                        .map(|l| JellyfinLibrary {
+                            id: l.id,
+                            name: l.name,
+                        })
+                        .collect(),
+                    ratings: t.ratings,
+                    last_access: t.last_access.map(Into::into),
                 })
                 .collect(),
             invites: v
@@ -308,6 +358,32 @@ impl AlwyWatch {
                 None => c.keep()?,
             };
             f(client).await
+        })
+        .await
+    }
+}
+
+impl AlwyWatch {
+    /// Sends an invitation (shared by the exported calls above).
+    async fn invite(&self, request: account::InviteRequest) -> Result<AccountInvite> {
+        let emailing = request.email.is_some();
+        self.admin_call(move |k| async move {
+            k.account_invite_with(&request)
+                .await
+                .map(AccountInvite::from)
+                .map_err(|e| match e {
+                    net::Error::Status { status: 501 } if emailing => CoreError::Invalid {
+                        detail: i18n::tr!(
+                            "Set up email and this site's address in Server settings (web app) first."
+                        ),
+                    },
+                    net::Error::Status { status: 502 } if emailing => CoreError::Invalid {
+                        detail: i18n::tr!(
+                            "The email could not be sent. Check the email settings in Server settings (web app)."
+                        ),
+                    },
+                    e => explain(e, false),
+                })
         })
         .await
     }
@@ -440,33 +516,39 @@ impl AlwyWatch {
         days: i64,
         uses: i64,
     ) -> Result<AccountInvite> {
-        let request = account::InviteRequest {
+        self.invite(account::InviteRequest {
             days,
             uses,
             email: given(email),
             jellyfin: given(jellyfin),
             like: given(like),
+            access: None,
             note: given(note),
             lang: Some(i18n::language().to_owned()),
-        };
-        let emailing = request.email.is_some();
-        self.admin_call(move |k| async move {
-            k.account_invite_with(&request)
-                .await
-                .map(AccountInvite::from)
-                .map_err(|e| match e {
-                    net::Error::Status { status: 501 } if emailing => CoreError::Invalid {
-                        detail: i18n::tr!(
-                            "Set up email and this site's address in Server settings (web app) first."
-                        ),
-                    },
-                    net::Error::Status { status: 502 } if emailing => CoreError::Invalid {
-                        detail: i18n::tr!(
-                            "The email could not be sent. Check the email settings in Server settings (web app)."
-                        ),
-                    },
-                    e => explain(e, false),
-                })
+        })
+        .await
+    }
+
+    /// Admins: an invitation for one person, emailed to `email` (in this app's language) or
+    /// a link, valid `days` days. With `jellyfin` (a server id from `account_invitations`) it
+    /// also makes a Jellyfin login there with `access` (Jellyfin's defaults when none).
+    pub async fn account_invite_give(
+        &self,
+        email: Option<String>,
+        jellyfin: Option<String>,
+        access: Option<JellyfinAccess>,
+        note: Option<String>,
+        days: i64,
+    ) -> Result<AccountInvite> {
+        self.invite(account::InviteRequest {
+            days,
+            uses: 1,
+            email: given(email),
+            jellyfin: given(jellyfin),
+            like: None,
+            access: access.map(Into::into),
+            note: given(note),
+            lang: Some(i18n::language().to_owned()),
         })
         .await
     }

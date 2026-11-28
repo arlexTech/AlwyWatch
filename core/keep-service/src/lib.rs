@@ -739,6 +739,7 @@ impl KeepClient {
             email: None,
             jellyfin: None,
             like: None,
+            access: None,
             note: None,
             lang: None,
         })

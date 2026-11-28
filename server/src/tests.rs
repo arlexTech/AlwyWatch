@@ -4172,6 +4172,154 @@ async fn an_invitation_makes_the_jellyfin_login_too() {
 }
 
 #[tokio::test]
+async fn an_invitation_gives_the_access_chosen() {
+    let e = env().await;
+    Mock::given(method("GET"))
+        .and(path("/Users"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!([
+            {"Id": "ja", "Name": "alice", "Policy": {"IsAdministrator": true}}
+        ])))
+        .mount(&e.jf)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/Library/MediaFolders"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({"Items": [
+            {"Id": "coll", "Name": "Collections", "CollectionType": "boxsets"},
+            {"Id": "films", "Name": "Movies", "CollectionType": "movies"},
+            {"Id": "pl", "Name": "Playlists", "CollectionType": "playlists"},
+            {"Id": "shows", "Name": "Shows", "CollectionType": "tvshows"}
+        ]})))
+        .mount(&e.jf)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/Localization/ParentalRatings"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!([
+            {"Name": "Unrated"},
+            {"Name": "FR-12", "Value": 12, "RatingScore": {"score": 12}},
+            {"Name": "PG-13", "RatingScore": {"score": 13}},
+            {"Name": "DE-12", "Value": 12},
+            {"Name": "XXX", "Value": 1000}
+        ])))
+        .mount(&e.jf)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/Users/New"))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(json!({"Id": "jn", "Name": "newbie"})),
+        )
+        .expect(1)
+        .mount(&e.jf)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/Users/jn"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "Id": "jn",
+            "Policy": {"EnableAllFolders": true, "EnabledFolders": [], "EnableContentDownloading": true,
+                "AuthenticationProviderId": "auth-default"}
+        })))
+        .mount(&e.jf)
+        .await;
+    // Movies only (collections and playlists come with it), up to 12, no downloads.
+    Mock::given(method("POST"))
+        .and(path("/Users/jn/Policy"))
+        .and(body_json(json!({
+            "EnableAllFolders": false, "EnabledFolders": ["coll", "films", "pl"],
+            "MaxParentalRating": 12, "EnableContentDownloading": false,
+            "AuthenticationProviderId": "auth-default"
+        })))
+        .respond_with(ResponseTemplate::new(204))
+        .expect(1)
+        .mount(&e.jf)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/Users/AuthenticateByName"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_body_json(json!({"AccessToken": "jf-newbie", "User": {}})),
+        )
+        .mount(&e.jf)
+        .await;
+    Mock::given(path("/Users/Me"))
+        .and(header_regex("authorization", "Token=\"jf-newbie\"$"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(
+            json!({"Id": "jn", "Name": "newbie", "Policy": {"IsAdministrator": false}}),
+        ))
+        .with_priority(1)
+        .mount(&e.jf)
+        .await;
+    Mock::given(path("/Sessions/Logout"))
+        .respond_with(ResponseTemplate::new(204))
+        .mount(&e.jf)
+        .await;
+
+    // The libraries to choose from (no collections or playlists) and the ages.
+    let (st, list) = e
+        .call("GET", "/v1/account/invites", "jfsrv", "jf-alice", None)
+        .await;
+    assert_eq!(st, StatusCode::OK, "{list}");
+    let jfsrv = list["jellyfin"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|j| j["server_id"] == "jfsrv")
+        .unwrap()
+        .clone();
+    assert_eq!(
+        jfsrv["libraries"],
+        json!([{"id": "films", "name": "Movies"}, {"id": "shows", "name": "Shows"}])
+    );
+    assert_eq!(jfsrv["ratings"], json!([12, 13]));
+
+    // No library at all: refused.
+    let (st, _) = e
+        .call(
+            "POST",
+            "/v1/account/invites",
+            "jfsrv",
+            "jf-alice",
+            Some(json!({"jellyfin": "jfsrv", "access": {"libraries": [], "downloads": true}})),
+        )
+        .await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+
+    let access = json!({"libraries": ["films"], "max_rating": 12, "downloads": false});
+    let (st, inv) = e
+        .call(
+            "POST",
+            "/v1/account/invites",
+            "jfsrv",
+            "jf-alice",
+            Some(json!({"jellyfin": "jfsrv", "access": access})),
+        )
+        .await;
+    assert_eq!(st, StatusCode::OK, "{inv}");
+    let code = inv["code"].as_str().unwrap().to_owned();
+    // Offered again next time.
+    let (_, list) = e
+        .call("GET", "/v1/account/invites", "jfsrv", "jf-alice", None)
+        .await;
+    let jfsrv = list["jellyfin"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|j| j["server_id"] == "jfsrv")
+        .unwrap()
+        .clone();
+    assert_eq!(jfsrv["last_access"], access);
+
+    let (st, _, r) = e
+        .anon(
+            "POST",
+            "/v1/account/register",
+            None,
+            Some(json!({"username": "newbie", "password": "password1", "invite": code})),
+        )
+        .await;
+    assert_eq!(st, StatusCode::OK, "{r}");
+    assert_eq!(r["jellyfin"]["username"], "newbie");
+}
+
+#[tokio::test]
 async fn a_family_can_all_sign_up_but_failures_are_limited() {
     let e = env().await;
     let (st, inv) = e

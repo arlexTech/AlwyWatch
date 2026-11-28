@@ -5765,39 +5765,22 @@ msgstr "La copie s'est arrêtée : {error}"
 
 #: desktop/src/app/invites.rs
 #: web/src/admin.rs
-msgid "{n} library"
-msgid_plural "{n} libraries"
-msgstr[0] "{n} bibliothèque"
-msgstr[1] "{n} bibliothèques"
+msgid "No age limit"
+msgstr "Sans limite d’âge"
 
 #: desktop/src/app/invites.rs
 #: web/src/admin.rs
-msgid "every library"
-msgstr "toutes les bibliothèques"
+msgid "All ages only"
+msgstr "Tous publics uniquement"
 
 #: desktop/src/app/invites.rs
 #: web/src/admin.rs
-msgid "{libraries}, no age limit"
-msgstr "{libraries}, sans limite d’âge"
-
-#: desktop/src/app/invites.rs
-#: web/src/admin.rs
-msgid "{libraries}, up to {age}"
-msgstr "{libraries}, jusqu’à {age} ans"
+msgid "Up to {n} years"
+msgstr "Jusqu’à {n} ans"
 
 #: desktop/src/app/invites.rs
 msgid "Ends in {time}"
 msgstr "Se termine dans {time}"
-
-#: desktop/src/app/invites.rs
-#: web/src/admin.rs
-msgid "Like {name}: {access}"
-msgstr "Comme {name} : {access}"
-
-#: desktop/src/app/invites.rs
-#: web/src/admin.rs
-msgid "Every library, no age limit"
-msgstr "Toutes les bibliothèques, sans limite d’âge"
 
 #: desktop/src/app/invites.rs
 msgid "{inviter} invited you"
@@ -7489,14 +7472,40 @@ msgid "Same username and password as their AlwyWatch account."
 msgstr "Mêmes nom d'utilisateur et mot de passe que son compte AlwyWatch."
 
 #: web/src/admin.rs
+#: web/src/main.rs
 #: desktop/ui/app.slint
-msgid "What they can watch"
-msgstr "Ce que la personne pourra regarder"
+msgid "Libraries"
+msgstr "Bibliothèques"
 
 #: web/src/admin.rs
 #: desktop/ui/app.slint
-msgid "Which Jellyfin libraries they see and up to which age rating. Copying someone also copies whether they may download; never admin rights."
-msgstr "Les bibliothèques Jellyfin visibles et la limite d’âge. Copier quelqu’un copie aussi le droit de télécharger, jamais les droits d’administration."
+msgid "Every library"
+msgstr "Toutes les bibliothèques"
+
+#: web/src/admin.rs
+#: desktop/ui/app.slint
+msgid "Also those added later."
+msgstr "Y compris celles ajoutées plus tard."
+
+#: web/src/admin.rs
+#: desktop/ui/app.slint
+msgid "Choose at least one library"
+msgstr "Choisissez au moins une bibliothèque"
+
+#: web/src/admin.rs
+#: desktop/ui/app.slint
+msgid "Age limit"
+msgstr "Limite d’âge"
+
+#: web/src/admin.rs
+#: desktop/ui/app.slint
+msgid "Titles rated above it are hidden."
+msgstr "Les titres classés au-dessus sont masqués."
+
+#: web/src/admin.rs
+#: desktop/ui/app.slint
+msgid "Can download for offline"
+msgstr "Peut télécharger pour regarder hors ligne"
 
 #: web/src/admin.rs
 msgid "A few words in the email."
@@ -7982,11 +7991,6 @@ msgstr "Introuvable"
 #: web/src/main.rs
 msgid "Menu"
 msgstr "Menu"
-
-#: web/src/main.rs
-#: desktop/ui/app.slint
-msgid "Libraries"
-msgstr "Bibliothèques"
 
 #: web/src/main.rs
 msgid "{name} on {server} was signed out by the server."
@@ -9391,6 +9395,32 @@ msgstr "Ce fichier ne peut pas être lu sur cet appareil."
 #: ios/AlwyWatch/Sync.swift
 msgid "Keep AlwyWatch open until it ends: iOS pauses it shortly after you leave the app."
 msgstr "Gardez AlwyWatch ouvert jusqu'à la fin : iOS le met en pause peu après que vous quittez l'app."
+
+#~ msgid "{n} library"
+#~ msgid_plural "{n} libraries"
+#~ msgstr[0] "{n} bibliothèque"
+#~ msgstr[1] "{n} bibliothèques"
+
+#~ msgid "every library"
+#~ msgstr "toutes les bibliothèques"
+
+#~ msgid "{libraries}, no age limit"
+#~ msgstr "{libraries}, sans limite d’âge"
+
+#~ msgid "{libraries}, up to {age}"
+#~ msgstr "{libraries}, jusqu’à {age} ans"
+
+#~ msgid "Like {name}: {access}"
+#~ msgstr "Comme {name} : {access}"
+
+#~ msgid "Every library, no age limit"
+#~ msgstr "Toutes les bibliothèques, sans limite d’âge"
+
+#~ msgid "What they can watch"
+#~ msgstr "Ce que la personne pourra regarder"
+
+#~ msgid "Which Jellyfin libraries they see and up to which age rating. Copying someone also copies whether they may download; never admin rights."
+#~ msgstr "Les bibliothèques Jellyfin visibles et la limite d’âge. Copier quelqu’un copie aussi le droit de télécharger, jamais les droits d’administration."
 
 #~ msgid "Libraries and parental ratings are copied from this person."
 #~ msgstr "Les bibliothèques et le contrôle parental sont copiés de cette personne."

@@ -1105,18 +1105,6 @@ fn day(t: i64) -> String {
         .unwrap_or_default()
 }
 
-/// What copying a person's Jellyfin access gives: "every library, up to 12".
-fn access_summary(libraries: Option<u32>, max_rating: Option<i32>) -> String {
-    let libs = match libraries {
-        None => tr!("every library"),
-        Some(n) => trn!("{n} library", "{n} libraries", n as i64),
-    };
-    match max_rating {
-        None => tr!("{libraries}, no age limit", libraries = libs),
-        Some(r) => tr!("{libraries}, up to {age}", libraries = libs, age = r),
-    }
-}
-
 /// Settings → Admin → Invitations: invite someone by email or with a link, with a Jellyfin
 /// login made at the same time; the invitations, which can be ended.
 #[component]
@@ -1125,9 +1113,37 @@ pub fn Invitations() -> impl IntoView {
     let version = RwSignal::new(0u32);
     let email = RwSignal::new(String::new());
     let with_jellyfin = RwSignal::new(true);
-    // The Jellyfin server and the user whose access is copied ("" = Jellyfin's defaults).
+    // The Jellyfin server, and what the login made there may watch: every library or those
+    // chosen, an age limit (None: none), downloads.
     let server = RwSignal::new(String::new());
-    let like = RwSignal::new(String::new());
+    let all_libs = RwSignal::new(true);
+    let libs = RwSignal::new(Vec::<String>::new());
+    let max_rating = RwSignal::new(None::<i32>);
+    let downloads = RwSignal::new(true);
+    // The access given last time on that server (else Jellyfin's defaults).
+    let start_access = move |t: &account::JellyfinTarget| {
+        let a = t.last_access.clone();
+        let known: Vec<String> = a
+            .as_ref()
+            .and_then(|a| a.libraries.clone())
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|l| t.libraries.iter().any(|x| &x.id == l))
+            .collect();
+        let chosen = a.as_ref().is_some_and(|a| a.libraries.is_some()) && !known.is_empty();
+        all_libs.try_set(!chosen);
+        libs.try_set(if chosen {
+            known
+        } else {
+            t.libraries.iter().map(|l| l.id.clone()).collect()
+        });
+        max_rating.try_set(
+            a.as_ref()
+                .and_then(|a| a.max_rating)
+                .filter(|r| t.ratings.contains(r)),
+        );
+        downloads.try_set(a.as_ref().is_none_or(|a| a.downloads));
+    };
     let note = RwSignal::new(String::new());
     let days = RwSignal::new(7i64);
     // The list of invitations: "all", "pending", "accepted", "ended".
@@ -1147,12 +1163,7 @@ pub fn Invitations() -> impl IntoView {
                 && let Some(t) = inv.jellyfin.first()
             {
                 server.try_set(t.server_id.clone());
-                like.try_set(
-                    t.last_like
-                        .clone()
-                        .filter(|l| t.users.iter().any(|u| &u.id == l))
-                        .unwrap_or_default(),
-                );
+                start_access(t);
             }
             list.try_set(Some(r.map_err(|e| admin_error(&e))));
         });
@@ -1174,7 +1185,12 @@ pub fn Invitations() -> impl IntoView {
             days: days.get_untracked(),
             // One invitation, one person.
             uses: 1,
-            like: jellyfin.as_ref().and_then(|_| some(like.get_untracked())),
+            like: None,
+            access: jellyfin.as_ref().map(|_| account::JellyfinAccess {
+                libraries: (!all_libs.get_untracked()).then(|| libs.get_untracked()),
+                max_rating: max_rating.get_untracked(),
+                downloads: downloads.get_untracked(),
+            }),
             jellyfin,
             note: to
                 .as_ref()
@@ -1275,7 +1291,11 @@ pub fn Invitations() -> impl IntoView {
                                     <Show when=move || with_jellyfin.get()>
                                         {(!one).then(|| view! {
                                             <label>{tr!("On")}
-                                                <select prop:value=move || server.get() on:change=move |ev| { server.set(event_target_value(&ev)); like.set(String::new()) }>
+                                                <select prop:value=move || server.get() on:change=move |ev| {
+                                                    let id = event_target_value(&ev);
+                                                    if let Some(t) = targets().into_iter().find(|t| t.server_id == id) { start_access(&t); }
+                                                    server.set(id);
+                                                }>
                                                     {tg.iter().map(|t| { let id = t.server_id.clone(); view! {
                                                         <option value=t.server_id.clone() selected=move || server.get() == id>{t.name.clone()}</option>
                                                     }}).collect_view()}
@@ -1285,18 +1305,48 @@ pub fn Invitations() -> impl IntoView {
                                         {
                                             let tg = tg2.clone();
                                             move || {
-                                                let users = tg.iter().find(|t| t.server_id == server.get()).map(|t| t.users.clone()).unwrap_or_default();
+                                                let t = tg.iter().find(|t| t.server_id == server.get()).cloned();
+                                                let (libraries, ratings) = t.map(|t| (t.libraries, t.ratings)).unwrap_or_default();
                                                 view! {
-                                                    <label>{tr!("What they can watch")}
-                                                        <select prop:value=move || like.get() on:change=move |ev| like.set(event_target_value(&ev))>
-                                                            <option value="" selected=move || like.get().is_empty()>{tr!("Every library, no age limit")}</option>
-                                                            {users.into_iter().map(|u| { let id = u.id.clone(); view! {
-                                                                <option value=u.id.clone() selected=move || like.get() == id>{
-                                                                    tr!("Like {name}: {access}", name = u.name.clone(), access = access_summary(u.libraries, u.max_rating))
+                                                    <fieldset class="access">
+                                                        <legend>{tr!("Libraries")}</legend>
+                                                        <label class="row toggle">
+                                                            <div>{tr!("Every library")}<div class="muted small">{tr!("Also those added later.")}</div></div>
+                                                            <input type="checkbox" prop:checked=move || all_libs.get() on:change=move |ev| all_libs.set(event_target_checked(&ev)) />
+                                                        </label>
+                                                        <Show when=move || !all_libs.get()>
+                                                            {libraries.iter().map(|l| {
+                                                                let (id, id2) = (l.id.clone(), l.id.clone());
+                                                                view! {
+                                                                    <label class="check">
+                                                                        <input type="checkbox" prop:checked=move || libs.with(|v| v.contains(&id))
+                                                                            on:change=move |ev| {
+                                                                                let on = event_target_checked(&ev);
+                                                                                libs.update(|v| { v.retain(|x| x != &id2); if on { v.push(id2.clone()); } });
+                                                                            } />
+                                                                        {l.name.clone()}
+                                                                    </label>
+                                                                }
+                                                            }).collect_view()}
+                                                            <Show when=move || libs.with(Vec::is_empty)>
+                                                                <span class="hint">{tr!("Choose at least one library")}</span>
+                                                            </Show>
+                                                        </Show>
+                                                    </fieldset>
+                                                    <label>{tr!("Age limit")}
+                                                        <select on:change=move |ev| max_rating.set(event_target_value(&ev).parse().ok())>
+                                                            <option value="" selected=move || max_rating.get().is_none()>{tr!("No age limit")}</option>
+                                                            {ratings.into_iter().map(|r| view! {
+                                                                <option value=r.to_string() selected=move || max_rating.get() == Some(r)>{
+                                                                    if r == 0 { tr!("All ages only") } else { tr!("Up to {n} years", n = r) }
                                                                 }</option>
-                                                            }}).collect_view()}
+                                                            }).collect_view()}
                                                         </select>
-                                                        <span class="hint">{tr!("Which Jellyfin libraries they see and up to which age rating. Copying someone also copies whether they may download; never admin rights.")}</span>
+                                                        <span class="hint">{tr!("Titles rated above it are hidden.")}</span>
+                                                    </label>
+                                                    <label class="row toggle">
+                                                        <div>{tr!("Downloads")}<div class="muted small">{tr!("Can download for offline")}</div></div>
+                                                        <input type="checkbox" prop:checked=move || downloads.get() on:change=move |ev| downloads.set(event_target_checked(&ev)) />
                                                     </label>
                                                 }
                                             }
@@ -1321,7 +1371,7 @@ pub fn Invitations() -> impl IntoView {
                                 <p class="muted small"><A href="/settings/admin/server#signup">{tr!("Set this site's address in Server settings so invitations come with a link.")}</A></p>
                             })}
                             <div class="actions">
-                                <button class="primary" type="submit" disabled=move || busy.get()>
+                                <button class="primary" type="submit" disabled=move || busy.get() || (with_jellyfin.get() && !targets().is_empty() && !all_libs.get() && libs.with(Vec::is_empty))>
                                     {move || if by_email() { tr!("Send invitation") } else { tr!("Create link") }}
                                 </button>
                             </div>

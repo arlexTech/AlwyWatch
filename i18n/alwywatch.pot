@@ -5760,38 +5760,21 @@ msgstr ""
 
 #: desktop/src/app/invites.rs
 #: web/src/admin.rs
-msgid "{n} library"
-msgid_plural "{n} libraries"
-msgstr[0] ""
-msgstr[1] ""
-
-#: desktop/src/app/invites.rs
-#: web/src/admin.rs
-msgid "every library"
+msgid "No age limit"
 msgstr ""
 
 #: desktop/src/app/invites.rs
 #: web/src/admin.rs
-msgid "{libraries}, no age limit"
+msgid "All ages only"
 msgstr ""
 
 #: desktop/src/app/invites.rs
 #: web/src/admin.rs
-msgid "{libraries}, up to {age}"
+msgid "Up to {n} years"
 msgstr ""
 
 #: desktop/src/app/invites.rs
 msgid "Ends in {time}"
-msgstr ""
-
-#: desktop/src/app/invites.rs
-#: web/src/admin.rs
-msgid "Like {name}: {access}"
-msgstr ""
-
-#: desktop/src/app/invites.rs
-#: web/src/admin.rs
-msgid "Every library, no age limit"
 msgstr ""
 
 #: desktop/src/app/invites.rs
@@ -7484,13 +7467,39 @@ msgid "Same username and password as their AlwyWatch account."
 msgstr ""
 
 #: web/src/admin.rs
+#: web/src/main.rs
 #: desktop/ui/app.slint
-msgid "What they can watch"
+msgid "Libraries"
 msgstr ""
 
 #: web/src/admin.rs
 #: desktop/ui/app.slint
-msgid "Which Jellyfin libraries they see and up to which age rating. Copying someone also copies whether they may download; never admin rights."
+msgid "Every library"
+msgstr ""
+
+#: web/src/admin.rs
+#: desktop/ui/app.slint
+msgid "Also those added later."
+msgstr ""
+
+#: web/src/admin.rs
+#: desktop/ui/app.slint
+msgid "Choose at least one library"
+msgstr ""
+
+#: web/src/admin.rs
+#: desktop/ui/app.slint
+msgid "Age limit"
+msgstr ""
+
+#: web/src/admin.rs
+#: desktop/ui/app.slint
+msgid "Titles rated above it are hidden."
+msgstr ""
+
+#: web/src/admin.rs
+#: desktop/ui/app.slint
+msgid "Can download for offline"
 msgstr ""
 
 #: web/src/admin.rs
@@ -7976,11 +7985,6 @@ msgstr ""
 
 #: web/src/main.rs
 msgid "Menu"
-msgstr ""
-
-#: web/src/main.rs
-#: desktop/ui/app.slint
-msgid "Libraries"
 msgstr ""
 
 #: web/src/main.rs

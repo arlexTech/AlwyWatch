@@ -611,3 +611,10 @@ code.wrap { overflow-wrap: anywhere; font-size: .85rem; background: var(--surfac
 /* The person's avatar in the top bar (one profile on this device). */
 .me-link { display: inline-flex; border-radius: 50%; }
 .me-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Invitations: what the Jellyfin login may watch. */
+fieldset.access { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+fieldset.access legend { padding: 0; margin-bottom: 6px; color: var(--muted); font-size: .9rem; }
+.form label.check { flex-direction: row; color: var(--text); font-size: 1rem; }
+label.check { display: flex; align-items: center; gap: 10px; padding: 6px 2px; cursor: pointer; }
+label.check input { width: 20px; height: 20px; accent-color: var(--accent); margin: 0; }

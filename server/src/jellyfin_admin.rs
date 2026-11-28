@@ -152,6 +152,98 @@ impl<'a> Jellyfin<'a> {
         .await
     }
 
+    /// The libraries: (id, name, kind); collections and playlists included.
+    pub async fn media_folders(&self) -> Result<Vec<(String, String, String)>, net::Error> {
+        #[derive(Deserialize)]
+        #[serde(rename_all = "PascalCase")]
+        struct Folder {
+            id: String,
+            name: String,
+            #[serde(default)]
+            collection_type: Option<String>,
+        }
+        #[derive(Deserialize)]
+        #[serde(rename_all = "PascalCase")]
+        struct Folders {
+            items: Vec<Folder>,
+        }
+        let f: Folders = net::send_json(self.req(Method::GET, "/Library/MediaFolders")).await?;
+        Ok(f.items
+            .into_iter()
+            .map(|f| (f.id, f.name, f.collection_type.unwrap_or_default()))
+            .collect())
+    }
+
+    /// The age limits the server's ratings use (6, 12, 16…; 0: all ages only).
+    pub async fn rating_ages(&self) -> Result<Vec<i32>, net::Error> {
+        let list: Vec<Value> =
+            net::send_json(self.req(Method::GET, "/Localization/ParentalRatings")).await?;
+        let mut ages: Vec<i32> = list
+            .iter()
+            .filter_map(|r| {
+                r.get("Value")
+                    .and_then(Value::as_i64)
+                    .or_else(|| r.pointer("/RatingScore/score").and_then(Value::as_i64))
+            })
+            // Above 18: adult and banned ratings, not ages.
+            .filter(|v| (0..=18).contains(v))
+            .map(|v| v as i32)
+            .collect();
+        ages.sort_unstable();
+        ages.dedup();
+        Ok(ages)
+    }
+
+    /// Gives `id` this access: libraries (collections and playlists come with any), age limit,
+    /// downloads. Libraries gone since the invitation are left out.
+    pub async fn set_access(
+        &self,
+        id: &str,
+        access: &keep_service::account::JellyfinAccess,
+    ) -> Result<(), net::Error> {
+        let u: Value =
+            net::send_json(self.req(Method::GET, &format!("/Users/{}", net::percent_encode(id))))
+                .await?;
+        let mut p = u
+            .get("Policy")
+            .cloned()
+            .filter(Value::is_object)
+            .ok_or(net::Error::Status { status: 502 })?;
+        let o = p
+            .as_object_mut()
+            .ok_or(net::Error::Status { status: 502 })?;
+        match &access.libraries {
+            None => {
+                o.insert("EnableAllFolders".into(), true.into());
+            }
+            Some(chosen) => {
+                let folders = self.media_folders().await?;
+                let ids: Vec<Value> = folders
+                    .into_iter()
+                    .filter(|(fid, _, kind)| {
+                        chosen.contains(fid) || kind == "boxsets" || kind == "playlists"
+                    })
+                    .map(|(fid, _, _)| fid.into())
+                    .collect();
+                o.insert("EnableAllFolders".into(), false.into());
+                o.insert("EnabledFolders".into(), Value::Array(ids));
+            }
+        }
+        o.insert(
+            "MaxParentalRating".into(),
+            access.max_rating.map_or(Value::Null, Value::from),
+        );
+        o.insert("EnableContentDownloading".into(), access.downloads.into());
+        send_empty(
+            self.req(
+                Method::POST,
+                &format!("/Users/{}/Policy", net::percent_encode(id)),
+            )
+            .json(&p),
+        )
+        .await
+    }
+
     pub async fn delete(&self, id: &str) -> Result<(), net::Error> {
         send_empty(self.req(
             Method::DELETE,
