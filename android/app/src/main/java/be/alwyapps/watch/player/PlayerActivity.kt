@@ -236,6 +236,8 @@ class PlayerActivity : ComponentActivity() {
             },
         )
         val start = intent.getLongExtra(EXTRA_START, 0L)
+        be.alwyapps.watch.ui.Images
+            .trimForPlayback()
         lifecycleScope.launch {
             core = services.core.await()
             // New invitations while watching: a short note (the full prompt waits in the app).
@@ -565,6 +567,7 @@ class PlayerActivity : ComponentActivity() {
             ExoPlayer
                 .Builder(this)
                 .setTrackSelector(selector)
+                .setLoadControl(loadControl())
                 .setAudioAttributes(
                     AudioAttributes
                         .Builder()
@@ -667,6 +670,24 @@ class PlayerActivity : ComponentActivity() {
                     delay(500)
                 }
             }
+    }
+
+    /**
+     * The read-ahead buffer, sized to the app's heap: Media3's default for a video is ~144 MB
+     * of Java heap, most of a 2 GB TV's limit (192 MB) and what pushed it into swap while
+     * playing. A third of the heap still holds several seconds of a 4K remux; big phones keep
+     * the default.
+     */
+    private fun loadControl(): androidx.media3.exoplayer.LoadControl {
+        val heapMb = (getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager).memoryClass
+        val bytes = heapMb * 1024 * 1024 / 3
+        val defaultBytes =
+            androidx.media3.exoplayer.DefaultLoadControl.DEFAULT_VIDEO_BUFFER_SIZE +
+                androidx.media3.exoplayer.DefaultLoadControl.DEFAULT_AUDIO_BUFFER_SIZE
+        return androidx.media3.exoplayer.DefaultLoadControl
+            .Builder()
+            .apply { if (bytes < defaultBytes) setTargetBufferBytes(bytes.coerceAtLeast(MIN_BUFFER_BYTES)) }
+            .build()
     }
 
     private val listener =
@@ -2169,6 +2190,9 @@ class PlayerActivity : ComponentActivity() {
 private fun MediaSource.streamed() = direct.url.startsWith("http")
 
 private const val MAX_NETWORK_RETRIES = 3
+
+/** The smallest read-ahead buffer (see loadControl): ~5 s of a 50 Mb/s file. */
+private const val MIN_BUFFER_BYTES = 32 * 1024 * 1024
 
 /** How long a conversion waits for its subtitle before starting without it. */
 private const val SUBTITLE_WAIT_MS = 3000L
