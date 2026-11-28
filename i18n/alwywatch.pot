@@ -1402,18 +1402,18 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/DashboardScreen.kt
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/ForeverScreen.kt
-msgid "{n} person"
-msgid_plural "{n} people"
-msgstr[0] ""
-msgstr[1] ""
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: desktop/src/app/invites.rs
 #: ios/AlwyWatch/Admin.swift
 msgid "Valid {n} day, for {count}. In AlwyWatch: Add a profile → Create an AlwyWatch account."
 msgid_plural "Valid {n} days, for {count}. In AlwyWatch: Add a profile → Create an AlwyWatch account."
+msgstr[0] ""
+msgstr[1] ""
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/DashboardScreen.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/ForeverScreen.kt
+msgid "{n} person"
+msgid_plural "{n} people"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -1702,18 +1702,51 @@ msgid "Jellyfin server"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
-#: ios/AlwyWatch/Admin.swift
-msgid "With the same access as"
+#: web/src/admin.rs
+#: web/src/main.rs
+msgid "Libraries"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
-#: ios/AlwyWatch/Admin.swift
-msgid "Jellyfin's defaults"
+#: web/src/admin.rs
+#: desktop/ui/app.slint
+msgid "Every library"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
-#: ios/AlwyWatch/Admin.swift
-msgid "Libraries, parental rating and permissions are copied from this user"
+#: web/src/admin.rs
+#: desktop/ui/app.slint
+msgid "Choose at least one library"
+msgstr ""
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
+#: web/src/admin.rs
+#: desktop/ui/app.slint
+msgid "Age limit"
+msgstr ""
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
+#: desktop/src/app/invites.rs
+#: web/src/admin.rs
+msgid "No age limit"
+msgstr ""
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
+#: desktop/src/app/invites.rs
+#: web/src/admin.rs
+msgid "All ages only"
+msgstr ""
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
+#: desktop/src/app/invites.rs
+#: web/src/admin.rs
+msgid "Up to {n} years"
+msgstr ""
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
+#: web/src/admin.rs
+#: desktop/ui/app.slint
+msgid "Can download for offline"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
@@ -1731,11 +1764,6 @@ msgstr ""
 #: web/src/admin.rs
 #: desktop/ui/app.slint
 msgid "Valid for"
-msgstr ""
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
-#: ios/AlwyWatch/Admin.swift
-msgid "How many people"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
@@ -1786,14 +1814,30 @@ msgid "Share"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
-#: ios/AlwyWatch/Admin.swift
-msgid "Until {date}"
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/ForeverScreen.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
+msgid "All"
+msgstr ""
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
+#: web/src/admin.rs
+msgid "Pending"
+msgstr ""
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
+#: web/src/admin.rs
+msgid "Accepted"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: desktop/src/app/invites.rs
 #: web/src/admin.rs
 msgid "Ended"
+msgstr ""
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
+#: ios/AlwyWatch/Admin.swift
+msgid "Until {date}"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
@@ -2878,12 +2922,6 @@ msgstr ""
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsScreen.kt
 #: ios/AlwyWatch/Downloads.swift
 msgid "Nothing downloaded."
-msgstr ""
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/ForeverScreen.kt
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SearchScreen.kt
-msgid "All"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ForeverScreen.kt
@@ -5759,21 +5797,6 @@ msgid "The copy stopped: {error}"
 msgstr ""
 
 #: desktop/src/app/invites.rs
-#: web/src/admin.rs
-msgid "No age limit"
-msgstr ""
-
-#: desktop/src/app/invites.rs
-#: web/src/admin.rs
-msgid "All ages only"
-msgstr ""
-
-#: desktop/src/app/invites.rs
-#: web/src/admin.rs
-msgid "Up to {n} years"
-msgstr ""
-
-#: desktop/src/app/invites.rs
 msgid "Ends in {time}"
 msgstr ""
 
@@ -7467,39 +7490,13 @@ msgid "Same username and password as their AlwyWatch account."
 msgstr ""
 
 #: web/src/admin.rs
-#: web/src/main.rs
-#: desktop/ui/app.slint
-msgid "Libraries"
-msgstr ""
-
-#: web/src/admin.rs
-#: desktop/ui/app.slint
-msgid "Every library"
-msgstr ""
-
-#: web/src/admin.rs
 #: desktop/ui/app.slint
 msgid "Also those added later."
 msgstr ""
 
 #: web/src/admin.rs
 #: desktop/ui/app.slint
-msgid "Choose at least one library"
-msgstr ""
-
-#: web/src/admin.rs
-#: desktop/ui/app.slint
-msgid "Age limit"
-msgstr ""
-
-#: web/src/admin.rs
-#: desktop/ui/app.slint
 msgid "Titles rated above it are hidden."
-msgstr ""
-
-#: web/src/admin.rs
-#: desktop/ui/app.slint
-msgid "Can download for offline"
 msgstr ""
 
 #: web/src/admin.rs
@@ -7524,14 +7521,6 @@ msgstr ""
 
 #: web/src/admin.rs
 msgid "Invitations sent"
-msgstr ""
-
-#: web/src/admin.rs
-msgid "Pending"
-msgstr ""
-
-#: web/src/admin.rs
-msgid "Accepted"
 msgstr ""
 
 #: web/src/admin.rs
@@ -9372,6 +9361,22 @@ msgstr ""
 
 #: server/src/invites.rs
 msgid "Not expecting this? You can ignore this email."
+msgstr ""
+
+#: ios/AlwyWatch/Admin.swift
+msgid "Jellyfin's defaults"
+msgstr ""
+
+#: ios/AlwyWatch/Admin.swift
+msgid "With the same access as"
+msgstr ""
+
+#: ios/AlwyWatch/Admin.swift
+msgid "Libraries, parental rating and permissions are copied from this user"
+msgstr ""
+
+#: ios/AlwyWatch/Admin.swift
+msgid "How many people"
 msgstr ""
 
 #: ios/AlwyWatch/DetailView.swift

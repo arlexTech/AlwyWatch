@@ -33,6 +33,7 @@ import be.alwyapps.watch.core.AccountInvite
 import be.alwyapps.watch.core.CoreException
 import be.alwyapps.watch.core.Invitations
 import be.alwyapps.watch.core.InviteItem
+import be.alwyapps.watch.core.JellyfinAccess
 import be.alwyapps.watch.core.keep.ServerStatus
 import be.alwyapps.watch.ui.Accent
 import be.alwyapps.watch.ui.ActionButton
@@ -281,9 +282,10 @@ private fun day(at: Long): String =
 
 /**
  * Settings → Admin → Invitations: invite someone by email (one use, sent by the server) or make
- * a link, optionally with a Jellyfin login that copies an existing user's access; then the
- * invitations, each can be ended. TV: every field and choice is reachable with the D-pad, OK on
- * a field opens the on-screen keyboard.
+ * a link, always for one person, optionally with a Jellyfin login and what it may watch (libraries,
+ * age limit, downloads); then the invitations, filtered by what became of them, each can be
+ * ended. TV: every field and choice is reachable with the D-pad, OK on a field opens the
+ * on-screen keyboard.
  */
 @Composable
 fun InvitationsScreen() {
@@ -313,34 +315,48 @@ fun InvitationsScreen() {
     var note by remember { mutableStateOf("") }
     var makeJellyfin by remember { mutableStateOf(true) }
     var target by remember { mutableStateOf<String?>(null) }
-    // "" = Jellyfin's defaults; null = not chosen yet (the last one used, else the first user).
-    var like by remember { mutableStateOf<String?>(null) }
     var days by remember { mutableLongStateOf(7) }
-    var uses by remember { mutableLongStateOf(1) }
     var result by remember { mutableStateOf<AccountInvite?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var ending by remember { mutableStateOf<InviteItem?>(null) }
 
     val t = targets.firstOrNull { it.serverId == target } ?: targets.firstOrNull()
-    val likeShown = like ?: t?.lastLike?.takeIf { l -> t.users.any { it.id == l } } ?: t?.users?.firstOrNull()?.id ?: ""
+    // What the Jellyfin login may watch: the access given last time on this server (only the
+    // libraries it still has), else every library, no age limit, downloads on.
+    val last = t?.lastAccess
+    // Libraries kept from last time (those gone since are dropped; none left: every library).
+    val keptLibraries = last?.libraries.orEmpty().filter { id -> t?.libraries.orEmpty().any { it.id == id } }
+    var everyLibrary by remember(t?.serverId) { mutableStateOf(keptLibraries.isEmpty()) }
+    var libraries by remember(t?.serverId) {
+        mutableStateOf(keptLibraries.ifEmpty { t?.libraries.orEmpty().map { it.id } }.toSet())
+    }
+    var maxRating by remember(t?.serverId) { mutableStateOf(last?.maxRating?.takeIf { r -> t?.ratings.orEmpty().contains(r) }) }
+    var downloads by remember(t?.serverId) { mutableStateOf(last?.downloads ?: true) }
     val withEmail = inv?.mail == true && email.isNotBlank()
+    val jellyfinOn = t != null && makeJellyfin
+    val noLibrary = jellyfinOn && !everyLibrary && libraries.isEmpty()
 
     fun send() {
-        if (busy || inv == null) return
+        if (busy || inv == null || noLibrary) return
         busy = true
         error = null
         scope.launch {
             try {
                 val jf = t?.takeIf { makeJellyfin }
                 result =
-                    core.accountInviteSend(
+                    core.accountInviteGive(
                         email.takeIf { withEmail },
                         jf?.serverId,
-                        jf?.let { likeShown.ifEmpty { null } },
+                        jf?.let { tgt ->
+                            JellyfinAccess(
+                                libraries = if (everyLibrary) null else tgt.libraries.map { it.id }.filter { it in libraries },
+                                maxRating = maxRating,
+                                downloads = downloads,
+                            )
+                        },
                         note.takeIf { withEmail },
                         days,
-                        if (withEmail) 1 else uses,
                     )
                 email = ""
                 note = ""
@@ -435,20 +451,47 @@ fun InvitationsScreen() {
                                         tr("Jellyfin server"),
                                         targets.map { it.serverId to it.name },
                                         t.serverId,
-                                        {
-                                            target = it
-                                            like = null
-                                        },
+                                        { target = it },
                                     )
                                 }
                                 Divider()
-                                ChoiceRow(
-                                    tr("With the same access as"),
-                                    t.users.map { it.id to it.name } + ("" to tr("Jellyfin's defaults")),
-                                    likeShown,
-                                    { like = it },
-                                    subtitle = tr("Libraries, parental rating and permissions are copied from this user"),
+                                Text(
+                                    tr("Libraries"),
+                                    Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp),
+                                    color = Muted,
+                                    style = MaterialTheme.typography.bodySmall,
                                 )
+                                ToggleRow(tr("Every library"), everyLibrary, { everyLibrary = it })
+                                if (!everyLibrary) {
+                                    for (lib in t.libraries) {
+                                        val on = lib.id in libraries
+                                        ListRow(
+                                            lib.name,
+                                            leading = { CheckBox(on) },
+                                            onClick = { libraries = if (on) libraries - lib.id else libraries + lib.id },
+                                        )
+                                    }
+                                    if (libraries.isEmpty()) {
+                                        Text(
+                                            tr("Choose at least one library"),
+                                            Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                            color = Danger,
+                                            style = MaterialTheme.typography.bodySmall,
+                                        )
+                                    }
+                                }
+                                Divider()
+                                ChoiceRow(
+                                    tr("Age limit"),
+                                    listOf("" to tr("No age limit")) +
+                                        t.ratings.map { n ->
+                                            n.toString() to if (n == 0) tr("All ages only") else tr("Up to {n} years", "n" to n.toString())
+                                        },
+                                    maxRating?.toString() ?: "",
+                                    { maxRating = it.toIntOrNull() },
+                                )
+                                Divider()
+                                ToggleRow(tr("Downloads"), downloads, { downloads = it }, subtitle = tr("Can download for offline"))
                             }
                         }
                         if (withEmail) {
@@ -469,12 +512,6 @@ fun InvitationsScreen() {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 for (n in listOf(1L, 7L, 30L)) ActionButton(trn("{n} day", "{n} days", n), { days = n }, selected = days == n)
                             }
-                            if (!withEmail) {
-                                Text(tr("How many people"), color = Muted, style = MaterialTheme.typography.bodySmall)
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    for (n in listOf(1L, 5L, 10L)) ActionButton(trn("{n} person", "{n} people", n), { uses = n }, selected = uses == n)
-                                }
-                            }
                         }
                     }
                     ActionButton(
@@ -485,7 +522,8 @@ fun InvitationsScreen() {
                             else -> tr("Create link")
                         },
                         { send() },
-                        primary = true,
+                        // No library chosen: it does nothing (the hint above says why).
+                        primary = !noLibrary,
                         icon = Icons.Add,
                     )
                     error?.let { Text(it, color = Danger, style = MaterialTheme.typography.bodyMedium) }
@@ -554,8 +592,25 @@ private fun InvitationList(
 ) {
     if (items.isEmpty()) return
     val now = System.currentTimeMillis() / 1000
+    // "" = all; else "pending" (still usable, unused), "accepted" (used), "ended".
+    var filter by androidx.compose.runtime.saveable
+        .rememberSaveable { mutableStateOf("") }
+
+    fun kind(i: InviteItem) =
+        when {
+            i.usedBy.isNotEmpty() -> "accepted"
+            i.usesLeft > 0 && i.expires > now -> "pending"
+            else -> "ended"
+        }
+    val shown = if (filter.isEmpty()) items else items.filter { kind(it) == filter }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for ((k, label) in listOf("" to tr("All"), "pending" to tr("Pending"), "accepted" to tr("Accepted"), "ended" to tr("Ended"))) {
+            ActionButton(label, { filter = k }, selected = filter == k)
+        }
+    }
+    if (shown.isEmpty()) return
     Group(tr("Invitations")) {
-        items.forEachIndexed { n, it ->
+        shown.forEachIndexed { n, it ->
             if (n > 0) Divider()
             val active = it.usesLeft > 0 && it.expires > now
             val status =
