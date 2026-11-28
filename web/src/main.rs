@@ -196,14 +196,12 @@ fn Shell(children: ChildrenFn) -> impl IntoView {
     use icons::Icon;
     state::mark_app_page();
     let navigate_home = leptos_router::hooks::use_navigate();
-    // The first path is where the tab landed; any later one is a move inside the app.
-    let first = StoredValue::new(None::<String>);
+    // The first path is where the tab landed; any later one is a move inside the app. Kept
+    // for the whole tab: each page has its own Shell, so one kept here was always the first.
     Effect::new(move |_| {
         let p = current_path();
-        match first.get_value() {
-            None => first.set_value(Some(p)),
-            Some(f) if f != p => MOVED.store(true, std::sync::atomic::Ordering::Relaxed),
-            _ => {}
+        if FIRST.get_or_init(|| p.clone()) != &p {
+            MOVED.store(true, std::sync::atomic::Ordering::Relaxed);
         }
     });
     // The libraries the home found last (one request per server there, none here).
@@ -349,6 +347,9 @@ fn top_level(path: &str) -> bool {
         "" | "/list" | "/leaving" | "/requests" | "/together" | "/search" | "/settings" | "/signin"
     ) || p.starts_with("/library/")
 }
+
+/// The page this tab loaded on.
+static FIRST: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 
 /// Whether this tab moved between pages of the app since it loaded (then Back goes back).
 static MOVED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
