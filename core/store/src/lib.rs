@@ -30,6 +30,21 @@ pub enum Error {
     Io(#[from] std::io::Error),
     #[error("corrupt cache entry: {0}")]
     Decode(#[from] serde_json::Error),
+    #[error("the database was written by a newer version")]
+    Newer,
+}
+
+/// True when the file is not a database this version can use (garbage, damaged, or from a
+/// newer version), as opposed to a database that is merely busy or out of reach right now.
+fn unreadable(e: &Error) -> bool {
+    use rusqlite::ErrorCode::{DatabaseCorrupt, NotADatabase};
+    match e {
+        Error::Newer => true,
+        Error::Db(rusqlite::Error::SqliteFailure(f, _)) => {
+            matches!(f.code, DatabaseCorrupt | NotADatabase)
+        }
+        _ => false,
+    }
 }
 
 pub type Result<T, E = Error> = std::result::Result<T, E>;
@@ -98,10 +113,18 @@ impl Store {
         }
         let conn = match Self::open_conn(path) {
             Ok(c) => c,
-            Err(_) => {
-                let _ = std::fs::remove_file(path);
+            // Only a file that cannot be read as this database is replaced. Anything else
+            // (locked by a second instance, disk full, no permission) is reported: wiping
+            // there would sign the user out and lose the settings for a passing problem.
+            Err(e) if unreadable(&e) => {
+                for ext in ["", "-wal", "-shm"] {
+                    let mut f = path.as_os_str().to_owned();
+                    f.push(ext);
+                    let _ = std::fs::remove_file(f);
+                }
                 Self::open_conn(path)?
             }
+            Err(e) => return Err(e),
         };
         Ok(Self {
             conn: Mutex::new(conn),
@@ -118,15 +141,19 @@ impl Store {
 
     fn open_conn(path: &Path) -> Result<Connection> {
         let conn = Connection::open(path)?;
+        // A second instance (or a download worker) writing at the same moment: wait for it.
+        conn.busy_timeout(std::time::Duration::from_secs(5))?;
         conn.execute_batch(
             "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA temp_store=MEMORY;",
         )?;
         let version: i32 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
         if version > SCHEMA_VERSION {
-            return Err(Error::Db(rusqlite::Error::InvalidQuery));
+            return Err(Error::Newer);
         }
         conn.execute_batch(SCHEMA)?;
-        conn.execute_batch(&format!("PRAGMA user_version={SCHEMA_VERSION}"))?;
+        if version != SCHEMA_VERSION {
+            conn.execute_batch(&format!("PRAGMA user_version={SCHEMA_VERSION}"))?;
+        }
         Ok(conn)
     }
 
@@ -138,13 +165,11 @@ impl Store {
     // ----- JSON cache ------------------------------------------------------------------------
 
     pub fn cache_get<T: DeserializeOwned>(&self, key: &str) -> Result<Option<Cached<T>>> {
+        // Prepared once per connection: these two statements run for every screen shown.
         let row: Option<(Vec<u8>, i64)> = self
             .conn()
-            .query_row(
-                "SELECT value, fetched_at FROM cache WHERE key = ?1",
-                [key],
-                |r| Ok((r.get(0)?, r.get(1)?)),
-            )
+            .prepare_cached("SELECT value, fetched_at FROM cache WHERE key = ?1")?
+            .query_row([key], |r| Ok((r.get(0)?, r.get(1)?)))
             .optional()?;
         match row {
             None => Ok(None),
@@ -161,11 +186,12 @@ impl Store {
 
     pub fn cache_put<T: Serialize + ?Sized>(&self, key: &str, value: &T) -> Result<()> {
         let bytes = serde_json::to_vec(value)?;
-        self.conn().execute(
-            "INSERT INTO cache(key, value, fetched_at) VALUES (?1, ?2, ?3)
-             ON CONFLICT(key) DO UPDATE SET value = excluded.value, fetched_at = excluded.fetched_at",
-            params![key, bytes, now()],
-        )?;
+        self.conn()
+            .prepare_cached(
+                "INSERT INTO cache(key, value, fetched_at) VALUES (?1, ?2, ?3)
+                 ON CONFLICT(key) DO UPDATE SET value = excluded.value, fetched_at = excluded.fetched_at",
+            )?
+            .execute(params![key, bytes, now()])?;
         Ok(())
     }
 
@@ -178,9 +204,10 @@ impl Store {
 
     /// Marks every entry whose key starts with `prefix` as stale (shown, then refreshed).
     pub fn cache_mark_stale_prefix(&self, prefix: &str) -> Result<()> {
+        // A range on the primary key: only that family's rows are read, not the whole cache.
         self.conn().execute(
-            "UPDATE cache SET fetched_at = 0 WHERE substr(key, 1, ?2) = ?1",
-            rusqlite::params![prefix, prefix.chars().count() as i64],
+            "UPDATE cache SET fetched_at = 0 WHERE key >= ?1 AND key < ?2",
+            params![prefix, prefix_end(prefix)],
         )?;
         Ok(())
     }
@@ -194,11 +221,9 @@ impl Store {
     /// Deletes every cache entry whose key starts with `prefix` (e.g. one account's data).
     pub fn cache_delete_prefix(&self, prefix: &str) -> Result<usize> {
         // Range scan on the primary key instead of LIKE (no escaping issues, uses the index).
-        let mut end = prefix.to_owned();
-        end.push(char::MAX);
         Ok(self.conn().execute(
             "DELETE FROM cache WHERE key >= ?1 AND key < ?2",
-            params![prefix, end],
+            params![prefix, prefix_end(prefix)],
         )?)
     }
 
@@ -234,10 +259,11 @@ impl Store {
     }
 
     pub fn remove_account(&self, id: &str) -> Result<()> {
-        let conn = self.conn();
-        conn.execute("DELETE FROM accounts WHERE id = ?1", [id])?;
-        conn.execute("DELETE FROM pending_progress WHERE account_id = ?1", [id])?;
-        Ok(())
+        let mut conn = self.conn();
+        let tx = conn.transaction()?;
+        tx.execute("DELETE FROM accounts WHERE id = ?1", [id])?;
+        tx.execute("DELETE FROM pending_progress WHERE account_id = ?1", [id])?;
+        Ok(tx.commit()?)
     }
 
     // ----- settings and UI state ------------------------------------------------------------
@@ -245,9 +271,8 @@ impl Store {
     pub fn setting(&self, key: &str) -> Result<Option<String>> {
         Ok(self
             .conn()
-            .query_row("SELECT value FROM settings WHERE key = ?1", [key], |r| {
-                r.get(0)
-            })
+            .prepare_cached("SELECT value FROM settings WHERE key = ?1")?
+            .query_row([key], |r| r.get(0))
             .optional()?)
     }
 
@@ -263,9 +288,13 @@ impl Store {
     /// Every setting whose key starts with `prefix` ("" for all), as (key, value).
     pub fn settings_with_prefix(&self, prefix: &str) -> Result<Vec<(String, String)>> {
         let conn = self.conn();
-        let mut st = conn.prepare("SELECT key, value FROM settings WHERE key LIKE ?1 || '%'")?;
+        // A range, not LIKE: `_` and `%` in a prefix ("track_rules.") are plain characters.
+        let mut st =
+            conn.prepare("SELECT key, value FROM settings WHERE key >= ?1 AND key < ?2")?;
         let rows = st
-            .query_map([prefix], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .query_map([prefix, &prefix_end(prefix)], |r| {
+                Ok((r.get(0)?, r.get(1)?))
+            })?
             .collect::<std::result::Result<Vec<_>, _>>()?;
         Ok(rows)
     }
@@ -371,6 +400,13 @@ impl Store {
             .execute("DELETE FROM images WHERE key = ?1", [key])?;
         Ok(())
     }
+}
+
+/// The first string after every string starting with `prefix` (keys compare as UTF-8 bytes).
+fn prefix_end(prefix: &str) -> String {
+    let mut end = prefix.to_owned();
+    end.push(char::MAX);
+    end
 }
 
 /// Stable 64-bit FNV-1a hash, used for file names (stable across Rust versions, unlike `Hash`).
@@ -487,6 +523,59 @@ mod tests {
         let _ = std::fs::remove_file(p.with_extension("sqlite-wal"));
         let s = Store::open(&p).unwrap();
         assert_eq!(s.setting("x").unwrap(), None, "garbage file was replaced");
+    }
+
+    /// A database from a newer app version (the user downgraded) is replaced rather than
+    /// reported: refusing to open would leave the app unusable until it is reinstalled,
+    /// and everything in it can be fetched again.
+    #[test]
+    fn newer_schema_is_replaced() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join("cache.sqlite");
+        {
+            let s = Store::open(&p).unwrap();
+            s.set_setting("x", "1").unwrap();
+            s.conn()
+                .execute_batch(&format!("PRAGMA user_version={}", SCHEMA_VERSION + 1))
+                .unwrap();
+        }
+        let s = Store::open(&p).unwrap();
+        assert_eq!(s.setting("x").unwrap(), None);
+        let v: i32 = s
+            .conn()
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(v, SCHEMA_VERSION);
+    }
+
+    /// A database held by another process is an error, and the file (sign-ins, settings) stays.
+    #[test]
+    fn locked_database_is_reported_and_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join("cache.sqlite");
+        Store::open(&p).unwrap().set_setting("x", "1").unwrap();
+        let other = Connection::open(&p).unwrap();
+        other
+            .execute_batch("PRAGMA locking_mode=EXCLUSIVE; BEGIN EXCLUSIVE;")
+            .unwrap();
+        assert!(Store::open(&p).is_err(), "a busy database is not opened");
+        other.execute_batch("COMMIT;").unwrap();
+        drop(other);
+        assert_eq!(
+            Store::open(&p).unwrap().setting("x").unwrap().as_deref(),
+            Some("1"),
+            "the file was not wiped"
+        );
+    }
+
+    #[test]
+    fn settings_prefix_treats_wildcards_literally() {
+        let s = Store::open_in_memory().unwrap();
+        s.set_setting("track_rules.a", "1").unwrap();
+        s.set_setting("trackXrules.b", "2").unwrap();
+        let rows = s.settings_with_prefix("track_rules.").unwrap();
+        assert_eq!(rows, vec![("track_rules.a".to_owned(), "1".to_owned())]);
+        assert_eq!(s.settings_with_prefix("").unwrap().len(), 2);
     }
 
     #[test]
