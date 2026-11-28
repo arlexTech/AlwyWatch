@@ -13,7 +13,6 @@ msgid "You can turn this question off in Settings."
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/MainActivity.kt
-#: desktop/ui/app.slint
 msgid "Quit"
 msgstr ""
 
@@ -6492,6 +6491,10 @@ msgid "Track {id}"
 msgstr ""
 
 #: desktop/src/player.rs
+msgid "System default"
+msgstr ""
+
+#: desktop/src/player.rs
 msgid "Unknown language"
 msgstr ""
 
@@ -8704,6 +8707,10 @@ msgid "Now: {}"
 msgstr ""
 
 #: desktop/ui/app.slint
+msgid "SOUND OUTPUT"
+msgstr ""
+
+#: desktop/ui/app.slint
 msgid "Nothing in progress or recently added."
 msgstr ""
 
@@ -9185,14 +9192,6 @@ msgstr ""
 
 #: desktop/ui/app.slint
 msgid "SERVER STATUS"
-msgstr ""
-
-#: desktop/ui/app.slint
-msgid "Minimize"
-msgstr ""
-
-#: desktop/ui/app.slint
-msgid "Maximize"
 msgstr ""
 
 #: desktop/ui/app.slint

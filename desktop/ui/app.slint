@@ -694,6 +694,11 @@ component PlayerOverlay inherits Rectangle {
     in property <string> ends-at;
     in property <[PlayerTrack]> audio;
     in property <[PlayerTrack]> subtitles;
+    // 0-100 (mpv's curve is cubic: the slider's middle sounds half as loud), and muted.
+    in property <int> volume: 100;
+    in property <bool> muted;
+    // Sound outputs (headphones, HDMI...); empty when there is no choice.
+    in property <[PlayerTrack]> outputs;
     // The quality menu (original first); empty for a downloaded file or in a room.
     in property <[PlayerTrack]> qualities;
     in property <string> quality-label;
@@ -706,7 +711,10 @@ component PlayerOverlay inherits Rectangle {
     callback cmd(string, string);
     property <int> idle: 0;
     property <bool> tracks-open;
-    property <bool> show: root.idle < 5 || root.paused || root.tracks-open || root.seeking || root.dur == 0;
+    property <bool> show: root.idle < 5 || root.paused || root.tracks-open || root.seeking || root.dur == 0 || root.vol-drag;
+    // The volume slider is held: its value, shown before mpv answers.
+    property <bool> vol-drag;
+    property <int> vol-at;
     property <float> drag: 0;
     property <bool> seeking;
     property <length> side: 56px;
@@ -994,6 +1002,69 @@ component PlayerOverlay inherits Rectangle {
         width: root.width - 2 * root.side;
         height: 42px;
         spacing: 10px;
+        PlayerButton {
+            size: 42px;
+            icon: root.muted || root.volume == 0 ? @image-url("icons/volume_off.svg") : @image-url("icons/volume_up.svg");
+            clicked => { root.cmd("mute", ""); }
+        }
+        // Volume: drag or click; the wheel over it steps by 5.
+        vol := Rectangle {
+            width: 96px;
+            property <int> shown: root.vol-drag ? root.vol-at : (root.muted ? 0 : root.volume);
+            Rectangle {
+                y: (parent.height - self.height) / 2;
+                height: 4px;
+                border-radius: 2px;
+                background: #ffffff4d;
+            }
+            Rectangle {
+                x: 0;
+                y: (parent.height - self.height) / 2;
+                height: 4px;
+                width: parent.width * parent.shown / 100;
+                border-radius: 2px;
+                background: #ffffff;
+            }
+            Rectangle {
+                property <length> d: vol-ta.has-hover || root.vol-drag ? 14px : 10px;
+                x: parent.width * parent.shown / 100 - self.d / 2;
+                y: (parent.height - self.d) / 2;
+                width: self.d;
+                height: self.d;
+                border-radius: self.d / 2;
+                background: #ffffff;
+            }
+            function at(x: length) -> int { return round(max(0, min(1, x / self.width)) * 100); }
+            vol-ta := TouchArea {
+                mouse-cursor: pointer;
+                pointer-event(e) => {
+                    if (e.kind == PointerEventKind.down) {
+                        root.vol-at = vol.at(self.mouse-x);
+                        root.vol-drag = true;
+                        if (root.muted) { root.cmd("mute", ""); }
+                        root.cmd("volume-set", root.vol-at);
+                    }
+                    if (e.kind == PointerEventKind.up && root.vol-drag) {
+                        root.vol-drag = false;
+                        root.cmd("volume-keep", root.vol-at);
+                    }
+                }
+                moved => {
+                    if (self.pressed) {
+                        root.vol-at = vol.at(self.mouse-x);
+                        root.cmd("volume-set", root.vol-at);
+                    }
+                }
+                scroll-event(e) => {
+                    if (e.delta-y == 0) { return reject; }
+                    root.idle = 0;
+                    root.cmd("volume-keep", max(0, min(100, root.volume + (e.delta-y > 0 ? 5 : -5))));
+                    root.cmd("volume", e.delta-y > 0 ? 5 : -5);
+                    return accept;
+                }
+            }
+        }
+        Rectangle { width: 6px; }
         Text {
             text: root.clock(root.pos) + "  /  " + root.clock(root.dur);
             color: #ffffffb3;
@@ -1009,7 +1080,7 @@ component PlayerOverlay inherits Rectangle {
         Rectangle { horizontal-stretch: 1; }
         if root.room-label != "" : PlayerPill { label: root.room-label; icon: @image-url("icons/group.svg"); clicked => { root.cmd("room", ""); } }
         if root.room-label == "" && root.can-together : PlayerPill { label: @tr("Watch together"); icon: @image-url("icons/group.svg"); clicked => { root.cmd("together", ""); } }
-        if root.audio.length > 1 || root.subtitles.length > 1 || root.qualities.length > 1 : PlayerPill {
+        if root.audio.length > 1 || root.subtitles.length > 1 || root.qualities.length > 1 || root.outputs.length > 0 : PlayerPill {
             label: @tr("Audio, subtitles & quality");
             icon: @image-url("icons/subtitles.svg");
             clicked => { root.tracks-open = true; }
@@ -1068,6 +1139,12 @@ component PlayerOverlay inherits Rectangle {
                         label: t.label;
                         selected: t.selected;
                         clicked => { root.tracks-open = false; root.cmd("quality", t.id); }
+                    }
+                    if root.outputs.length > 0 : Text { text: @tr("SOUND OUTPUT"); color: #ffffff80; font-size: 12px; font-weight: 700; height: 44px; vertical-alignment: bottom; }
+                    for t in root.outputs : TrackRow {
+                        label: t.label;
+                        selected: t.selected;
+                        clicked => { root.cmd("output", t.id); }
                     }
                 }
             }
@@ -1694,8 +1771,6 @@ component SettingChoice inherits HorizontalLayout {
 
 export component AppWindow inherits Window {
     title: "AlwyWatch";
-    // Wayland: winit's title bar ignores touch; the app's own buttons replace it.
-    no-frame: root.window-controls;
     preferred-width: 1280px;
     preferred-height: 800px;
     // Black under the video while playing (mpv draws before Slint).
@@ -2188,6 +2263,9 @@ export component AppWindow inherits Window {
     in property <string> player-ends-at;
     in property <string> player-room-label;
     in property <[PlayerTrack]> player-audio;
+    in property <int> player-volume: 100;
+    in property <bool> player-muted;
+    in property <[PlayerTrack]> player-outputs;
     in property <[PlayerTrack]> player-subtitles;
     in property <[PlayerTrack]> player-qualities;
     in property <string> player-quality-label;
@@ -2201,7 +2279,6 @@ export component AppWindow inherits Window {
     /// has the window's buttons.
     in property <bool> window-controls;
     callback window-minimize();
-    callback window-drag();
     callback window-maximize();
     callback window-close();
     /// The top-right corner's buttons (full screen, and the window's on Wayland): the width
@@ -4283,9 +4360,9 @@ export component AppWindow inherits Window {
             }
         }
         // ----- Top bar (as the web app's): the logo over the menu, the search field, the TV,
-        // settings and who is watching; then, smaller, full screen and (no window frame on
-        // Wayland) the window's buttons. Its empty part moves the window. Drawn after the page
-        // so the buttons' tips show over it.
+        // settings and who is watching; then, smaller, full screen. Moving, minimizing and
+        // closing the window are the system's title bar's. Drawn after the page so the
+        // buttons' tips show over it.
         if !root.player-on : Rectangle {
             x: 0;
             y: 0;
@@ -4293,21 +4370,6 @@ export component AppWindow inherits Window {
             height: 64px;
             background: Palette.bg;
             Rectangle { y: parent.height - 1px; height: 1px; background: Palette.outline; }
-            // The empty part moves the window (once the pointer moves: a click stays a click);
-            // a double-click maximizes it.
-            if root.window-controls : TouchArea {
-                property <bool> dragging;
-                moved => {
-                    if self.pressed && !self.dragging {
-                        self.dragging = true;
-                        root.window-drag();
-                    }
-                }
-                pointer-event(e) => {
-                    if e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel { self.dragging = false; }
-                }
-                double-clicked => { root.window-maximize(); }
-            }
             HorizontalLayout {
                 padding-left: 24px;
                 padding-right: 12px;
@@ -4391,12 +4453,9 @@ export component AppWindow inherits Window {
                     y: (parent.height - self.height) / 2;
                     icon: root.app-fullscreen ? @image-url("icons/fullscreen_exit.svg") : @image-url("icons/fullscreen.svg");
                     tip: root.app-fullscreen ? @tr("Leave full screen") : @tr("Full screen");
-                    tip-end: !root.window-buttons;
+                    tip-end: true;
                     clicked => { root.app-fullscreen-toggle(); }
                 }
-                if root.window-buttons : IconButton { small: true; y: (parent.height - self.height) / 2; icon: @image-url("icons/minimize.svg"); tip: @tr("Minimize"); clicked => { root.window-minimize(); } }
-                if root.window-buttons : IconButton { small: true; y: (parent.height - self.height) / 2; icon: @image-url("icons/crop_square.svg"); tip: @tr("Maximize"); clicked => { root.window-maximize(); } }
-                if root.window-buttons : IconButton { small: true; danger: true; tip-end: true; y: (parent.height - self.height) / 2; icon: @image-url("icons/close.svg"); tip: @tr("Quit"); clicked => { root.window-close(); } }
             }
         }
     }
@@ -4843,6 +4902,9 @@ export component AppWindow inherits Window {
         has-previous: root.player-has-previous;
         audio: root.player-audio;
         subtitles: root.player-subtitles;
+        volume: root.player-volume;
+        muted: root.player-muted;
+        outputs: root.player-outputs;
         qualities: root.player-qualities;
         quality-label: root.player-quality-label;
         near-end: root.player-near-end;

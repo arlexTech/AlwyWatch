@@ -15,6 +15,9 @@ use crate::player::{PlayerView, TrackItem, ViewLink};
 
 /// Setting: the app full screen ("1").
 const APP_FULLSCREEN: &str = "desktop.fullscreen";
+/// Settings: the player's volume (0-100) and sound output (mpv's device name), as last set.
+pub(super) const VOLUME: &str = "player.volume";
+pub(super) const AUDIO_DEVICE: &str = "player.audio_device";
 
 impl App {
     /// The link a new player uses to show itself in the window with `title` on top.
@@ -24,7 +27,11 @@ impl App {
                 let title = title.clone();
                 let _ = slint::invoke_from_event_loop(move || {
                     if let Some(t) = APP.with(|a| a.borrow().upgrade()) {
-                        t.state.borrow_mut().player_mpv = Some(m);
+                        {
+                            let mut st = t.state.borrow_mut();
+                            st.player_mpv = Some(m);
+                            st.player_handover = false;
+                        }
                         let ui = t.ui();
                         ui.set_player_title(title.into());
                         ui.set_player_pos(0);
@@ -86,8 +93,11 @@ impl App {
                     .collect::<Vec<_>>(),
             ))
         };
+        ui.set_player_volume(v.volume as i32);
+        ui.set_player_muted(v.muted);
         ui.set_player_audio(model(v.audio));
         ui.set_player_subtitles(model(v.subtitles));
+        ui.set_player_outputs(model(v.outputs));
     }
 
     /// The whole app full screen or not (the sidebar's button, F11), kept for the next launch.
@@ -223,6 +233,16 @@ impl App {
             "aid" => m.command(&["set", "aid", arg]),
             "sid" => m.command(&["set", "sid", arg]),
             "volume" => m.command(&["add", "volume", arg]),
+            "volume-set" => m.command(&["set", "volume", arg]),
+            // The slider let go: the next title starts as loud.
+            "volume-keep" => self
+                .core
+                .set_setting(VOLUME.into(), arg.into())
+                .map_err(|e| e.to_string()),
+            "output" => {
+                let _ = self.core.set_setting(AUDIO_DEVICE.into(), arg.into());
+                m.command(&["set", "audio-device", arg])
+            }
             "mute" => m.command(&["cycle", "mute"]),
             "skip" | "next" | "previous" | "cancel" => m.command(&["script-message", "alwy", cmd]),
             "close" => m.command(&["quit"]),
@@ -232,6 +252,11 @@ impl App {
 
     /// Playback ended (on the UI thread): back to the app.
     pub(super) fn player_closed(self: &Rc<Self>) {
+        self.player_closed_keeping(false);
+    }
+
+    /// Playback ended; with `keep_view`, the player stays on screen for the one that follows.
+    pub(super) fn player_closed_keeping(self: &Rc<Self>, keep_view: bool) {
         // "Watch together" pressed, never started: that room closes with the player.
         if self.ui().get_player_room() {
             self.player_room_cancel();
@@ -244,6 +269,13 @@ impl App {
         }
         self.ui().set_player_can_together(false);
         crate::video::detach();
+        if !keep_view {
+            self.player_view_off();
+        }
+    }
+
+    /// Back to the app from the player's screen.
+    pub(super) fn player_view_off(self: &Rc<Self>) {
         let ui = self.ui();
         if ui.get_player_on() {
             ui.set_player_on(false);
@@ -268,6 +300,8 @@ impl App {
                 headers: vec![],
             },
             start_ms: 0,
+            audio_device: String::new(),
+            volume: None,
             view: Some(Self::player_view_link("Test pattern S01E01".into())),
             title: "Test pattern S01E01".into(),
             external_subs: vec![],

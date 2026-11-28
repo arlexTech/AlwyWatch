@@ -23,6 +23,10 @@ pub struct PlayRequest {
     /// Audio/subtitle choice for this title (shared with Android, see the core's `tracks`).
     pub tracks: TrackSetup,
     pub spdif: bool,
+    /// Where the sound goes (mpv's device name; empty: the system's choice) and how loud
+    /// (0-100; None: mpv's default), as last chosen in the player.
+    pub audio_device: String,
+    pub volume: Option<u32>,
     /// Skippable intro/credits (from the server), for the skip and next-episode prompts.
     pub segments: Vec<Segment>,
     pub has_next: bool,
@@ -109,6 +113,11 @@ pub struct PlayerView {
     pub near_end: bool,
     pub audio: Vec<TrackItem>,
     pub subtitles: Vec<TrackItem>,
+    /// mpv's volume, 0-100 (its curve is already cubic: even steps sound even).
+    pub volume: u32,
+    pub muted: bool,
+    /// Where the sound goes (id: mpv's device name, "auto" for the system's choice).
+    pub outputs: Vec<TrackItem>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -277,6 +286,13 @@ fn open(req: &PlayRequest, embed: bool) -> Result<(Arc<Mpv>, bool), String> {
     }
     if req.spdif {
         m.set_option("audio-spdif", "ac3,eac3,dts,dts-hd,truehd")?;
+    }
+    // Never fatal: the device may be gone (unplugged headphones), mpv then uses the default.
+    if !req.audio_device.is_empty() {
+        let _ = m.set_option("audio-device", &req.audio_device);
+    }
+    if let Some(v) = req.volume {
+        let _ = m.set_option("volume", &v.min(100).to_string());
     }
     // Never fatal: an older mpv may not know one of them.
     for (k, v) in req.sub_look.options() {
@@ -936,11 +952,62 @@ fn push_view(
         near_end,
         audio: tracks("audio"),
         subtitles: tracks("sub"),
+        volume: m
+            .get_f64("volume")
+            .map_or(100, |v| v.clamp(0.0, 100.0).round() as u32),
+        muted: m.get_flag("mute").unwrap_or(false),
+        outputs: outputs(m),
     };
     if now != *shown {
         (v.show)(now.clone());
         *shown = now;
     }
+}
+
+/// The devices of the audio output in use (PipeWire, PulseAudio, WASAPI...), the system's
+/// choice first; empty when there is no choice to make.
+fn outputs(m: &Mpv) -> Vec<TrackItem> {
+    let chosen = m.get_string("audio-device").unwrap_or_default();
+    // A node property: mpv gives it as JSON, [{"name": ..., "description": ...}, ...].
+    let list: Vec<serde_json::Value> = m
+        .get_string("audio-device-list")
+        .and_then(|j| serde_json::from_str(&j).ok())
+        .unwrap_or_default();
+    // The output in use (before any sound plays: the first listed, as mpv picks).
+    let ao = m.get_string("current-ao").unwrap_or_else(|| {
+        list.iter()
+            .filter_map(|d| d["name"].as_str()?.split_once('/'))
+            .map(|(ao, _)| ao.to_owned())
+            .next()
+            .unwrap_or_default()
+    });
+    let mut out = Vec::new();
+    for d in &list {
+        let Some(name) = d["name"].as_str() else {
+            continue;
+        };
+        let label = if name == "auto" {
+            tr!("System default")
+        } else if !ao.is_empty() && name.starts_with(&format!("{ao}/")) {
+            d["description"]
+                .as_str()
+                .filter(|d| !d.is_empty())
+                .unwrap_or(name)
+                .to_owned()
+        } else {
+            continue;
+        };
+        out.push(TrackItem {
+            selected: name == chosen,
+            id: name.to_owned(),
+            label,
+        });
+    }
+    if out.len() < 3 {
+        // "System default" and the one device it is: nothing to pick.
+        out.clear();
+    }
+    out
 }
 
 /// A track language's name: (English, in the selected language). The English one is what a
