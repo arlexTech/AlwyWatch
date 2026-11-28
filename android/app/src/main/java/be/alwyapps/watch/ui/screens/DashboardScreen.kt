@@ -59,6 +59,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.repeatOnLifecycle
 import be.alwyapps.watch.core.CoreException
 import be.alwyapps.watch.core.keep.DashServer
 import be.alwyapps.watch.core.keep.Live
@@ -114,16 +115,20 @@ fun DashboardScreen() {
     var liveError by remember { mutableStateOf<String?>(null) }
     var stats by remember { mutableStateOf<Stats?>(null) }
     var statsError by remember { mutableStateOf<String?>(null) }
+    // Every 5 s while the app is in front only (it polled the server in the background too).
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(server) {
         live = null
-        while (true) {
-            try {
-                live = core.keepAdminDashboardLive(server)
-                liveError = null
-            } catch (e: CoreException) {
-                liveError = e.message
+        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            while (true) {
+                try {
+                    live = core.keepAdminDashboardLive(server)
+                    liveError = null
+                } catch (e: CoreException) {
+                    liveError = e.message
+                }
+                delay(5_000)
             }
-            delay(5_000)
         }
     }
     LaunchedEffect(server, days) {
