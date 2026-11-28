@@ -1797,6 +1797,24 @@ fn PlayerView(
         })
     };
     let check = |on: bool| on.then(|| view! { <crate::icons::Icon path=crate::icons::CHECK /> });
+    // "Skip intro", "Next episode"…: gone 10 s after they appear while the controls are
+    // hidden (they still show with the controls); a running countdown stays.
+    let prompt_at = StoredValue::new((None::<u64>, 0f64));
+    let prompt_hidden = Memo::new(move |_| {
+        pos.get();
+        let Some(s) = current.get() else {
+            return false;
+        };
+        let now = js_sys::Date::now();
+        let (seen, at) = prompt_at.get_value();
+        let at = if seen == Some(s.start_ms) {
+            at
+        } else {
+            prompt_at.set_value((Some(s.start_ms), now));
+            now
+        };
+        idle.get() && countdown.get().is_none() && now - at > 10_000.0
+    });
     view! {
         <div class="player" node_ref=shell class:idle=move || idle.get()
             class:sub-yellow=sub_yellow class:sub-box=sub_box
@@ -2143,7 +2161,7 @@ fn PlayerView(
             <Show when=move || state::ctx().keep.get().is_some()>
                 <together::InviteBanner compact=true />
             </Show>
-            {move || current.get().map(|s| {
+            {move || current.get().filter(|_| !prompt_hidden.get()).map(|s| {
                 let has_next = loaded.with(|l| matches!(l, Some(Ok(l)) if l.next.is_some()));
                 let go_next = go_next2.clone();
                 match s.kind {

@@ -758,8 +758,16 @@ component PlayerOverlay inherits Rectangle {
     Timer {
         interval: 500ms;
         running: true;
-        triggered => { root.idle += 1; }
+        triggered => {
+            root.idle += 1;
+            if (root.near-end || root.skip != "") { root.prompt-age += 1; }
+        }
     }
+    // "Skip intro" / "Next episode": half-seconds since it appeared. Gone after 10 s while
+    // the controls are hidden (they still have it); a running countdown stays.
+    property <int> prompt-age;
+    changed skip => { root.prompt-age = 0; }
+    changed near-end => { root.prompt-age = 0; }
 
     keys := FocusScope {
         key-pressed(e) => {
@@ -1089,7 +1097,7 @@ component PlayerOverlay inherits Rectangle {
 
     // "Skip intro" / "Next episode", bottom right: floating (white, as focused on TV) when the
     // controls hide, above the seek bar when they show. Same place on every platform.
-    if !root.tracks-open && (root.near-end || root.skip != "") : HorizontalLayout {
+    if !root.tracks-open && (root.near-end || root.skip != "") && (root.show || root.countdown > 0 || root.prompt-age < 20) : HorizontalLayout {
         width: self.preferred-width;
         x: root.width - self.width - (root.show ? root.side : 48px);
         y: root.show ? root.height - 36px - 42px - 12px - 32px - 12px - 42px : root.height - 48px - 42px;

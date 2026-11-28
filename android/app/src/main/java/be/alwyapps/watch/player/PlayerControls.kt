@@ -123,6 +123,9 @@ class PlayerUi {
 
     /** Seconds before the next episode starts by itself (during the credits), else null. */
     var upNextIn by mutableStateOf<Int?>(null)
+
+    /** The floating "Skip intro" / "Next episode" has been shown 10 s with the controls hidden. */
+    var promptExpired by mutableStateOf(false)
     var playing by mutableStateOf(false)
     var buffering by mutableStateOf(true)
 
@@ -486,10 +489,20 @@ fun PlayerOverlay(
                 }
             }
         }
-        // Controls hidden: "Skip intro" / "Next episode" float bottom right and take the focus (OK).
+        // Controls hidden: "Skip intro" / "Next episode" float bottom right and take the focus (OK),
+        // for 10 s (the controls still have them; a running countdown stays).
+        val promptKey = if (ui.nearEnd) "next" else ui.skipLabel
+        LaunchedEffect(promptKey) {
+            ui.promptExpired = false
+            if (promptKey != null) {
+                delay(10_000)
+                ui.promptExpired = true
+            }
+        }
         val prompt =
             when {
                 ui.visible || ui.tracksOpen -> null
+                ui.promptExpired && ui.upNextIn == null -> null
                 ui.nearEnd -> ui.nextLabel()
                 else -> ui.skipLabel
             }

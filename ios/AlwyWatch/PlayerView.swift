@@ -59,6 +59,8 @@ final class PlayerPresenter: NSObject, AVPlayerViewControllerDelegate {
     private var playback: Playback?
     private var onClose: (() -> Void)?
     private var inPip = false
+    /// Keeps "Skip intro" / "Next episode" in the player's own controls.
+    private var promptSink: AnyCancellable?
 
     func play(_ request: PlayRequest, core: AlwyWatch, onClose: @escaping () -> Void = {}) {
         finish()
@@ -93,6 +95,18 @@ final class PlayerPresenter: NSObject, AVPlayerViewControllerDelegate {
             prompt.view.trailingAnchor.constraint(equalTo: vc.view.safeAreaLayoutGuide.trailingAnchor, constant: -16),
             prompt.view.bottomAnchor.constraint(equalTo: vc.view.safeAreaLayoutGuide.bottomAnchor, constant: -84),
         ])
+        // The floating prompt goes after 10 s; the player's controls keep it as a button.
+        promptSink = playback.$skipLabel.combineLatest(playback.$nearEnd)
+            .sink { [weak vc, weak playback] label, nearEnd in
+                guard let vc else { return }
+                if nearEnd {
+                    vc.contextualActions = [UIAction(title: tr("Next episode"), image: UIImage(systemName: "forward.end.fill")) { [weak playback] _ in playback?.playNext() }]
+                } else if let label {
+                    vc.contextualActions = [UIAction(title: label, image: UIImage(systemName: "forward.end.fill")) { [weak playback] _ in playback?.skip() }]
+                } else {
+                    vc.contextualActions = []
+                }
+            }
         self.vc = vc
         self.playback = playback
         self.onClose = onClose
@@ -109,6 +123,7 @@ final class PlayerPresenter: NSObject, AVPlayerViewControllerDelegate {
         if playback != nil { NotificationCenter.default.post(name: .playbackEnded, object: nil) }
         playback?.stop()
         playback = nil
+        promptSink = nil
         vc = nil
         inPip = false
         let done = onClose
@@ -160,6 +175,9 @@ final class PlayerViewController: AVPlayerViewController {
 /// "Skip intro" or "Next episode" (with its countdown during the credits), like Android.
 struct PlayerPrompt: View {
     @ObservedObject var playback: Playback
+    /// Shown 10 s: then only in the player's controls (a running countdown stays).
+    @State private var expired = false
+    private var promptKey: String? { playback.nearEnd ? "next" : playback.skipLabel }
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 8) {
@@ -170,7 +188,15 @@ struct PlayerPrompt: View {
                     .padding(.horizontal, 14).padding(.vertical, 8)
                     .background(Color.black.opacity(0.6), in: Capsule())
             }
-            prompts
+            if !expired || playback.upNextIn != nil {
+                prompts
+            }
+        }
+        .task(id: promptKey) {
+            expired = false
+            guard promptKey != nil else { return }
+            try? await Task.sleep(for: .seconds(10))
+            if !Task.isCancelled { expired = true }
         }
         .foregroundStyle(.white)
         .padding(2)
