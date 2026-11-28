@@ -1672,8 +1672,6 @@ component SettingChoice inherits HorizontalLayout {
 
 export component AppWindow inherits Window {
     title: "AlwyWatch";
-    // Wayland: winit's title bar ignores touch; the app draws its own controls instead.
-    no-frame: root.window-controls;
     preferred-width: 1280px;
     preferred-height: 800px;
     // Black under the video while playing (mpv draws before Slint).
@@ -2178,7 +2176,6 @@ export component AppWindow inherits Window {
     /// Wayland: the desktop's title bar doesn't take touch (winit), so the sidebar has its own.
     in property <bool> window-controls;
     callback window-minimize();
-    callback window-drag();
     callback window-maximize();
     callback window-close();
     /// The top-right corner's buttons (full screen, and the window's on Wayland): the width
@@ -4263,20 +4260,6 @@ export component AppWindow inherits Window {
                         }
                         }
                     }
-                }
-                // No frame (Wayland): the top edge moves the window, a double-click maximizes it.
-                if root.window-buttons && !root.player-on : TouchArea {
-                    x: 0;
-                    y: 0;
-                    width: parent.width - root.corner-width;
-                    height: 14px;
-                    mouse-cursor: move;
-                    pointer-event(e) => {
-                        if e.kind == PointerEventKind.down && e.button == PointerEventButton.left {
-                            root.window-drag();
-                        }
-                    }
-                    double-clicked => { root.window-maximize(); }
                 }
                 // Top-right, where windows keep them: full screen (the same switch as the
                 // player's), and on Wayland the window's buttons (its title bar ignores touch).
