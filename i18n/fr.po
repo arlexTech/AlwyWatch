@@ -181,10 +181,10 @@ msgid "Skip preview"
 msgstr "Passer l'aperçu"
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerActivity.kt
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AccountProfile.kt
-#: web/src/profile.rs
-msgid "Skip"
-msgstr "Passer"
+#: desktop/src/player.rs
+#: web/src/player.rs
+msgid "Skip ad"
+msgstr "Passer la pub"
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerActivity.kt
 #: ios/AlwyWatch/PlayerView.swift
@@ -384,6 +384,12 @@ msgstr "Vous seul pour l'instant"
 #: desktop/ui/app.slint
 msgid "Audio, subtitles & quality"
 msgstr "Audio, sous-titres et qualité"
+
+#: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+#: web/src/player.rs
+#: desktop/ui/app.slint
+msgid "Keep watching"
+msgstr "Continuer à regarder"
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DashboardScreen.kt
@@ -668,8 +674,8 @@ msgid "Retry"
 msgstr "Réessayer"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/Components.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
 #: ios/AlwyWatch/AlwyWatchApp.swift
-#: ios/AlwyWatch/HomeView.swift
 msgid "Couldn't change it: {error}"
 msgstr "Impossible de le modifier : {error}"
 
@@ -715,6 +721,12 @@ msgid "Delete"
 msgstr "Supprimer"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/Scaffold.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/HomeScreen.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SearchScreen.kt
+msgid "Search"
+msgstr "Rechercher"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/Scaffold.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: web/src/main.rs
 msgid "Home"
@@ -727,10 +739,10 @@ msgid "My list"
 msgstr "Ma liste"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/Scaffold.kt
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/HomeScreen.kt
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SearchScreen.kt
-msgid "Search"
-msgstr "Rechercher"
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
+msgid "Leaving soon"
+msgstr "Bientôt supprimés"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/Scaffold.kt
 #: web/src/main.rs
@@ -896,6 +908,12 @@ msgstr "Bienvenue !"
 #: ios/AlwyWatch/Account.swift
 msgid "This is how others see you"
 msgstr "Voici comment les autres vous voient"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AccountProfile.kt
+#: web/src/profile.rs
+#: desktop/ui/app.slint
+msgid "Skip"
+msgstr "Passer"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AccountProfile.kt
 #: ios/AlwyWatch/Account.swift
@@ -1462,12 +1480,6 @@ msgstr "Invitez quelqu'un par e-mail ou avec un lien, aussi sur Jellyfin"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
-#: desktop/src/app.rs
-msgid "Leaving soon"
-msgstr "Bientôt supprimés"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
 #: web/src/keep.rs
 msgid "Leaving soon countdown"
 msgstr "Compte à rebours de Bientôt supprimés"
@@ -1725,6 +1737,12 @@ msgstr "Toutes les bibliothèques"
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: web/src/admin.rs
 #: desktop/ui/app.slint
+msgid "Also those added later."
+msgstr "Y compris celles ajoutées plus tard."
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
+#: web/src/admin.rs
+#: desktop/ui/app.slint
 msgid "Choose at least one library"
 msgstr "Choisissez au moins une bibliothèque"
 
@@ -1751,6 +1769,12 @@ msgstr "Tous publics uniquement"
 #: web/src/admin.rs
 msgid "Up to {n} years"
 msgstr "Jusqu’à {n} ans"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
+#: web/src/admin.rs
+#: desktop/ui/app.slint
+msgid "Titles rated above it are hidden."
+msgstr "Les titres classés au-dessus sont masqués."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: web/src/admin.rs
@@ -1845,6 +1869,11 @@ msgstr "Acceptées"
 #: web/src/admin.rs
 msgid "Ended"
 msgstr "Terminée"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
+#: web/src/admin.rs
+msgid "None."
+msgstr "Aucune."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: ios/AlwyWatch/Admin.swift
@@ -2209,8 +2238,8 @@ msgid "Direct play"
 msgstr "Lecture directe"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DashboardScreen.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
 #: desktop/src/dashboard.rs
-#: web/src/dashboard.rs
 msgid "Nothing is playing."
 msgstr "Rien en lecture."
 
@@ -3130,11 +3159,6 @@ msgid "You can leave the app: it keeps going (see the notification), and this pa
 msgstr "Vous pouvez quitter l'appli : la copie continue (voir la notification), et cette page indique où elle en est à votre retour."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/HomeScreen.kt
-#: desktop/src/app.rs
-msgid "New in {library}"
-msgstr "Nouveautés dans {library}"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/HomeScreen.kt
 #: web/src/browse.rs
 #: ios/AlwyWatch/HomeView.swift
 msgid "Recently added in {library}"
@@ -3204,14 +3228,14 @@ msgid "Go to downloads"
 msgstr "Aller aux téléchargements"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/HomeScreen.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/RequestsScreen.kt
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SeerrTitleScreen.kt
 msgid "Show"
 msgstr "Série"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/HomeScreen.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/RequestsScreen.kt
-#: ios/AlwyWatch/Requests.swift
 msgid "Movie"
 msgstr "Film"
 
@@ -3398,17 +3422,6 @@ msgstr "Vous le gardez pour toujours"
 #: desktop/ui/app.slint
 msgid "Until I watch it"
 msgstr "Jusqu'à ce que je l'aie vu"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
-#: desktop/ui/app.slint
-#: ios/AlwyWatch/Triage.swift
-msgid "Keep 30 days"
-msgstr "Garder 30 jours"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
-#: desktop/ui/app.slint
-msgid "Keep 7 days"
-msgstr "Garder 7 jours"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
 #: web/src/keep.rs
@@ -3898,8 +3911,8 @@ msgid "Someone else on this device"
 msgstr "Une autre personne sur cet appareil"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ProfileScreens.kt
-#: ios/AlwyWatch/Profiles.swift
-msgid "Skip “Who's watching?” at start"
+#: desktop/ui/app.slint
+msgid "Skip “Who's watching?” at startup"
 msgstr "Passer « Qui regarde ? » au démarrage"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ProfileScreens.kt
@@ -3975,11 +3988,6 @@ msgstr "L'appareil photo n'a pas pu démarrer."
 #: ios/AlwyWatch/Remote.swift
 msgid "No TV here. Open AlwyWatch on the TV, with this profile, and it shows here."
 msgstr "Aucune TV ici. Ouvrez AlwyWatch sur la TV, avec ce profil, et elle apparaîtra ici."
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
-#: ios/AlwyWatch/Remote.swift
-msgid "Nothing playing"
-msgstr "Rien en lecture"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
 #: desktop/src/app/remote.rs
@@ -4288,6 +4296,11 @@ msgstr "Pas sur vos serveurs"
 #: ios/AlwyWatch/SearchView.swift
 msgid "Open one to see it and request it"
 msgstr "Ouvrez-en un pour le voir et le demander"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SearchScreen.kt
+#: web/src/browse.rs
+msgid "Searching…"
+msgstr "Recherche…"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SearchScreen.kt
 #: web/src/browse.rs
@@ -4762,8 +4775,9 @@ msgid "Next episode countdown"
 msgstr "Compte à rebours avant l'épisode suivant"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
-msgid "Remote and resuming"
-msgstr "Télécommande et reprise"
+#: web/src/prefs.rs
+msgid "Skipping and resuming"
+msgstr "Sauts et reprise"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: web/src/prefs.rs
@@ -4792,6 +4806,12 @@ msgstr "Jamais"
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 msgid "Pauses when the remote has not been touched for that long."
 msgstr "Met en pause quand la télécommande n'a pas été touchée pendant cette durée."
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: web/src/prefs.rs
+#: desktop/ui/app.slint
+msgid "Pauses when no key or player button has been pressed for that long."
+msgstr "Met en pause quand aucune touche ni aucun bouton du lecteur n'a été utilisé pendant ce temps."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 msgid "Picture"
@@ -6222,6 +6242,10 @@ msgid "Seerr account"
 msgstr "Compte Seerr"
 
 #: desktop/src/app.rs
+msgid "New in {library}"
+msgstr "Nouveautés dans {library}"
+
+#: desktop/src/app.rs
 msgid "Added"
 msgstr "Date d'ajout"
 
@@ -6564,12 +6588,6 @@ msgstr "Par défaut du système"
 #: desktop/src/player.rs
 msgid "Unknown language"
 msgstr "Langue inconnue"
-
-#: desktop/src/player.rs
-#: web/src/player.rs
-#: ios/AlwyWatch/PlayerView.swift
-msgid "Skip ad"
-msgstr "Passer la pub"
 
 #: web/src/account.rs
 msgid "Pocket ID isn't set up on this server."
@@ -7532,16 +7550,6 @@ msgid "Same username and password as their AlwyWatch account."
 msgstr "Mêmes nom d'utilisateur et mot de passe que son compte AlwyWatch."
 
 #: web/src/admin.rs
-#: desktop/ui/app.slint
-msgid "Also those added later."
-msgstr "Y compris celles ajoutées plus tard."
-
-#: web/src/admin.rs
-#: desktop/ui/app.slint
-msgid "Titles rated above it are hidden."
-msgstr "Les titres classés au-dessus sont masqués."
-
-#: web/src/admin.rs
 msgid "A few words in the email."
 msgstr "Quelques mots dans l'e-mail."
 
@@ -7564,10 +7572,6 @@ msgstr "La personne ouvre le lien (ou {site}/join et saisit le code)."
 #: web/src/admin.rs
 msgid "Invitations sent"
 msgstr "Invitations envoyées"
-
-#: web/src/admin.rs
-msgid "None."
-msgstr "Aucune."
 
 #: web/src/admin.rs
 msgid "until {date}"
@@ -7649,10 +7653,6 @@ msgstr "Impossible de charger les épisodes."
 #: web/src/browse.rs
 msgid "Search your servers, and what you could request."
 msgstr "Cherchez sur vos serveurs, et parmi ce que vous pourriez demander."
-
-#: web/src/browse.rs
-msgid "Searching…"
-msgstr "Recherche…"
 
 #: web/src/browse.rs
 msgid "Some of your servers didn't answer: their titles are missing here."
@@ -8053,19 +8053,10 @@ msgstr "REGARDER ENSEMBLE"
 msgid "Paused for now. Invite people, then start: everyone starts at {time} at the same moment, once all of them have loaded it."
 msgstr "En pause pour l'instant. Invitez du monde, puis lancez : tout le monde démarre à {time} au même moment, une fois que chacun a chargé la vidéo."
 
-#: web/src/player.rs
-#: desktop/ui/app.slint
-msgid "Keep watching"
-msgstr "Continuer à regarder"
-
 #: web/src/prefs.rs
 #: ios/AlwyWatch/SettingsScreen.swift
 msgid "A countdown during the credits, which Cancel stops. Off: playback stops at the end of the episode."
 msgstr "Un compte à rebours pendant le générique, qu'Annuler arrête. Désactivé : la lecture s'arrête à la fin de l'épisode."
-
-#: web/src/prefs.rs
-msgid "Skipping and resuming"
-msgstr "Sauts et reprise"
 
 #: web/src/prefs.rs
 msgid "Left arrow, or a double tap on the left of the picture."
@@ -8074,11 +8065,6 @@ msgstr "Flèche gauche, ou un double appui à gauche de l'image."
 #: web/src/prefs.rs
 msgid "Right arrow, or a double tap on the right of the picture."
 msgstr "Flèche droite, ou un double appui à droite de l'image."
-
-#: web/src/prefs.rs
-#: desktop/ui/app.slint
-msgid "Pauses when no key or player button has been pressed for that long."
-msgstr "Met en pause quand aucune touche ni aucun bouton du lecteur n'a été utilisé pendant ce temps."
 
 #: web/src/prefs.rs
 msgid "Browser language ({language})"
@@ -8716,6 +8702,15 @@ msgid "Next"
 msgstr "Suivant"
 
 #: desktop/ui/app.slint
+#: ios/AlwyWatch/Triage.swift
+msgid "Keep 30 days"
+msgstr "Garder 30 jours"
+
+#: desktop/ui/app.slint
+msgid "Keep 7 days"
+msgstr "Garder 7 jours"
+
+#: desktop/ui/app.slint
 msgid "·  ends at {}"
 msgstr "·  se termine à {}"
 
@@ -9148,10 +9143,6 @@ msgid "Remove profile"
 msgstr "Supprimer le profil"
 
 #: desktop/ui/app.slint
-msgid "Skip “Who's watching?” at startup"
-msgstr "Passer « Qui regarde ? » au démarrage"
-
-#: desktop/ui/app.slint
 msgid "SIGN IN ANOTHER DEVICE"
 msgstr "CONNECTER UN AUTRE APPAREIL"
 
@@ -9374,6 +9365,14 @@ msgstr "Rien à lire."
 msgid "This file can't be played on this device."
 msgstr "Ce fichier ne peut pas être lu sur cet appareil."
 
+#: ios/AlwyWatch/Profiles.swift
+msgid "Skip “Who's watching?” at start"
+msgstr "Passer « Qui regarde ? » au démarrage"
+
+#: ios/AlwyWatch/Remote.swift
+msgid "Nothing playing"
+msgstr "Rien en lecture"
+
 #: ios/AlwyWatch/SettingsScreen.swift
 msgid "Skip intros {intros} · next episode {next}"
 msgstr "Passer les intros {intros} · épisode suivant {next}"
@@ -9389,6 +9388,9 @@ msgstr "Met en pause quand l'écran n'a pas été touché pendant cette durée."
 #: ios/AlwyWatch/Sync.swift
 msgid "Keep AlwyWatch open until it ends: iOS pauses it shortly after you leave the app."
 msgstr "Gardez AlwyWatch ouvert jusqu'à la fin : iOS le met en pause peu après que vous quittez l'app."
+
+#~ msgid "Remote and resuming"
+#~ msgstr "Télécommande et reprise"
 
 #~ msgid "Recently added · {library}"
 #~ msgstr "Ajouts récents · {library}"
