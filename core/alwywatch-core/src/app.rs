@@ -3446,8 +3446,9 @@ fn unix_now() -> i64 {
 fn dl_err(e: downloads::Error) -> CoreError {
     match e {
         downloads::Error::NotFound => CoreError::NotFound,
+        // Worded for the person; the English detail is in `Display`, never shown.
         other => CoreError::Invalid {
-            detail: other.to_string(),
+            detail: other.user_message(),
         },
     }
 }
