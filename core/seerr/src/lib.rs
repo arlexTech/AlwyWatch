@@ -650,6 +650,14 @@ impl SeerrClient {
         r
     }
 
+    /// A GET of TMDB data (search, movie, tv, collection), asked in the app's
+    /// language so titles and overviews come translated. Only for those endpoints: Seerr
+    /// validates queries against its API spec and rejects a parameter it doesn't know.
+    fn localized(&self, path_and_query: &str) -> RequestBuilder {
+        self.req(Method::GET, path_and_query)
+            .query(&[("language", i18n::language())])
+    }
+
     /// TMDB poster through Seerr's image cache when it has one (public, no auth needed).
     pub fn poster_url(&self, path: &str) -> String {
         if self.cache_images {
@@ -685,7 +693,7 @@ impl SeerrClient {
             net::percent_encode(query),
             page.max(1)
         );
-        let p: Page = net::send_json(self.req(Method::GET, &path)).await?;
+        let p: Page = net::send_json(self.localized(&path)).await?;
         Ok(p.results
             .into_iter()
             // People results have a different shape; skip anything that is not a movie/show.
@@ -735,7 +743,7 @@ impl SeerrClient {
             #[serde(default)]
             name: Option<String>,
         }
-        let tv: Tv = net::send_json(self.req(Method::GET, &format!("/tv/{tmdb_id}"))).await?;
+        let tv: Tv = net::send_json(self.localized(&format!("/tv/{tmdb_id}"))).await?;
         let status = |n: u32| {
             tv.media_info
                 .as_ref()
@@ -778,7 +786,7 @@ impl SeerrClient {
             #[serde(default)]
             episode_count: Option<u32>,
         }
-        let tv: Tv = net::send_json(self.req(Method::GET, &format!("/tv/{tmdb_id}"))).await?;
+        let tv: Tv = net::send_json(self.localized(&format!("/tv/{tmdb_id}"))).await?;
         let info = tv.media_info.as_ref();
         let status = |n: u32| {
             info.and_then(|m| m.seasons.iter().find(|s| s.season_number == n))
@@ -944,7 +952,7 @@ impl SeerrClient {
             SeerrMediaType::Movie => format!("/movie/{tmdb_id}"),
             SeerrMediaType::Tv => format!("/tv/{tmdb_id}"),
         };
-        let v: serde_json::Value = net::send_json(self.req(Method::GET, &path)).await.ok()?;
+        let v: serde_json::Value = net::send_json(self.localized(&path)).await.ok()?;
         let title = v
             .get("title")
             .or_else(|| v.get("name"))?
@@ -1007,7 +1015,7 @@ impl SeerrClient {
             SeerrMediaType::Movie => format!("/movie/{tmdb_id}"),
             SeerrMediaType::Tv => format!("/tv/{tmdb_id}"),
         };
-        let d: D = net::send_json(self.req(Method::GET, &path)).await?;
+        let d: D = net::send_json(self.localized(&path)).await?;
         let date = d.release_date.or(d.first_air_date);
         Ok(SeerrDetails {
             tmdb_id,
@@ -1068,7 +1076,7 @@ impl SeerrClient {
             #[serde(default)]
             parts: Vec<ResultDto>,
         }
-        let d: D = net::send_json(self.req(Method::GET, &format!("/collection/{id}"))).await?;
+        let d: D = net::send_json(self.localized(&format!("/collection/{id}"))).await?;
         // A saga's parts are films (Seerr may leave their media type out).
         let mut parts: Vec<SeerrResult> = d
             .parts
@@ -1112,7 +1120,7 @@ impl SeerrClient {
             #[serde(default)]
             media_info: Option<MediaInfoDto>,
         }
-        let d: D = net::send_json(self.req(Method::GET, &path)).await?;
+        let d: D = net::send_json(self.localized(&path)).await?;
         Ok(availability(d.media_info.and_then(|m| m.status)))
     }
 }
