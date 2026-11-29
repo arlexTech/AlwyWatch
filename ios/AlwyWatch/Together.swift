@@ -37,8 +37,10 @@ func people(_ members: [TogetherMember]) -> [RoomPerson] {
     return order.compactMap { k in groups[k].map { RoomPerson(member: $0[0], devices: $0.count) } }
 }
 
-/// Plain words for what went wrong with a watch together call.
-func friendly(_ error: Error) -> String {
+/// Plain words for what went wrong with a watch together call. The server answers 409 both for
+/// a full room (joining, inviting) and for a start with nothing chosen: the core keeps only the
+/// status, so a start passes its own `conflict` text.
+func friendly(_ error: Error, conflict: String? = nil) -> String {
     guard let e = error as? CoreError else { return message(error) }
     switch e {
     case .Network: return tr("Can't reach your AlwyWatch server right now.")
@@ -47,7 +49,7 @@ func friendly(_ error: Error) -> String {
     }
     let text = message(e)
     if text.contains("HTTP 429") { return tr("Too many changes. Try again in a few minutes.") }
-    if text.contains("HTTP 409") { return tr("This room is full.") }
+    if text.contains("HTTP 409") { return conflict ?? tr("This room is full.") }
     if text.contains("HTTP 413") { return tr("This picture is too big.") }
     if text.contains("HTTP 403") { return tr("Only the host can do that.") }
     return text.isEmpty ? tr("Something went wrong.") : text
@@ -892,7 +894,7 @@ struct RoomView: View {
             do {
                 session.accept(try await model.core.togetherStart(code: code, memberId: seat.memberId, positionMs: from))
             } catch {
-                problem = friendly(error)
+                problem = friendly(error, conflict: tr("Choose what to watch first."))
             }
             busy = false
         }
