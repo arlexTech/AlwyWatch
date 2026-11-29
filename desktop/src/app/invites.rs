@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Settings → Admin: inviting someone (by email or with a link, with a Jellyfin login if
-//! wanted), the invitations made, the web app's Server settings; and, on the "Create an
-//! AlwyWatch account" step, what an invitation code gives.
+//! wanted), the invitations made, the web app's Server settings. The account itself is
+//! created from the invitation link, in the web app.
 
 use super::*;
 use crate::{InviteChip, InviteRow};
@@ -40,8 +40,6 @@ pub(super) struct InviteState {
     downloads: bool,
     made: Vec<Made>,
     busy: bool,
-    /// Bumped on every keystroke in the sign-up invitation field (debounce).
-    check_gen: u64,
 }
 
 impl InviteState {
@@ -67,20 +65,6 @@ impl InviteState {
             .and_then(|a| a.max_rating)
             .filter(|r| t.ratings.contains(r));
         self.downloads = a.is_none_or(|a| a.downloads);
-    }
-}
-
-/// The code in what was typed or pasted: the code itself or the invitation link
-/// (`https://watch.example.org/join/ABCD`).
-pub(super) fn invite_code(typed: &str) -> String {
-    let t = typed.trim();
-    match t.rfind("/join/") {
-        Some(i) => t[i + 6..]
-            .split(['?', '#', '/'])
-            .next()
-            .unwrap_or_default()
-            .to_owned(),
-        None => t.to_owned(),
     }
 }
 
@@ -387,8 +371,8 @@ impl App {
                         ui.set_invite_made_code(sstr(&i.code));
                         ui.set_invite_made_link(sstr(i.url.unwrap_or_default()));
                         ui.set_invite_made_hint(sstr(trn!(
-                            "Valid {n} day, for {count}. In AlwyWatch: Add a profile → Create an AlwyWatch account.",
-                            "Valid {n} days, for {count}. In AlwyWatch: Add a profile → Create an AlwyWatch account.",
+                            "Valid {n} day, for {count}. They open the link to create their account.",
+                            "Valid {n} days, for {count}. They open the link to create their account.",
                             i.expires_in_days,
                             count = trn!("{n} person", "{n} people", i.uses),
                         )));
@@ -416,91 +400,5 @@ impl App {
             }
         })
         .ok();
-    }
-
-    /// "Create an AlwyWatch account": clears what an earlier invitation said.
-    pub(super) fn create_invite_reset(&self) {
-        self.state.borrow_mut().invites.check_gen += 1;
-        let ui = self.ui();
-        ui.set_create_invite_from(SharedString::new());
-        ui.set_create_invite_note(SharedString::new());
-        ui.set_create_invite_bad(false);
-    }
-
-    /// The invitation field changed: once typing pauses, who invited and what it gives.
-    pub(super) fn create_invite_edited(self: &Rc<Self>, url: String, typed: String) {
-        self.create_invite_reset();
-        let code = invite_code(&typed);
-        if code.len() < 4 {
-            return;
-        }
-        let generation = self.state.borrow().invites.check_gen;
-        let this = Rc::downgrade(self);
-        slint::Timer::single_shot(Duration::from_millis(500), move || {
-            let Some(t) = this.upgrade() else { return };
-            if t.state.borrow().invites.check_gen != generation {
-                return;
-            }
-            let (core, this) = (t.core.clone(), Rc::downgrade(&t));
-            slint::spawn_local(async move {
-                let r = match normalize_server_url(url) {
-                    Ok(url) => core.account_invite_info(url, code).await,
-                    Err(e) => Err(e),
-                };
-                let Some(t) = this.upgrade() else { return };
-                if t.state.borrow().invites.check_gen != generation {
-                    return;
-                }
-                let ui = t.ui();
-                match r {
-                    Ok(i) => {
-                        ui.set_create_invite_from(sstr(tr!(
-                            "{inviter} invited you",
-                            inviter = i.inviter
-                        )));
-                        ui.set_create_invite_note(sstr(
-                            i.jellyfin
-                                .map(|server| {
-                                    tr!(
-                                        "This username and password will also be your {server} (Jellyfin) login.",
-                                        server = server
-                                    )
-                                })
-                                .unwrap_or_default(),
-                        ));
-                        // The invitation's address, for "forgot password" (the username is
-                        // theirs to choose).
-                        if let Some(email) = i.email
-                            && ui.get_create_email().trim().is_empty()
-                        {
-                            ui.set_create_email(sstr(email));
-                        }
-                    }
-                    Err(e) => {
-                        ui.set_create_invite_note(sstr(e.to_string()));
-                        ui.set_create_invite_bad(true);
-                    }
-                }
-            })
-            .ok();
-        });
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn invite_code_from_link_or_code() {
-        assert_eq!(invite_code(" ABCD1234 "), "ABCD1234");
-        assert_eq!(
-            invite_code("https://watch.example.org/join/ABCD1234"),
-            "ABCD1234"
-        );
-        assert_eq!(
-            invite_code("https://watch.example.org/join/ABCD1234/?x=1"),
-            "ABCD1234"
-        );
     }
 }

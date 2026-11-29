@@ -2380,7 +2380,6 @@ impl App {
                 // Connected to an AlwyWatch server: offer its servers not added yet, then
                 // Jellyfin or Plex directly.
                 ui.set_add_step("choose".into());
-                ui.set_add_create(false);
                 if let Some(k) = self.core.keep_connection() {
                     ui.set_add_from_keep(true);
                     ui.set_preset_servers(ModelRc::default());
@@ -5193,10 +5192,11 @@ impl App {
         self.refresh_settings();
     }
 
-    /// Moves between the add-server steps. "alwywatch" (sign in to AlwyWatch), "create" (create
-    /// an AlwyWatch account) and "direct" (Jellyfin or Plex only) are the three paths from the
-    /// welcome step; "back" returns to the path the user came from, or to the app when the page
-    /// was opened from it (Settings: Add a server, Connect to AlwyWatch).
+    /// Moves between the add-server steps. "alwywatch" (sign in to AlwyWatch) and "direct"
+    /// (Jellyfin or Plex only) are the two paths from the welcome step (accounts are created
+    /// from an invitation link, in the web app); "back" returns to the path the user came
+    /// from, or to the app when the page was opened from it (Settings: Add a server, Connect
+    /// to AlwyWatch).
     fn add_choose(self: &Rc<Self>, which: String) {
         let ui = self.ui();
         ui.set_status(SharedString::new());
@@ -5210,7 +5210,6 @@ impl App {
         }
         let which = match which.as_str() {
             "back" if step == "receive" || step == "account" => "alwywatch".into(),
-            "back" if step == "create" => "create".into(),
             "back" if first => String::new(),
             "back" if ui.get_add_from_keep() => String::new(),
             "back" if self.state.borrow().preset_url.is_empty() => "direct".into(),
@@ -5218,7 +5217,7 @@ impl App {
             _ => which,
         };
         match which.as_str() {
-            "alwywatch" | "create" => {
+            "alwywatch" => {
                 // The address another profile of this computer used.
                 if ui.get_keep_address().is_empty()
                     && let Some(url) = self.profiles.last_address()
@@ -5226,7 +5225,6 @@ impl App {
                     ui.set_keep_address(sstr(url.trim_start_matches("https://")));
                 }
                 ui.set_transfer_status(SharedString::new());
-                ui.set_add_create(which == "create");
                 ui.set_add_step("alwywatch".into());
             }
             "direct" => {
@@ -5575,7 +5573,6 @@ impl App {
     fn account_ready(self: &Rc<Self>, url: String, name: String) {
         let ui = self.ui();
         ui.set_account_note(sstr(tr!("Signing you in to your servers…")));
-        ui.set_add_create(false);
         ui.set_add_step("alwywatch".into());
         ui.set_keep_address(sstr(&url));
         let (core, this) = (self.core.clone(), Rc::downgrade(self));
@@ -5611,7 +5608,6 @@ impl App {
             "Signed in as {name}. Now sign in to the server you watch on.",
             name = name
         )));
-        ui.set_add_create(false);
         ui.set_add_step("alwywatch".into());
         ui.set_keep_address(sstr(&url));
         self.profiles.set_last_address(&url);
@@ -5803,91 +5799,9 @@ impl App {
     }
 
     /// Settings → Account → "Connect to AlwyWatch": the same steps as a new profile's.
-    fn alwy_connect(self: &Rc<Self>, create: bool) {
+    fn alwy_connect(self: &Rc<Self>) {
         self.navigate(Route::Add);
-        self.add_choose(if create { "create" } else { "alwywatch" }.into());
-    }
-
-    /// "Create an AlwyWatch account", address step: what the server accepts.
-    fn create_check(self: &Rc<Self>, url: String) {
-        let (core, this) = (self.core.clone(), Rc::downgrade(self));
-        self.ui().set_status(SharedString::new());
-        slint::spawn_local(async move {
-            let url = match normalize_server_url(url) {
-                Ok(u) => u,
-                Err(e) => return report(&this, e),
-            };
-            let r = core.account_options(url).await;
-            let Some(t) = this.upgrade() else { return };
-            let ui = t.ui();
-            match r {
-                Ok(o) if o.registration == "closed" => ui.set_status(sstr(tr!(
-                    "This server doesn't accept new accounts without an invitation. Ask its owner for one, or sign in with your Jellyfin or Plex login."
-                ))),
-                Ok(o) => {
-                    ui.set_create_invite_needed(o.registration == "invite");
-                    t.create_invite_reset();
-                    // A code typed earlier: what it gives, for this server.
-                    let typed = ui.get_create_invite().to_string();
-                    if !typed.trim().is_empty() {
-                        t.create_invite_edited(ui.get_keep_address().to_string(), typed);
-                    }
-                    ui.set_transfer_status(SharedString::new());
-                    ui.set_add_step("create".into());
-                }
-                Err(e) => ui.set_status(sstr(e.to_string())),
-            }
-        })
-        .ok();
-    }
-
-    /// "Create an AlwyWatch account": invitation, username and password; then, signed in, the
-    /// server's list to add a login.
-    fn account_create(
-        self: &Rc<Self>,
-        url: String,
-        invite: String,
-        user: String,
-        pass: String,
-        again: String,
-    ) {
-        let ui = self.ui();
-        if pass != again {
-            ui.set_transfer_status(sstr(tr!("The two passwords differ.")));
-            return;
-        }
-        ui.set_transfer_status(SharedString::new());
-        let (core, this) = (self.core.clone(), Rc::downgrade(self));
-        slint::spawn_local(async move {
-            let url = match normalize_server_url(url) {
-                Ok(u) => u,
-                Err(e) => return report(&this, e),
-            };
-            let invite = Some(invites::invite_code(&invite)).filter(|i| !i.is_empty());
-            let email = this
-                .upgrade()
-                .map(|t| t.ui().get_create_email().trim().to_owned())
-                .filter(|e| !e.is_empty());
-            let r = core
-                .account_register(url.clone(), user, pass, invite, email, crate::hostname())
-                .await;
-            let Some(t) = this.upgrade() else { return };
-            match r {
-                Ok(s) => {
-                    if let Err(e) = t.tokens.put(ACCOUNT_TOKEN, &s.token) {
-                        return t.ui().set_transfer_status(sstr(tr!(
-                            "could not store the token: {error}",
-                            error = e
-                        )));
-                    }
-                    // The invitation made a Jellyfin login too, already signed in: straight to
-                    // the library, like after a Jellyfin sign-in from this server.
-                    t.account_or_library(url, s);
-                }
-                Err(e) => t.ui().set_transfer_status(sstr(e.to_string())),
-            }
-        })
-        .ok();
+        self.add_choose("alwywatch".into());
     }
 
     /// Settings → Admin: what the AlwyWatch server is connected to, with what to do about it.
@@ -6544,24 +6458,13 @@ impl App {
         on!(on_seerr_url, |a, url| a.seerr_url(url.into()));
         on!(on_keep_connect, |a, url| a.keep_connect(url.into()));
         on!(on_alwywatch_sign_out, |a| a.alwywatch_sign_out());
-        on!(on_alwy_connect, |a, create| a.alwy_connect(create));
-        on!(on_create_check, |a, url| a.create_check(url.into()));
-        on!(on_account_create, |a, url, invite, user, pass, again| a
-            .account_create(
-                url.into(),
-                invite.into(),
-                user.into(),
-                pass.into(),
-                again.into()
-            ));
+        on!(on_alwy_connect, |a| a.alwy_connect());
         on!(on_admin_open, |a| a.admin_open());
         on!(on_admin_invite, |a| a.admin_invite());
         on!(on_invite_end, |a, id| a.invite_end(id.into()));
         on!(on_invite_filter_pick, |a, _id| a.render_invites());
         on!(on_invite_access, |a, what| a.invite_access_toggle(&what));
         on!(on_open_server_settings, |a| a.open_server_settings());
-        on!(on_create_invite_edited, |a, url, code| a
-            .create_invite_edited(url.into(), code.into()));
         on!(on_admin_seerr, |a, user, id| a
             .admin_seerr(user.into(), id.into()));
         on!(on_keep_vote, |a, key, choice| a

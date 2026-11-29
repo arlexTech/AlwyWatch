@@ -2408,7 +2408,7 @@ export component AppWindow inherits Window {
     /// "Sign out of AlwyWatch": the account and the server, for this profile (its logins stay).
     callback alwywatch-sign-out();
     /// "Connect to AlwyWatch" (a profile without it): sign in (false) or create an account.
-    callback alwy-connect(bool);
+    callback alwy-connect();
     /// Settings → Account: the AlwyWatch server's address and "" | ok | offline | expired.
     in property <string> alwy-address;
     in property <string> alwy-state;
@@ -2472,24 +2472,9 @@ export component AppWindow inherits Window {
     in property <[NamedId]> admin-seerr-users;
     property <string> admin-seerr-open;
     callback admin-seerr(string, string); // user key, Seerr user id ("" = automatic)
-    // Add a profile → Create an AlwyWatch account: the address step leads to the form.
-    in-out property <bool> add-create;
-    in property <bool> create-invite-needed;
-    // Create an account: the invitation code typed, who invited, what it gives (or why it
-    // doesn't work), the username (prefilled from the invitation).
-    in-out property <string> create-invite;
-    in property <string> create-invite-from;
-    in property <string> create-invite-note;
-    in property <bool> create-invite-bad;
-    in-out property <string> create-username;
-    // Prefilled from the invitation: where "forgot password" sends its link.
-    in-out property <string> create-email;
     // "Forgot password?": what happened (not an error).
     in property <string> account-info;
     callback account-forgot(string, string); // AlwyWatch server address, username or email
-    callback create-invite-edited(string, string); // address, code
-    callback create-check(string); // AlwyWatch server address
-    callback account-create(string, string, string, string, string); // address, invitation, username, password, again
     callback account-manage();
     in property <string> language-label;
     callback keep-vote(string, string); // key, choice
@@ -3183,8 +3168,7 @@ export component AppWindow inherits Window {
                                     alignment: start;
                                     IconButton { icon: @image-url("icons/arrow_back.svg"); tip: @tr("Back"); clicked => { root.add-choose("back"); } }
                                     Text {
-                                        text: root.add-step == "create" || (root.add-step == "alwywatch" && root.add-create) ? @tr("Create an AlwyWatch account")
-                                            : root.add-step == "alwywatch" ? @tr("Sign in to AlwyWatch")
+                                        text: root.add-step == "alwywatch" ? @tr("Sign in to AlwyWatch")
                                             : root.add-step == "receive" ? @tr("Sign in with a code")
                                             : root.add-step == "account" ? @tr("AlwyWatch account")
                                             : root.add-step == "direct" ? (root.accounts.length > 0 ? @tr("Add a server") : @tr("Jellyfin or Plex only"))
@@ -3202,16 +3186,15 @@ export component AppWindow inherits Window {
                                     clicked => { root.add-choose("alwywatch"); }
                                 }
                                 if root.add-step == "choose" && !root.add-from-keep : ChoiceCard {
-                                    title: @tr("Create an AlwyWatch account");
-                                    subtitle: @tr("If someone invited you");
-                                    icon: @image-url("icons/add.svg");
-                                    clicked => { root.add-choose("create"); }
-                                }
-                                if root.add-step == "choose" && !root.add-from-keep : ChoiceCard {
                                     title: @tr("Jellyfin or Plex only");
                                     subtitle: @tr("No account: nothing synced, no Leaving soon or watch together.");
                                     icon: @image-url("icons/person.svg");
                                     clicked => { root.add-choose("direct"); }
+                                }
+                                if root.add-step == "choose" && !root.add-from-keep : Text {
+                                    text: @tr("New here? Accounts are created from an invitation link.");
+                                    color: Palette.muted;
+                                    wrap: word-wrap;
                                 }
                                 if root.add-step == "direct" : ChoiceCard {
                                     title: "Jellyfin";
@@ -3225,38 +3208,7 @@ export component AppWindow inherits Window {
                                     icon: @image-url("icons/play_arrow_fill1.svg");
                                     clicked => { root.add-choose("plex"); }
                                 }
-                                if root.add-step == "alwywatch" && root.add-create : VerticalLayout {
-                                    spacing: 12px;
-                                    Text { text: @tr("Type the address of the AlwyWatch server you were invited to, something like watch.example.org."); color: Palette.muted; wrap: word-wrap; }
-                                    HorizontalLayout {
-                                        spacing: 10px;
-                                        cserver := Field { placeholder: "watch.example.org"; text <=> root.keep-address; accepted(t) => { root.create-check(t); } }
-                                        Button { label: @tr("Continue"); primary: true; y: (parent.height - self.height) / 2; clicked => { root.create-check(cserver.text); } }
-                                    }
-                                }
-                                if root.add-step == "create" : VerticalLayout {
-                                    spacing: 12px;
-                                    Text { text: @tr("An account keeps your profile, settings and server list, and signs your devices in. To watch, add your Jellyfin or Plex server afterwards."); color: Palette.muted; wrap: word-wrap; }
-                                    cinvite := Field {
-                                        placeholder: root.create-invite-needed ? @tr("Invitation code") : @tr("Invitation code (not needed)");
-                                        text <=> root.create-invite;
-                                        edited(t) => { root.create-invite-edited(root.keep-address, t); }
-                                    }
-                                    if root.create-invite-from != "" : Text { text: root.create-invite-from; color: Palette.text; font-size: 17px; font-weight: 700; wrap: word-wrap; }
-                                    if root.create-invite-note != "" : Text { text: root.create-invite-note; color: root.create-invite-bad ? Palette.danger : Palette.muted; wrap: word-wrap; }
-                                    cuser := Field { placeholder: @tr("Username"); text <=> root.create-username; }
-                                    Field { placeholder: @tr("Email (to reset a forgotten password)"); text <=> root.create-email; }
-                                    cpass := Field { placeholder: @tr("Password"); input-type: password; }
-                                    cpass2 := Field {
-                                        placeholder: @tr("Password again");
-                                        input-type: password;
-                                        accepted => { root.account-create(root.keep-address, cinvite.text, cuser.text, cpass.text, cpass2.text); }
-                                    }
-                                    HorizontalLayout { alignment: start; Button { label: @tr("Create the account"); primary: true; clicked => { root.account-create(root.keep-address, cinvite.text, cuser.text, cpass.text, cpass2.text); } } }
-                                    Text { text: @tr("You can add a passkey once signed in, on the AlwyWatch website."); color: Palette.muted; font-size: 13px; wrap: word-wrap; }
-                                    if root.transfer-status != "" : Text { text: root.transfer-status; color: Palette.danger; wrap: word-wrap; }
-                                }
-                                if root.add-step == "alwywatch" && !root.add-create : VerticalLayout {
+                                if root.add-step == "alwywatch" : VerticalLayout {
                                     spacing: 12px;
                                     if root.account-note == "" : Text { text: @tr("Type the AlwyWatch address the person who runs your server gave you. You then sign in with your Jellyfin or Plex login, or with a code from a device where you already use AlwyWatch."); color: Palette.muted; wrap: word-wrap; }
                                     if root.account-note != "" : Text { text: root.account-note; color: Palette.text; font-size: 17px; font-weight: 700; wrap: word-wrap; }
@@ -4315,8 +4267,7 @@ export component AppWindow inherits Window {
                                 HorizontalLayout {
                                     spacing: 10px;
                                     alignment: start;
-                                    Button { label: @tr("Sign in"); primary: true; clicked => { root.alwy-connect(false); } }
-                                    Button { label: @tr("Create an account"); clicked => { root.alwy-connect(true); } }
+                                    Button { label: @tr("Sign in"); primary: true; clicked => { root.alwy-connect(); } }
                                 }
                             }
                             }
