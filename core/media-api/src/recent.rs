@@ -160,9 +160,13 @@ fn note(show_id: &str, entries: &[Item]) -> RailNote {
     if let ([e], [], None) = (episodes.as_slice(), seasons.as_slice(), show) {
         let label = match (e.season_number, e.episode_number) {
             (Some(s), Some(n)) if generic_title(&e.title, n) || e.title.is_empty() => {
-                format!("S{s} · E{n}")
+                tr!("S{season} · E{episode}", season = s, episode = n)
             }
-            (Some(s), Some(n)) => format!("S{s} · E{n} · {}", e.title),
+            (Some(s), Some(n)) => format!(
+                "{} · {}",
+                tr!("S{season} · E{episode}", season = s, episode = n),
+                e.title
+            ),
             _ => e.title.clone(),
         };
         return RailNote {
@@ -242,9 +246,14 @@ fn note(show_id: &str, entries: &[Item]) -> RailNote {
                 if numbers.len() == episodes.len() && (b - a) as usize + 1 == numbers.len() =>
             {
                 if a == b {
-                    format!("S{s} · E{a}")
+                    tr!("S{season} · E{episode}", season = s, episode = a)
                 } else {
-                    format!("S{s} · E{a}–E{b}")
+                    tr!(
+                        "S{season} · E{first}–E{last}",
+                        season = s,
+                        first = a,
+                        last = b
+                    )
                 }
             }
             _ => trn!(
