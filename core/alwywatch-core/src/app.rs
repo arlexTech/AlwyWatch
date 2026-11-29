@@ -2806,7 +2806,7 @@ impl AlwyWatch {
                     }
                 })?;
                 let plain = key.open(&bytes).map_err(|e| CoreError::Invalid {
-                    // The transfer's own words (keep-service, shared with the server).
+                    // The transfer's own words, translated (keep-service, shared with the server).
                     detail: e.to_string(),
                 })?;
                 Some(String::from_utf8(plain).map_err(|_| CoreError::Invalid {

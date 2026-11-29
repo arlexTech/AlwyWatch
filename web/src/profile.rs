@@ -666,20 +666,9 @@ fn plain_profile(e: &Error) -> String {
     }
 }
 
-/// The name's problem, as the server would say it (None: fine). The core's message is English:
-/// its three cases are told apart here and said in the selected language.
+/// The name's problem, as the server would say it (None: fine), in the selected language.
 pub fn name_problem(name: &str) -> Option<String> {
-    kp::clean_display_name(name).err()?;
-    Some(if name.chars().any(char::is_control) {
-        tr!("The name can't contain line breaks or control characters.")
-    } else if name.trim().is_empty() {
-        tr!("The name can't be empty.")
-    } else {
-        tr!(
-            "The name is too long ({max} characters at most).",
-            max = kp::DISPLAY_NAME_MAX
-        )
-    })
+    kp::clean_display_name(name).err()
 }
 
 /// Runs a profile call; the answer (my updated profile) is redrawn everywhere.
