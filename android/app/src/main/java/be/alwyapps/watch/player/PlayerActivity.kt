@@ -210,6 +210,11 @@ class PlayerActivity : ComponentActivity() {
                             onTrackPicked = { type, format -> rememberTrack(type, format) },
                             onServerTrackPicked = { kind, index -> pickServerTrack(kind, index) },
                             onQualityPicked = { pickQuality(it) },
+                            onSubtitleLook = { look ->
+                                // Saved like the settings screen does (core settings, synced), shown now.
+                                if (::core.isInitialized) PlayerSettings(core, services.isTv).subtitleLook = look
+                                styleSubtitles(look)
+                            },
                             onStillWatching = {
                                 ui.stillWatching = false
                                 lastInteraction = android.os.SystemClock.uptimeMillis()
@@ -546,7 +551,7 @@ class PlayerActivity : ComponentActivity() {
         val serverPicks = transcoding && conversion != null
         tracksApplied = serverPicks
         val settings = PlayerSettings(core, services.isTv)
-        styleSubtitles(settings)
+        styleSubtitles(settings.subtitleLook)
         val http =
             DefaultHttpDataSource
                 .Factory()
@@ -1174,6 +1179,7 @@ class PlayerActivity : ComponentActivity() {
                                 }
                                 ui.tracksOpen -> {
                                     ui.tracksOpen = false
+                                    ui.poke()
                                     true
                                 }
                                 ui.visible -> {
@@ -1224,18 +1230,22 @@ class PlayerActivity : ComponentActivity() {
         return super.dispatchKeyEvent(event)
     }
 
-    /** Subtitle size, colour, background and position from the settings (not ASS styling). */
-    private fun styleSubtitles(settings: PlayerSettings) {
+    /**
+     * Subtitle size, colour, background and position (not ASS styling): from the settings when a
+     * video starts, and at once when changed in the player's panel.
+     */
+    private fun styleSubtitles(look: SubtitleLook) {
+        ui.subtitleLook = look
         val sv = view.subtitleView ?: return
-        val fg = if (settings.subtitleColor == "yellow") android.graphics.Color.rgb(255, 230, 80) else android.graphics.Color.WHITE
-        val bg = if (settings.subtitleBackground) android.graphics.Color.argb(170, 0, 0, 0) else android.graphics.Color.TRANSPARENT
+        val fg = if (look.color == "yellow") android.graphics.Color.rgb(255, 230, 80) else android.graphics.Color.WHITE
+        val bg = if (look.background) android.graphics.Color.argb(170, 0, 0, 0) else android.graphics.Color.TRANSPARENT
         sv.setStyle(
             androidx.media3.ui.CaptionStyleCompat(
                 fg,
                 bg,
                 android.graphics.Color.TRANSPARENT,
                 // No box: a dark outline keeps them readable on bright scenes (like Plex/Netflix).
-                if (settings.subtitleBackground) {
+                if (look.background) {
                     androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_NONE
                 } else {
                     androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_OUTLINE
@@ -1245,7 +1255,7 @@ class PlayerActivity : ComponentActivity() {
             ),
         )
         val scale =
-            when (settings.subtitleSize) {
+            when (look.size) {
                 "small" -> 0.8f
                 "large" -> 1.25f
                 "huge" -> 1.5f
@@ -1254,13 +1264,14 @@ class PlayerActivity : ComponentActivity() {
         sv.setFractionalTextSize(androidx.media3.ui.SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * scale)
         // Measured from the bottom of the picture: low by default (Media3's 8% sat too high),
         // above the seek bar while the controls are shown.
-        val base = if (settings.subtitleRaised) 0.12f else 0.04f
-        sv.setBottomPaddingFraction(if (ui.visible) 0.24f else base)
+        val base = if (look.raised) 0.12f else 0.04f
+        sv.setBottomPaddingFraction(if (ui.visible && !ui.tracksOpen) 0.24f else base)
         subtitleLift?.cancel()
         subtitleLift =
             lifecycleScope.launch {
                 androidx.compose.runtime
-                    .snapshotFlow { ui.visible to (ui.seekTarget != null) }
+                    // The panel open: where they sit without the controls, so "Raise" shows.
+                    .snapshotFlow { (ui.visible && !ui.tracksOpen) to (ui.seekTarget != null) }
                     .collect { (shown, seeking) ->
                         sv.setBottomPaddingFraction(
                             when {
