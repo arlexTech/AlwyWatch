@@ -519,6 +519,14 @@ async fn show_subtitle(
 
 /// The audio stream (None: the file's own) and subtitle stream (None: off) to start with: the
 /// title's remembered choice (made here or in any app), else the settings, by the apps' rules.
+/// A key pressed in the panel's subtitle look controls (not the player's shortcuts).
+fn in_sub_look(ev: &web_sys::KeyboardEvent) -> bool {
+    ev.target()
+        .and_then(|t| t.dyn_into::<web_sys::Element>().ok())
+        .and_then(|e| e.closest(".sub-look").ok().flatten())
+        .is_some()
+}
+
 fn start_tracks(l: &Loaded, prefs: &prefs::PlayerPrefs) -> (Option<i64>, Option<i64>) {
     let Some(src) = l.info.sources.first() else {
         return (None, None);
@@ -613,8 +621,15 @@ fn PlayerView(
     let (auto_skip, auto_next, countdown_s) =
         (prefs.auto_skip_intro, prefs.auto_next, prefs.countdown_s);
     let (seek_back_s, seek_forward_s) = (prefs.seek_back_s.max(1), prefs.seek_forward_s.max(1));
-    let (sub_yellow, sub_box) = (prefs.sub_color == "yellow", prefs.sub_bg);
-    let (sub_size, sub_raised) = (prefs.sub_size.clone(), prefs.sub_raised);
+    // The subtitle look, changed from the panel while playing too (and saved as Settings does,
+    // so the other devices follow).
+    let look = RwSignal::new(prefs.clone());
+    let set_look = move |f: &dyn Fn(&mut prefs::PlayerPrefs)| {
+        let mut p = prefs::load();
+        f(&mut p);
+        prefs::save(&p);
+        look.set(p);
+    };
     let still_h = prefs.still_watching_h;
     // Opened by hand: that's a press. Opened by the countdown: the time keeps counting.
     if !CHAINED.with(|c| c.replace(false)) || LAST_INPUT.with(|l| l.get()) == 0.0 {
@@ -721,6 +736,10 @@ fn PlayerView(
         }
         // The people picker closes itself; the room dialog, then a panel, here.
         if picking.get_untracked() {
+            return;
+        }
+        // In the subtitle look's buttons: their own keys (Space, Enter), only Escape here.
+        if ev.key() != "Escape" && in_sub_look(&ev) {
             return;
         }
         if ev.key() == "Escape" {
@@ -1853,6 +1872,7 @@ fn PlayerView(
             || ev.meta_key()
             || dialog.get_untracked()
             || picking.get_untracked()
+            || in_sub_look(&ev)
         {
             return;
         }
@@ -1904,8 +1924,11 @@ fn PlayerView(
         idle.get() && countdown.get().is_none() && now - at > 10_000.0
     });
     view! {
-        <div class=format!("player sub-{sub_size}") node_ref=shell class:idle=move || idle.get()
-            class:sub-yellow=sub_yellow class:sub-box=sub_box class:sub-raised=sub_raised
+        <div class="player" node_ref=shell class:idle=move || idle.get()
+            class:sub-yellow=move || look.with(|p| p.sub_color == "yellow") class:sub-box=move || look.with(|p| p.sub_bg)
+            class:sub-raised=move || look.with(|p| p.sub_raised)
+            class:sub-small=move || look.with(|p| p.sub_size == "small") class:sub-large=move || look.with(|p| p.sub_size == "large")
+            class:sub-huge=move || look.with(|p| p.sub_size == "huge")
             on:mousemove=move |_| wake() on:touchstart=move |_| { pressed(); wake() } on:keydown=move |_| { pressed(); wake() }
             on:pointerdown=move |_| pressed()
             on:focusin=move |_| wake()>
@@ -2135,6 +2158,40 @@ fn PlayerView(
                                 }).collect_view()}
                             }
                         }
+                        // The subtitle look, as in Settings: one row each.
+                        <h3>{tr!("Subtitle look")}</h3>
+                        <div class="sub-look">
+                            <div class="prow plook" role="group" aria-label=tr!("Size")>
+                                <span>{tr!("Size")}</span>
+                                <span class="pseg">
+                                    {[("small", tr!("Small")), ("normal", tr!("Normal")), ("large", tr!("Large")), ("huge", tr!("Huge"))]
+                                        .into_iter().map(|(v, label)| view! {
+                                            <button class:on=move || look.with(|p| p.sub_size == v)
+                                                aria-pressed=move || look.with(|p| p.sub_size == v).to_string()
+                                                on:click=move |_| set_look(&|p| p.sub_size = v.into())>{label}</button>
+                                        }).collect_view()}
+                                </span>
+                            </div>
+                            <div class="prow plook" role="group" aria-label=tr!("Colour")>
+                                <span>{tr!("Colour")}</span>
+                                <span class="pswatches">
+                                    {[("white", tr!("White")), ("yellow", tr!("Yellow"))].into_iter().map(|(v, label)| view! {
+                                        <button class=format!("pswatch {v}") class:on=move || look.with(|p| p.sub_color == v)
+                                            aria-pressed=move || look.with(|p| p.sub_color == v).to_string()
+                                            aria-label=label.clone() title=label
+                                            on:click=move |_| set_look(&|p| p.sub_color = v.into())>"A"</button>
+                                    }).collect_view()}
+                                </span>
+                            </div>
+                            <button class="prow" role="switch" aria-checked=move || look.with(|p| p.sub_bg).to_string()
+                                on:click=move |_| set_look(&|p| p.sub_bg = !p.sub_bg)>
+                                <span>{tr!("Background box")}</span><span class="pswitch" class:on=move || look.with(|p| p.sub_bg) />
+                            </button>
+                            <button class="prow" role="switch" aria-checked=move || look.with(|p| p.sub_raised).to_string()
+                                on:click=move |_| set_look(&|p| p.sub_raised = !p.sub_raised)>
+                                <span>{tr!("Raise subtitles")}</span><span class="pswitch" class:on=move || look.with(|p| p.sub_raised) />
+                            </button>
+                        </div>
                         {(!choices.is_empty()).then(|| view! {
                             <h3>{tr!("Quality")}</h3>
                             {quality_now.map(|q| view! { <p class="muted small">{tr!("Playing now")}": "{q}</p> })}

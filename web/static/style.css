@@ -605,6 +605,23 @@ code.wrap { overflow-wrap: anywhere; font-size: .85rem; background: var(--surfac
 .prow.on { color: var(--accent); }
 .prow .icon { width: 20px; height: 20px; }
 .ppanel .person-row { padding: 6px 8px; }
+/* The subtitle look in that panel: a choice on the right of each row, or a switch. */
+.prow.plook { padding: 6px 12px; min-height: 48px; flex-wrap: wrap; row-gap: 6px; }
+.prow.plook:hover { background: transparent; }
+.pseg { display: inline-flex; gap: 2px; padding: 2px; margin-left: auto; border-radius: 999px; background: #ffffff14; }
+.pseg button { padding: 6px 10px; font-size: .85rem; background: transparent; color: #fff; }
+.pseg button:hover { background: #ffffff1f; }
+.pseg button.on { box-shadow: inset 0 0 0 2px var(--accent); color: var(--accent); }
+/* The colours as a subtitle shows them, on black. */
+.pswatches { display: inline-flex; gap: 6px; margin-left: auto; }
+.pswatch { width: 36px; height: 36px; padding: 0; justify-content: center; font-weight: 700; background: #000; color: #fff; }
+.pswatch:hover { background: #000; box-shadow: inset 0 0 0 1px #ffffff66; }
+.pswatch.yellow { color: #ffe600; }
+.pswatch.on, .pswatch.on:hover { box-shadow: inset 0 0 0 2px var(--accent); }
+.pswitch { width: 36px; height: 20px; flex: none; border-radius: 999px; background: #ffffff33; position: relative; transition: background .15s; }
+.pswitch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.pswitch.on { background: var(--accent); }
+.pswitch.on::after { transform: translateX(16px); }
 .skip, .skip-row { bottom: 120px; }
 .toast { bottom: 120px; }
 @media (max-width: 720px) {
