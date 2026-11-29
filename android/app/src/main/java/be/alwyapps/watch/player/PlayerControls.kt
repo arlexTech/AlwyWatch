@@ -962,8 +962,12 @@ fun trackLabel(
  */
 fun streamLabel(s: be.alwyapps.watch.core.media.MediaStream): String =
     when (s.kind) {
-        be.alwyapps.watch.core.media.StreamKind.AUDIO -> be.alwyapps.watch.ui.screens.audioLabel(s)
-        be.alwyapps.watch.core.media.StreamKind.SUBTITLE -> be.alwyapps.watch.ui.screens.subtitleLabel(s)
+        be.alwyapps.watch.core.media.StreamKind.AUDIO ->
+            be.alwyapps.watch.ui.screens
+                .audioLabel(s)
+        be.alwyapps.watch.core.media.StreamKind.SUBTITLE ->
+            be.alwyapps.watch.ui.screens
+                .subtitleLabel(s)
         else -> null
     }?.takeIf { it.isNotBlank() && languageName(s.language) != null }
         ?: s.displayTitle

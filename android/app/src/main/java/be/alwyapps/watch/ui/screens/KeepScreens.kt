@@ -674,7 +674,14 @@ fun TriageScreen() {
             queue == null && error != null -> {}
             queue == null -> Text(tr("Loading…"), color = Muted)
             item == null -> {
-                Text(if (done > 0) trn("All done, thanks! {n} sorted.", "All done, thanks! {n} sorted.", done) else tr("Nothing to sort right now."), color = Muted)
+                Text(
+                    if (done > 0) {
+                        trn("All done, thanks! {n} sorted.", "All done, thanks! {n} sorted.", done)
+                    } else {
+                        tr("Nothing to sort right now.")
+                    },
+                    color = Muted,
+                )
                 // The list is fetched 50 at a time: more may be waiting.
                 var more by remember { mutableStateOf<List<LeavingItem>?>(null) }
                 LaunchedEffect(done) {
