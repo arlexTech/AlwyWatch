@@ -274,18 +274,15 @@ fn server_kind(account: &str) -> &'static str {
     }
 }
 
+/// The line under a card's or a page's title. An episode's title there is its show's name, so
+/// this is only "S3 · E8".
 fn item_subtitle(i: &Item) -> String {
     match i.kind {
-        ItemKind::Episode => [
-            i.series_title.clone(),
-            i.season_number
-                .zip(i.episode_number)
-                .map(|(s, e)| tr!("S{season} · E{episode}", season = s, episode = e)),
-        ]
-        .into_iter()
-        .flatten()
-        .collect::<Vec<_>>()
-        .join(" · "),
+        ItemKind::Episode => i
+            .season_number
+            .zip(i.episode_number)
+            .map(|(s, e)| tr!("S{season} · E{episode}", season = s, episode = e))
+            .unwrap_or_default(),
         _ => [
             i.year.map(|y| y.to_string()),
             i.runtime_ms
@@ -3853,7 +3850,18 @@ impl App {
         // For the OS media controls: what plays, with the poster when it is cached.
         let now_playing = crate::media_keys::NowPlaying {
             title: title.clone(),
-            subtitle: item.as_ref().map(item_subtitle).unwrap_or_default(),
+            // The episode's title above: its show here too ("Silo · S3 · E8").
+            subtitle: item
+                .as_ref()
+                .map(|i| {
+                    i.series_title
+                        .iter()
+                        .cloned()
+                        .chain(Some(item_subtitle(i)).filter(|s| !s.is_empty()))
+                        .collect::<Vec<_>>()
+                        .join(" · ")
+                })
+                .unwrap_or_default(),
             artwork: item.as_ref().and_then(|i| {
                 let r = image_ref(i, ImageKind::SeriesPrimary)?;
                 self.core
