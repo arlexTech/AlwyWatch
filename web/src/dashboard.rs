@@ -160,10 +160,25 @@ fn clock(ms: i64) -> String {
 
 fn mbps(kbps: u32) -> String {
     if kbps >= 1000 {
-        format!("{:.1} Mbps", kbps as f64 / 1000.0)
+        tr!("{n} Mbps", n = state::decimal(kbps as f64 / 1000.0, 1))
     } else {
-        format!("{kbps} kbps")
+        tr!("{n} kbps", n = kbps)
     }
+}
+
+/// A history day ("2026-11-03") short in the app's language ("3 Nov").
+fn short_day(iso: &str) -> String {
+    let mut parts = iso.splitn(3, '-').map(|p| p.parse::<i32>().ok());
+    let (Some(Some(y)), Some(Some(m)), Some(Some(d))) = (parts.next(), parts.next(), parts.next())
+    else {
+        return iso.to_owned();
+    };
+    // Local midnight, so the day doesn't shift with the time zone.
+    let date = js_sys::Date::new_with_year_month_day(y as u32, m - 1, d);
+    let o = js_sys::Object::new();
+    let _ = js_sys::Reflect::set(&o, &"day".into(), &"numeric".into());
+    let _ = js_sys::Reflect::set(&o, &"month".into(), &"short".into());
+    String::from(date.to_locale_date_string(i18n::language(), &o))
 }
 
 fn hours(seconds: u64) -> String {
@@ -560,7 +575,7 @@ fn LivePanels(
                 series=vec![(tr!("Server"), LOCAL, |s: &Sample| s.cpu.map(f64::from))] />
             <TimeChart title=Signal::derive(move || {
                     let t = ram_total();
-                    if t > 0 { format!("{} · {:.0} GB", tr!("RAM"), t as f64 / 1024.0) } else { tr!("RAM") }
+                    if t > 0 { format!("{} · {}", tr!("RAM"), tr!("{size} GB", size = state::decimal(t as f64 / 1024.0, 0))) } else { tr!("RAM") }
                 }) samples=samples format=pct max=100.0
                 series=vec![(tr!("Server"), REMOTE, |s: &Sample| s.ram.map(f64::from))] />
         </div>
@@ -644,17 +659,25 @@ fn history_chart(stats: &Stats) -> impl IntoView {
             }
         })
         .collect_view();
-    let first = days.first().map(|d| d.date.clone()).unwrap_or_default();
-    let last = days.last().map(|d| d.date.clone()).unwrap_or_default();
+    let first = days.first().map(|d| short_day(&d.date)).unwrap_or_default();
+    let last = days.last().map(|d| short_day(&d.date)).unwrap_or_default();
     let tip = move || {
         let i = hover.get()?;
         let d = days2.get(i)?;
         let left = (i as f64 + 0.5) * 100.0 / n as f64;
+        let tv = state::around(
+            &tr!("TV: {count} ({time})", time = hours(d.episode_seconds)),
+            "count",
+        );
+        let movies = state::around(
+            &tr!("Movies: {count} ({time})", time = hours(d.movie_seconds)),
+            "count",
+        );
         Some(view! {
             <div class="tip" style=format!("left:clamp(0px, calc({left:.2}% - 70px), calc(100% - 150px))")>
-                <div class="muted small">{d.date.clone()}</div>
-                <div><span class="dot" style=format!("background:{SHOWS}")></span>{tr!("TV")}": "<strong>{d.episodes}</strong>" ("{hours(d.episode_seconds)}")"</div>
-                <div><span class="dot" style=format!("background:{MOVIES}")></span>{tr!("Movies")}": "<strong>{d.movies}</strong>" ("{hours(d.movie_seconds)}")"</div>
+                <div class="muted small">{short_day(&d.date)}</div>
+                <div><span class="dot" style=format!("background:{SHOWS}")></span>{tv.0}<strong>{d.episodes}</strong>{tv.1}</div>
+                <div><span class="dot" style=format!("background:{MOVIES}")></span>{movies.0}<strong>{d.movies}</strong>{movies.1}</div>
             </div>
         })
     };
@@ -847,7 +870,7 @@ pub fn Dashboard() -> impl IntoView {
             }).collect_view()}
         </div>
         {move || servers.get().into_iter().filter(|s| s.problem.is_some() && (server.get() == "all" || server.get() == s.id)).map(|s| view! {
-            <p class="banner" role="status">{format!("{}: {}", s.name, problem_text(s.problem.as_deref().unwrap_or_default()))}</p>
+            <p class="banner" role="status">{tr!("{server}: {problem}", server = s.name, problem = problem_text(s.problem.as_deref().unwrap_or_default()))}</p>
         }).collect_view()}
         {move || match (live.with(Option::is_some), error.get()) {
             (false, None) => view! { <Loading /> }.into_any(),
