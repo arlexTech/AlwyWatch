@@ -2307,7 +2307,7 @@ fn PlayerView(
                         </div>
                         {(!choices.is_empty()).then(|| view! {
                             <h3>{tr!("Quality")}</h3>
-                            {quality_now.map(|q| view! { <p class="muted small">{tr!("Playing now")}": "{q}</p> })}
+                            {quality_now.map(|q| view! { <p class="muted small">{tr!("Playing now: {quality}", quality = q)}</p> })}
                             {choices.into_iter().map(|c| {
                                 let q = c.quality;
                                 view! {

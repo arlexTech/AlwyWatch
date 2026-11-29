@@ -18,7 +18,18 @@ use crate::state::{self, Ctx};
 use crate::ui::ErrorText;
 
 const ACCOUNT: &str = "aw.account";
+/// Stored and sent as is (the server keeps it); shown with [`device_label`].
 const DEVICE: &str = "Web browser";
+
+/// A device's name in Settings → Account: the names apps send in English, translated.
+fn device_label(device: &str) -> String {
+    match device {
+        "" => tr!("Device"),
+        "Web browser" => tr!("Web browser"),
+        "Unknown device" => tr!("Unknown device"),
+        other => other.to_owned(),
+    }
+}
 
 /// The AlwyWatch account this browser is signed in to.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -1125,7 +1136,7 @@ pub fn PasswordAndPasskeys() -> impl IntoView {
                         let (id, c, current) = (s.id.clone(), c.clone(), s.current);
                         view! {
                             <div class="row">
-                                <div><strong>{if s.device.is_empty() { tr!("Device") } else { s.device.clone() }}</strong>
+                                <div><strong>{device_label(&s.device)}</strong>
                                     <span class="muted small">" · "{if current { tr!("this browser") } else { tr!("last seen {date}", date = day(s.last_seen)) }}</span></div>
                                 {(!current).then(|| view! { <button on:click=move |_| {
                                     if !confirm(&tr!("Sign this device out of your account?")) {
