@@ -82,6 +82,8 @@ impl App {
         };
         ui.set_player_audio_label(label(&v.audio).into());
         ui.set_player_subtitle_label(label(&v.subtitles).into());
+        // The subtitle offset line only while subtitles show.
+        ui.set_player_sub_on(v.subtitles.iter().any(|t| t.selected && t.id != "no"));
         // A new list only when it changed (the view comes 4 times a second while playing: new
         // models each time rebuilt the panel's rows and dropped clicks on them).
         let model = |now: ModelRc<PlayerTrack>, list: Vec<TrackItem>| {
@@ -243,6 +245,10 @@ impl App {
             self.player_sub_look(arg);
             return;
         }
+        if cmd == "sub-offset" || cmd == "audio-offset" {
+            self.player_offset(cmd == "sub-offset", arg);
+            return;
+        }
         let Some(m) = self.state.borrow().player_mpv.clone() else {
             return;
         };
@@ -302,6 +308,7 @@ impl App {
         if self.ui().get_player_room() {
             self.player_room_cancel();
         }
+        self.player_offsets_end();
         {
             let mut st = self.state.borrow_mut();
             st.player_mpv = None;
@@ -363,6 +370,7 @@ impl App {
             auto_next: true,
             countdown: std::time::Duration::from_secs(10),
             sub_look: Default::default(),
+            offsets: Default::default(),
             together: None,
             notes: None,
             now_playing: crate::media_keys::NowPlaying {

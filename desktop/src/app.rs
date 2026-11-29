@@ -21,6 +21,7 @@ mod account;
 mod history;
 mod invites;
 mod links;
+mod offsets;
 mod playback;
 mod profiles;
 mod remote;
@@ -172,6 +173,9 @@ struct State {
     /// What the player plays (account, item) and its link for watch together (every player
     /// has one, so a room can start from it without reloading).
     player_item: Option<(String, String)>,
+    /// The playing item's subtitle / audio timing (the tracks panel), and whether a change
+    /// waits to be saved (a second after the last press).
+    player_offsets: Option<offsets::Playing>,
     /// A title is being started (asking the server): another Play press waits for it.
     player_starting: bool,
     /// The next episode is starting in the player left on (no flash back to the page): set
@@ -224,6 +228,8 @@ pub struct App {
     history_timer: slint::Timer,
     /// Sends progress saved while offline (downloads watched on the train) once back online.
     progress_timer: slint::Timer,
+    /// Saves the player's timing offsets a second after the last change.
+    offsets_timer: slint::Timer,
     progress_ticks: std::cell::Cell<u32>,
     core: Arc<AlwyWatch>,
     ui: Weak<AppWindow>,
@@ -331,6 +337,7 @@ impl App {
             runner_timer: slint::Timer::default(),
             history_timer: slint::Timer::default(),
             progress_timer: slint::Timer::default(),
+            offsets_timer: slint::Timer::default(),
             progress_ticks: std::cell::Cell::new(0),
             core,
             ui: ui.as_weak(),
@@ -378,6 +385,7 @@ impl App {
                 player_input: None,
                 still_timer: None,
                 player_item: None,
+                player_offsets: None,
                 quality: None,
                 quality_choices: vec![],
                 quality_restart: false,
@@ -3854,6 +3862,11 @@ impl App {
         };
         let countdown = std::time::Duration::from_secs(secs("player.countdown", 10).max(1));
         let sub_look = self.sub_look();
+        // Remembered for this film or episode (each next episode comes through here too).
+        let offsets = self
+            .core
+            .sync_offsets(account.clone(), id.clone())
+            .unwrap_or_default();
         let ui = self.ui();
         ui.set_player_step_back(secs("player.seek_back", 10).clamp(1, 600) as i32);
         ui.set_player_step_forward(secs("player.seek_forward", 30).clamp(1, 600) as i32);
@@ -4059,6 +4072,7 @@ impl App {
                 auto_next,
                 countdown,
                 sub_look,
+                offsets,
                 together: None,
                 notes: None,
                 now_playing,
@@ -4074,6 +4088,7 @@ impl App {
             if let Some(t) = this.upgrade() {
                 req.together = Some(t.player_link(together != TogetherPlay::Alone));
                 t.state.borrow_mut().player_item = Some((account.clone(), id.clone()));
+                t.player_offsets_start(&account, &id, offsets);
             }
             let linked = together != TogetherPlay::Alone;
             let src_id = src.id.clone();
