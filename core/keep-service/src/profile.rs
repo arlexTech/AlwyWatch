@@ -131,27 +131,64 @@ pub fn avatar_initial(name: &str) -> String {
         .unwrap_or_else(|| "?".into())
 }
 
+/// What is wrong with a display name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NameProblem {
+    ControlCharacters,
+    Empty,
+    TooLong,
+}
+
+impl NameProblem {
+    /// In the selected language, for the apps.
+    pub fn text(self) -> String {
+        match self {
+            NameProblem::ControlCharacters => {
+                i18n::tr!("The name can't contain line breaks or control characters.")
+            }
+            NameProblem::Empty => i18n::tr!("The name can't be empty."),
+            NameProblem::TooLong => i18n::tr!(
+                "The name is too long ({max} characters at most).",
+                max = DISPLAY_NAME_MAX
+            ),
+        }
+    }
+
+    /// The server's answer (English, part of the protocol).
+    pub fn english(self) -> String {
+        match self {
+            NameProblem::ControlCharacters => {
+                "the name cannot contain line breaks or control characters".into()
+            }
+            NameProblem::Empty => "the name cannot be empty".into(),
+            NameProblem::TooLong => {
+                format!("the name is too long ({DISPLAY_NAME_MAX} characters at most)")
+            }
+        }
+    }
+}
+
 /// A display name as stored: trimmed, inner whitespace collapsed to one space, 1 to 32
-/// characters, no control characters or line breaks. The error says what is wrong in plain
-/// words, in the selected language (English on the server).
-pub fn clean_display_name(raw: &str) -> Result<String, String> {
+/// characters, no control characters or line breaks.
+pub fn check_display_name(raw: &str) -> Result<String, NameProblem> {
     if raw.chars().any(char::is_control) {
-        return Err(i18n::tr!(
-            "The name can't contain line breaks or control characters."
-        ));
+        return Err(NameProblem::ControlCharacters);
     }
     let name = raw.split_whitespace().collect::<Vec<_>>().join(" ");
     let n = name.chars().count();
     if n == 0 {
-        return Err(i18n::tr!("The name can't be empty."));
+        return Err(NameProblem::Empty);
     }
     if n > DISPLAY_NAME_MAX {
-        return Err(i18n::tr!(
-            "The name is too long ({max} characters at most).",
-            max = DISPLAY_NAME_MAX
-        ));
+        return Err(NameProblem::TooLong);
     }
     Ok(name)
+}
+
+/// [`check_display_name`] with the server's English words for the problem (apps show
+/// [`NameProblem::text`] instead).
+pub fn clean_display_name(raw: &str) -> Result<String, String> {
+    check_display_name(raw).map_err(NameProblem::english)
 }
 
 /// Whether `bytes` really are a picture of `content_type` (magic numbers).
