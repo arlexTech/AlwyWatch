@@ -55,9 +55,12 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
@@ -101,6 +104,15 @@ class PlayerUi {
 
     /** The subtitle look in use (the panel shows and changes it). */
     var subtitleLook by mutableStateOf(SubtitleLook())
+
+    /** The playing item's subtitle and audio offsets (the panel shows and changes them). */
+    var offsets by mutableStateOf(
+        be.alwyapps.watch.core
+            .SyncOffsets(0, 0),
+    )
+
+    /** Tunneled playback is on: the audio offset can't apply (the panel says so). */
+    var tunneling by mutableStateOf(false)
 
     /**
      * Playing the server's conversion: the file's tracks and the ones it carries (its stream
@@ -231,6 +243,7 @@ fun PlayerOverlay(
     onServerTrackPicked: (be.alwyapps.watch.core.media.StreamKind, Long?) -> Unit = { _, _ -> },
     onQualityPicked: (be.alwyapps.watch.core.media.Quality?) -> Unit = {},
     onSubtitleLook: (SubtitleLook) -> Unit = {},
+    onOffsets: (be.alwyapps.watch.core.SyncOffsets) -> Unit = {},
     onStillWatching: () -> Unit = {},
     onCancelCountdown: () -> Unit = {},
 ) {
@@ -662,15 +675,27 @@ fun PlayerOverlay(
             }
             val server = ui.serverTracks
             if (server != null) {
-                ServerTracksPanel(server, ui.quality, onPicked = onServerTrackPicked, onQuality = onQualityPicked, onClose = close)
+                ServerTracksPanel(
+                    server,
+                    ui.quality,
+                    ui.offsets,
+                    ui.tunneling,
+                    onPicked = onServerTrackPicked,
+                    onQuality = onQualityPicked,
+                    onOffsets = onOffsets,
+                    onClose = close,
+                )
             } else {
                 TracksPanel(
                     player,
                     ui.quality,
                     ui.subtitleLook,
+                    ui.offsets,
+                    ui.tunneling,
                     onPicked = onTrackPicked,
                     onQuality = onQualityPicked,
                     onLook = onSubtitleLook,
+                    onOffsets = onOffsets,
                     onClose = close,
                 )
             }
@@ -835,9 +860,12 @@ private fun TracksPanel(
     player: () -> Player?,
     quality: QualityInfo?,
     look: SubtitleLook,
+    offsets: be.alwyapps.watch.core.SyncOffsets,
+    tunneling: Boolean,
     onPicked: (Int, androidx.media3.common.Format?) -> Unit,
     onQuality: (be.alwyapps.watch.core.media.Quality?) -> Unit,
     onLook: (SubtitleLook) -> Unit,
+    onOffsets: (be.alwyapps.watch.core.SyncOffsets) -> Unit,
     onClose: () -> Unit,
 ) {
     val p = player() ?: return
@@ -918,6 +946,7 @@ private fun TracksPanel(
             items(subs) { o -> TrackRow(o.label, o.selected && !subsOff, o.pick) }
             // Only with subtitles to look at (the server's conversion burns them in: not there).
             if (subs.isNotEmpty()) subtitleLookItems(look, onLook)
+            timingItems(offsets, showSubtitle = !subsOff, tunneling, onOffsets)
             qualityItems(quality, onQuality)
         }
     }
@@ -978,8 +1007,11 @@ fun streamLabel(s: be.alwyapps.watch.core.media.MediaStream): String =
 private fun ServerTracksPanel(
     tracks: ServerTracks,
     quality: QualityInfo?,
+    offsets: be.alwyapps.watch.core.SyncOffsets,
+    tunneling: Boolean,
     onPicked: (be.alwyapps.watch.core.media.StreamKind, Long?) -> Unit,
     onQuality: (be.alwyapps.watch.core.media.Quality?) -> Unit,
+    onOffsets: (be.alwyapps.watch.core.SyncOffsets) -> Unit,
     onClose: () -> Unit,
 ) {
     val firstFocus = remember { FocusRequester() }
@@ -1020,6 +1052,8 @@ private fun ServerTracksPanel(
             item { Section(tr("Subtitles")) }
             item { TrackRow(tr("Off"), subNow == null, { if (subNow != null) onPicked(be.alwyapps.watch.core.media.StreamKind.SUBTITLE, null) }) }
             items(subs) { s -> TrackRow(label(s), s.index == subNow, { if (s.index != subNow) onPicked(s.kind, s.index) }) }
+            // Burned into the picture by the server: only the sound can be moved.
+            timingItems(offsets, showSubtitle = false, tunneling, onOffsets)
             qualityItems(quality, onQuality)
         }
     }
@@ -1048,6 +1082,155 @@ private fun androidx.compose.foundation.lazy.LazyListScope.subtitleLookItems(
     }
     item { SwitchRow(tr("Background box"), look.background) { onLook(look.copy(background = it)) } }
     item { SwitchRow(tr("Raise subtitles"), look.raised) { onLook(look.copy(raised = it)) } }
+}
+
+/**
+ * Timing: the subtitle offset (when subtitles show and are not burned in) and the audio offset
+ * (not with tunneling), each a stepper of 50 ms; applied at once.
+ */
+private fun androidx.compose.foundation.lazy.LazyListScope.timingItems(
+    offsets: be.alwyapps.watch.core.SyncOffsets,
+    showSubtitle: Boolean,
+    tunneling: Boolean,
+    onOffsets: (be.alwyapps.watch.core.SyncOffsets) -> Unit,
+) {
+    item { Section(tr("Timing")) }
+    if (showSubtitle) {
+        item {
+            OffsetRow(tr("Subtitle offset"), tr("+ shows them later"), offsets.subtitleMs, enabled = true) {
+                onOffsets(offsets.copy(subtitleMs = it))
+            }
+        }
+    }
+    item {
+        OffsetRow(
+            tr("Audio offset"),
+            if (tunneling) tr("Not available with tunneled playback: turn it off in Settings → Playback") else tr("+ plays the sound later"),
+            offsets.audioMs,
+            enabled = !tunneling,
+        ) { onOffsets(offsets.copy(audioMs = it)) }
+    }
+}
+
+/** "+150 ms", "0 ms", "−1.25 s" (the app's decimal separator). */
+fun offsetLabel(ms: Int): String {
+    val sign =
+        when {
+            ms > 0 -> "+"
+            ms < 0 -> "\u2212"
+            else -> ""
+        }
+    val a = kotlin.math.abs(ms)
+    if (a < 1000) return sign + tr("{n} ms", "n" to a)
+    val f =
+        java.text.NumberFormat
+            .getNumberInstance()
+            .apply { maximumFractionDigits = 2 }
+    return sign + tr("{n} s", "n" to f.format(a / 1000.0))
+}
+
+/**
+ * An offset: its name and value, − and + (OK held repeats on a remote), and Reset when not
+ * zero. Disabled: dimmed, no buttons, [hint] saying why.
+ */
+@Composable
+private fun OffsetRow(
+    label: String,
+    hint: String,
+    ms: Int,
+    enabled: Boolean,
+    onChange: (Int) -> Unit,
+) {
+    val plusFocus = remember { FocusRequester() }
+    val current by androidx.compose.runtime.rememberUpdatedState(ms)
+    val change by androidx.compose.runtime.rememberUpdatedState(onChange)
+
+    fun step(by: Int) {
+        val next = (current + by).coerceIn(-MAX_OFFSET_MS, MAX_OFFSET_MS)
+        if (next != current) change(next)
+    }
+    // Disabled, the row itself takes the focus: a remote still scrolls to it and reads why.
+    val rowInteraction = remember { MutableInteractionSource() }
+    val rowFocused by rowInteraction.collectIsFocusedAsState()
+    val shape = RoundedCornerShape(12.dp)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .then(
+                if (enabled) {
+                    Modifier
+                } else {
+                    Modifier
+                        .clip(shape)
+                        .then(if (rowFocused) Modifier.border(2.dp, Color.White, shape) else Modifier)
+                        .focusable(interactionSource = rowInteraction)
+                },
+            ).padding(horizontal = 12.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(Modifier.graphicsLayer { alpha = if (enabled) 1f else 0.5f }, verticalAlignment = Alignment.CenterVertically) {
+            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Color.White)
+            if (enabled) Text(offsetLabel(ms), style = MaterialTheme.typography.bodySmall, color = if (ms == 0) Muted else Accent)
+        }
+        if (enabled) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                StepButton("\u2212", tr("Earlier"), ms > -MAX_OFFSET_MS, { step(-OFFSET_STEP_MS) }, Modifier.weight(1f))
+                StepButton("+", tr("Later"), ms < MAX_OFFSET_MS, { step(OFFSET_STEP_MS) }, Modifier.weight(1f).focusRequester(plusFocus))
+                if (ms != 0) {
+                    PanelChip(
+                        tr("Reset"),
+                        false,
+                        {
+                            // The focused Reset goes away: the focus moves to + first, not off the panel.
+                            runCatching { plusFocus.requestFocus() }
+                            change(0)
+                        },
+                        Modifier.weight(1.4f),
+                    )
+                }
+            }
+        }
+        Text(hint, style = MaterialTheme.typography.labelSmall, color = Subtle)
+    }
+}
+
+/**
+ * − or + of [OffsetRow]: a tap steps once; OK on a remote steps on every key repeat while held.
+ * At the limit it stays focusable (dimmed) so the focus doesn't jump away.
+ */
+@Composable
+private fun StepButton(
+    glyph: String,
+    description: String,
+    active: Boolean,
+    onStep: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val shape = RoundedCornerShape(50)
+    Box(
+        modifier
+            .clip(shape)
+            .background(if (focused) Color.White.copy(alpha = 0.3f) else Color.White.copy(alpha = 0.12f))
+            .then(if (focused) Modifier.border(2.dp, Color.White, shape) else Modifier)
+            .onPreviewKeyEvent { e ->
+                val ok = e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter
+                if (!ok) return@onPreviewKeyEvent false
+                // Each key down (the first and the held repeats) steps; the release does nothing.
+                if (e.type == KeyEventType.KeyDown) onStep()
+                true
+            }.semantics { contentDescription = description }
+            .clickable(interactionSource = interaction, indication = null, onClick = onStep)
+            .padding(vertical = 5.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            glyph,
+            color = if (active) Color.White else Muted,
+            style = MaterialTheme.typography.titleMedium,
+        )
+    }
 }
 
 /** Quality: what plays now, then the original and the sizes the server converts to. */
