@@ -250,22 +250,15 @@ fn after_sign_in() -> String {
     }
 }
 
-/// The first step of a profile (first visit, "Add a profile"): sign in or create an account.
+/// "Add a profile": sign in (the first-login screen), or Jellyfin/Plex logins only. New
+/// AlwyWatch accounts come from an invitation's link only, so none is offered here.
 #[component]
-pub fn StartCards(
-    on_sign_in: Callback<()>,
-    on_create: Callback<()>,
-    on_media: Callback<()>,
-) -> impl IntoView {
+pub fn StartCards(on_sign_in: Callback<()>, on_media: Callback<()>) -> impl IntoView {
     view! {
         <div class="choices">
             <button class="choice" on:click=move |_| on_sign_in.run(())>
                 <strong>{tr!("Sign in to AlwyWatch")}</strong>
                 <span class="muted">{tr!("Your name and picture, Leaving soon and watch together")}</span>
-            </button>
-            <button class="choice" on:click=move |_| on_create.run(())>
-                <strong>{tr!("Create an AlwyWatch account")}</strong>
-                <span class="muted">{tr!("If someone invited you")}</span>
             </button>
             <button class="choice" on:click=move |_| on_media.run(())>
                 <strong>{tr!("Jellyfin or Plex only")}</strong>
@@ -275,54 +268,93 @@ pub fn StartCards(
     }
 }
 
-/// `/signin`, and every page while this profile has no login. A profile with nothing yet
-/// starts with the two cards ("Welcome to AlwyWatch"); `?step=signin` goes straight to the
-/// ways to sign in. With a login or an account already, it adds a server.
+/// The username typed on the first-login screen, for the Jellyfin form "I only have a Jellyfin
+/// or Plex login" leads to (this tab only, taken once; never the password).
+const TYPED_USER: &str = "signin.user";
+
+/// Where a fresh profile is in signing in.
+#[derive(Clone, Copy, PartialEq)]
+enum Stage {
+    /// The first-login screen: username and password, the other ways below.
+    Welcome,
+    /// A Jellyfin or Plex login on this site's servers (linked to AlwyWatch as before).
+    Servers,
+    /// "Jellyfin or Plex only" (Add a profile): never linked to the AlwyWatch server.
+    MediaOnly,
+}
+
+/// `/signin`, and every page while this profile has no login. A profile with nothing yet gets
+/// the first-login screen (`?step=signin` too); `?step=servers` goes straight to the Jellyfin
+/// and Plex servers, `?step=media` to them without AlwyWatch. With a login or an account
+/// already, it adds a server.
 #[component]
 pub fn SignIn() -> impl IntoView {
     let c = state::ctx();
     let fresh = c.accounts.get_untracked().is_empty() && c.account.get_untracked().is_none();
     let step = leptos_router::hooks::use_query_map().with_untracked(|q| q.get("step"));
     let asked = step.as_deref() == Some("signin");
-    let media_only = RwSignal::new(step.as_deref() == Some("media"));
-    let signing_in = RwSignal::new(asked || media_only.get_untracked());
-    let navigate = use_navigate();
-    let create = Callback::new(move |()| navigate("/join", Default::default()));
-    let sign_in = Callback::new(move |()| signing_in.set(true));
-    let c2 = c.clone();
-    let media = Callback::new(move |()| {
-        // Never linked to the AlwyWatch server by itself ("Connect to AlwyWatch" does it).
-        c2.set_keep_off(true);
-        media_only.set(true);
-        signing_in.set(true);
+    let stage = RwSignal::new(match step.as_deref() {
+        Some("media") => Stage::MediaOnly,
+        Some("servers") => Stage::Servers,
+        _ => Stage::Welcome,
     });
-    move || {
-        if fresh && !signing_in.get() {
-            view! {
-                <h1>{tr!("Welcome to AlwyWatch")}</h1>
-                <StartCards on_sign_in=sign_in on_create=create on_media=media />
-            }
-            .into_any()
-        } else {
-            let media = media_only.get();
-            let to_alwywatch = (fresh || asked) && !media;
+    if fresh && stage.get_untracked() == Stage::MediaOnly {
+        // Never linked to the AlwyWatch server by itself ("Connect to AlwyWatch" does it).
+        c.set_keep_off(true);
+    }
+    let to_servers = Callback::new(move |user: String| {
+        let user = Some(user).filter(|u| !u.is_empty());
+        state::tab_save(TYPED_USER, user.as_ref());
+        stage.set(Stage::Servers);
+    });
+    move || match stage.get() {
+        Stage::Welcome if fresh => view! { <FirstLogin on_media=to_servers /> }.into_any(),
+        Stage::Servers | Stage::MediaOnly if fresh => {
+            let media = stage.get() == Stage::MediaOnly;
             let c = c.clone();
+            let solo = crate::profiles::list().len() < 2;
             view! {
-                <h1>{if to_alwywatch { tr!("Sign in to AlwyWatch") } else if media { tr!("Sign in with Jellyfin or Plex") } else { tr!("Add a server") }}</h1>
-                // Back to the two cards, also when a link opened the ways to sign in directly.
-                {fresh.then(|| view! {
-                    <p><button class="small subtle" on:click=move |_| {
-                        if media_only.get_untracked() {
-                            c.set_keep_off(false);
-                            media_only.set(false);
-                        }
-                        signing_in.set(false)
-                    }>"‹ "{tr!("Back")}</button></p>
-                })}
-                <SignInWays to_alwywatch=to_alwywatch />
+                <div class="welcome-screen" class:solo=solo>
+                    <div class="welcome-card wide">
+                        <button class="small subtle card-back" on:click=move |_| {
+                            if media {
+                                c.set_keep_off(false);
+                            }
+                            stage.set(Stage::Welcome)
+                        }>"‹ "{tr!("Back")}</button>
+                        <h1>{tr!("Sign in with Jellyfin or Plex")}</h1>
+                        <SignInWays to_alwywatch=false />
+                    </div>
+                </div>
             }
             .into_any()
         }
+        _ => view! {
+            <h1>{if asked { tr!("Sign in to AlwyWatch") } else { tr!("Add a server") }}</h1>
+            <SignInWays to_alwywatch=asked />
+        }
+        .into_any(),
+    }
+}
+
+/// The first-login screen: one card on a dim poster-wall backdrop, the sign-in form right in
+/// it. Settings are not offered there (nothing in them is for a signed-out visitor), only the
+/// language, at the bottom.
+#[component]
+fn FirstLogin(on_media: Callback<String>) -> impl IntoView {
+    // Alone in this browser: the screen is the whole page. With other profiles, the top bar
+    // stays, for its profile menu.
+    let solo = crate::profiles::list().len() < 2;
+    view! {
+        <div class="welcome-screen" class:solo=solo>
+            <div class="welcome-card">
+                <img class="welcome-logo" src="/icon.svg" alt="" width="56" height="56" />
+                <h1>{tr!("Welcome to AlwyWatch")}</h1>
+                <p class="muted">{tr!("Use the username and password you chose from your invitation.")}</p>
+                <crate::account::AccountSignIn next="/" first=true on_media=on_media />
+            </div>
+            <crate::lang::LanguagePick />
+        </div>
     }
 }
 
@@ -337,6 +369,21 @@ fn SignInWays(to_alwywatch: bool) -> impl IntoView {
         async move { KeepClient::servers(&http, &Ctx::origin()).await.ok() }
     });
     let picked = RwSignal::new(None::<ServerEntry>);
+    // The username typed on the first-login screen: its Jellyfin form opens with it (the only
+    // Jellyfin server here, picked for them).
+    let typed = StoredValue::new(state::tab_load::<String>(TYPED_USER));
+    state::tab_save::<String>(TYPED_USER, None);
+    Effect::new(move |_| {
+        if let Some(Some(list)) = served.get()
+            && typed.get_value().is_some()
+            && picked.get_untracked().is_none()
+        {
+            let mut jf = list.iter().filter(|e| e.kind == ServerType::Jellyfin);
+            if let (Some(e), None) = (jf.next(), jf.next()) {
+                picked.set(Some(e.clone()));
+            }
+        }
+    });
     let account = c.account;
     view! {
         <p class="muted">{if to_alwywatch {
@@ -383,7 +430,7 @@ fn SignInWays(to_alwywatch: bool) -> impl IntoView {
                         </button>
                     </div>
                     {move || picked.get().map(|e| match e.kind {
-                        ServerType::Jellyfin => view! { <JellyfinForm entry=e served=all.clone() /> }.into_any(),
+                        ServerType::Jellyfin => view! { <JellyfinForm entry=e served=all.clone() user=typed.get_value().unwrap_or_default() /> }.into_any(),
                         ServerType::Plex => view! { <PlexForm entry=e served=all.clone() /> }.into_any(),
                     })}
                 }.into_any()
@@ -405,11 +452,24 @@ fn SignInWays(to_alwywatch: bool) -> impl IntoView {
 }
 
 #[component]
-fn JellyfinForm(entry: ServerEntry, served: Vec<ServerEntry>) -> impl IntoView {
+fn JellyfinForm(
+    entry: ServerEntry,
+    served: Vec<ServerEntry>,
+    #[prop(optional)] user: String,
+) -> impl IntoView {
     let c = state::ctx();
     let navigate = use_navigate();
     let url = RwSignal::new(entry.url.clone());
-    let user = RwSignal::new(String::new());
+    // Typed already (first-login screen): the cursor waits in the password field.
+    let password_field = NodeRef::<leptos::html::Input>::new();
+    if !user.is_empty() {
+        Effect::new(move |_| {
+            if let Some(i) = password_field.get() {
+                let _ = i.focus();
+            }
+        });
+    }
+    let user = RwSignal::new(user);
     let pass = RwSignal::new(String::new());
     let error = RwSignal::new(None::<String>);
     let busy = RwSignal::new(false);
@@ -509,7 +569,7 @@ fn JellyfinForm(entry: ServerEntry, served: Vec<ServerEntry>) -> impl IntoView {
             })}
             <label>{tr!("Username")}<input autocomplete="username" prop:value=move || user.get()
                 on:input=move |ev| user.set(event_target_value(&ev)) /></label>
-            <label>{tr!("Password")}<input type="password" autocomplete="current-password" prop:value=move || pass.get()
+            <label>{tr!("Password")}<input node_ref=password_field type="password" autocomplete="current-password" prop:value=move || pass.get()
                 on:input=move |ev| pass.set(event_target_value(&ev)) /></label>
             <div class="actions">
                 <button class="primary" type="submit" disabled=move || busy.get()>{tr!("Sign in")}</button>

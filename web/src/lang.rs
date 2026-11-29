@@ -37,36 +37,56 @@ pub fn init() {
     }
 }
 
+fn change(ev: leptos::ev::Event) {
+    let v = event_target_value(&ev);
+    if v.is_empty() {
+        crate::state::remove(KEY);
+    } else {
+        crate::state::save(KEY, &v);
+    }
+    // Every page again, in the new language.
+    if let Some(w) = web_sys::window() {
+        let _ = w.location().reload();
+    }
+}
+
+/// The language list: "Same as the browser", then each language in its own name.
+#[component]
+fn LanguageSelect(class: &'static str) -> impl IntoView {
+    let current = choice();
+    view! {
+        <select class=class aria-label=i18n::tr!("Language") prop:value=current.clone() on:change=change>
+            // `selected` on the options: the value set above comes before them.
+            <option value="" selected=current.is_empty()>{i18n::tr!("Same as the browser")}</option>
+            {i18n::languages().into_iter().map(|(code, name)| {
+                let on = code == current;
+                view! { <option value=code selected=on>{name}</option> }
+            }).collect_view()}
+        </select>
+    }
+}
+
 #[component]
 pub fn LanguageSetting() -> impl IntoView {
-    let current = choice();
-    let change = move |ev: leptos::ev::Event| {
-        let v = event_target_value(&ev);
-        if v.is_empty() {
-            crate::state::remove(KEY);
-        } else {
-            crate::state::save(KEY, &v);
-        }
-        // Every page again, in the new language.
-        if let Some(w) = web_sys::window() {
-            let _ = w.location().reload();
-        }
-    };
     view! {
         <section class="group">
             <h2>{i18n::tr!("Language")}</h2>
             <div class="row">
                 <span>{i18n::tr!("Language")}</span>
-                <select class="chip" aria-label=i18n::tr!("Language") prop:value=current on:change=change>
-                    // `selected` on the options: the value set above comes before them.
-                    <option value="" selected=current.is_empty()>{i18n::tr!("Same as the browser")}</option>
-                    {i18n::languages().into_iter().map(|(code, name)| {
-                        let on = code == current;
-                        view! { <option value=code selected=on>{name}</option> }
-                    }).collect_view()}
-                </select>
+                <LanguageSelect class="chip" />
             </div>
             <p class="muted small">{i18n::tr!("Kept in this browser.")}</p>
         </section>
+    }
+}
+
+/// The first-login screen's own way to change the language (Settings is not offered there).
+#[component]
+pub fn LanguagePick() -> impl IntoView {
+    view! {
+        <label class="lang-pick-row">
+            <span>{i18n::tr!("Language")}</span>
+            <LanguageSelect class="lang-pick" />
+        </label>
     }
 }

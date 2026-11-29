@@ -191,14 +191,23 @@ fn pocket_id_was_started() -> bool {
 }
 
 /// Signing in to an AlwyWatch account: password, passkey, Pocket ID. On the sign-in page and
-/// on the Quick Connect page (`next` is where to go afterwards).
+/// on the Quick Connect page (`next` is where to go afterwards). `first`: the first-login
+/// screen's layout (no heading, the other ways as quiet links below the form). `on_media`:
+/// where "I only have a Jellyfin or Plex login" leads (with the username typed, offered again
+/// after a refused password; the password itself is never sent anywhere else).
 #[component]
-pub fn AccountSignIn(#[prop(into)] next: String) -> impl IntoView {
+pub fn AccountSignIn(
+    #[prop(into)] next: String,
+    #[prop(optional)] first: bool,
+    #[prop(optional)] on_media: Option<Callback<String>>,
+) -> impl IntoView {
     let c = state::ctx();
     let options = options_resource(&c);
     let user = RwSignal::new(String::new());
     let pass = RwSignal::new(String::new());
     let error = RwSignal::new(None::<String>);
+    // The last refusal was "wrong username or password".
+    let wrong = RwSignal::new(false);
     let busy = RwSignal::new(false);
     let navigate = use_navigate();
     let (c1, n1, next1) = (c.clone(), navigate.clone(), next.clone());
@@ -207,6 +216,7 @@ pub fn AccountSignIn(#[prop(into)] next: String) -> impl IntoView {
         let (c, navigate, next) = (c1.clone(), n1.clone(), next1.clone());
         busy.set(true);
         error.set(None);
+        wrong.set(false);
         spawn_local(async move {
             let password = pass.get_untracked();
             let r = KeepClient::account_login(
@@ -246,6 +256,7 @@ pub fn AccountSignIn(#[prop(into)] next: String) -> impl IntoView {
                 }
                 Err(e) => {
                     busy.set(false);
+                    wrong.set(matches!(e, net::Error::Unauthorized));
                     error.set(Some(account::explain(&e, true)));
                 }
             }
@@ -293,6 +304,68 @@ pub fn AccountSignIn(#[prop(into)] next: String) -> impl IntoView {
     let next3 = next.clone();
     let by_code = RwSignal::new(false);
     let next4 = next.clone();
+    let username = NodeRef::<leptos::html::Input>::new();
+    if first {
+        // The one thing to do on this screen: the cursor is already there.
+        Effect::new(move |_| {
+            if let Some(i) = username.get() {
+                let _ = i.focus();
+            }
+        });
+    }
+    let error_line = move || {
+        error.get().map(|e| {
+            let offer = on_media.filter(|_| wrong.get()).map(|go| {
+                view! {
+                    <p class="muted small offer">{tr!("Signing in with your Jellyfin login?")}" "
+                        <button type="button" class="link" on:click=move |_| go.run(user.get_untracked().trim().to_owned())>{tr!("Use it here")}</button></p>
+                }
+            });
+            view! { <p class="error" role="alert">{e}</p>{offer} }
+        })
+    };
+    let pocket_to = format!("/v1/account/oidc/start?next={}", pct(&next3));
+    let passkey_on =
+        move || options.get().flatten().is_some_and(|o| o.passkeys) && crate::passkey::supported();
+    let pocket_on = move || options.get().flatten().is_some_and(|o| o.pocketid);
+    let forgot = move || {
+        options.get().flatten().filter(|o| o.password_reset).map(|_| {
+            view! { <p class="muted small forgot"><A href="/forgot">{tr!("Forgot password?")}</A></p> }
+        })
+    };
+    if first {
+        use crate::icons::{self, Icon};
+        return view! {
+            {move || by_code.get().then(|| view! { <CodeSignIn next=next4.clone() on_cancel=move || by_code.set(false) /> })}
+            <div style:display=move || if by_code.get() { "none" } else { "" }>
+                <form class="form first-form" on:submit=submit>
+                    <label>{tr!("Username")}<input node_ref=username autocomplete="username webauthn" autocapitalize="off" spellcheck="false" required
+                        prop:value=move || user.get() on:input=move |ev| user.set(event_target_value(&ev)) /></label>
+                    <label>{tr!("Password")}<input type="password" autocomplete="current-password" required prop:value=move || pass.get()
+                        on:input=move |ev| pass.set(event_target_value(&ev)) /></label>
+                    {error_line}
+                    <button class="primary block" type="submit" disabled=move || busy.get() aria-busy=move || busy.get().to_string()>
+                        {move || busy.get().then(|| view! { <span class="spinner small" aria-hidden="true"></span> })}
+                        {move || if busy.get() { tr!("Signing in…") } else { tr!("Sign in") }}
+                    </button>
+                    {forgot}
+                </form>
+                <div class="other-ways">
+                    {move || passkey_on().then(|| { let f = with_passkey.clone(); view! {
+                        <button type="button" class="way" on:click=f disabled=move || busy.get()><Icon path=icons::KEY /><span>{tr!("Use a passkey")}</span></button>
+                    }})}
+                    {move || pocket_on().then(|| { let to = pocket_to.clone(); view! {
+                        <button type="button" class="way" on:click=move |_| start_pocket_id(&to)><Icon path=icons::LOGIN /><span>{tr!("Sign in with Pocket ID")}</span></button>
+                    }})}
+                    <button type="button" class="way" on:click=move |_| by_code.set(true)><Icon path=icons::PHONE /><span>{tr!("Sign in with a code from another device")}</span></button>
+                    {on_media.map(|go| view! {
+                        <button type="button" class="way" on:click=move |_| go.run(user.get_untracked().trim().to_owned())><Icon path=icons::LIBRARY /><span>{tr!("I only have a Jellyfin or Plex login")}</span></button>
+                    })}
+                </div>
+            </div>
+        }
+        .into_any();
+    }
     view! {
         {move || by_code.get().then(|| view! { <CodeSignIn next=next4.clone() on_cancel=move || by_code.set(false) /> })}
         <form class="form" on:submit=submit style:display=move || if by_code.get() { "none" } else { "" }>
@@ -304,26 +377,19 @@ pub fn AccountSignIn(#[prop(into)] next: String) -> impl IntoView {
             <div class="actions">
                 <button class="primary" type="submit" disabled=move || busy.get()>{tr!("Sign in")}</button>
                 {move || {
-                    let o = options.get().flatten();
-                    let passkeys = o.as_ref().is_some_and(|o| o.passkeys) && crate::passkey::supported();
-                    let pocket = o.as_ref().is_some_and(|o| o.pocketid);
-                    let to = format!("/v1/account/oidc/start?next={}", pct(&next3));
+                    let to = pocket_to.clone();
                     view! {
-                        {passkeys.then(|| view! { <button type="button" on:click=with_passkey.clone() disabled=move || busy.get()>{tr!("Use a passkey")}</button> })}
-                        {pocket.then(|| view! { <button type="button" on:click=move |_| start_pocket_id(&to)>{tr!("Sign in with Pocket ID")}</button> })}
+                        {passkey_on().then(|| view! { <button type="button" on:click=with_passkey.clone() disabled=move || busy.get()>{tr!("Use a passkey")}</button> })}
+                        {pocket_on().then(|| view! { <button type="button" on:click=move |_| start_pocket_id(&to)>{tr!("Sign in with Pocket ID")}</button> })}
                     }
                 }}
                 <button type="button" on:click=move |_| by_code.set(true)>{tr!("Sign in with a code")}</button>
             </div>
-            {move || options.get().flatten().filter(|o| o.password_reset).map(|_| view! {
-                <p class="muted small"><A href="/forgot">{tr!("Forgot password?")}</A></p>
-            })}
-            {move || options.get().flatten().filter(|o| o.registration != "closed").map(|_| view! {
-                <p class="muted small">{tr!("No account yet?")}" "<A href="/join">{tr!("Create one with an invitation")}</A></p>
-            })}
-            {move || error.get().map(|e| view! { <ErrorText text=e /> })}
+            {forgot}
+            {error_line}
         </form>
     }
+    .into_any()
 }
 
 /// "Sign in with a code" (Quick Connect, this browser being the new device): shows a code, its
@@ -412,7 +478,7 @@ fn CodeSignIn(#[prop(into)] next: String, on_cancel: impl Fn() + 'static) -> imp
         }
     });
     view! {
-        <div class="form">
+        <div class="form code-signin">
             <h2>{tr!("Sign in with a code")}</h2>
             {move || match shown.get() {
                 None => view! { <crate::ui::Loading /> }.into_any(),
@@ -458,8 +524,10 @@ fn qr_svg(text: &str) -> String {
 #[component]
 pub fn Join() -> impl IntoView {
     let c = state::ctx();
+    // `/join/CODE` (the invitation's link), or `/join?code=CODE`.
     let code = use_params_map()
         .with_untracked(|p| p.get("code"))
+        .or_else(|| use_query_map().with_untracked(|q| q.get("code")))
         .map(|c| c.trim().to_owned())
         .filter(|c| !c.is_empty());
     match code {
@@ -627,24 +695,69 @@ fn JoinForm(invite: Option<(String, account::InviteInfo)>) -> impl IntoView {
             {form(true)}
         }
         .into_any(),
+        // No invitation in the address: accounts come from an invitation's link, so no sign-up
+        // form, unless the admin opened sign-up to anyone (Settings → Admin → Server settings;
+        // then this page still works, it's just not offered anywhere).
         None => view! {
-            <h1>{tr!("Create an AlwyWatch account")}</h1>
-            <p class="muted">{tr!("An account keeps your profile, settings and server list, and signs your devices in. To watch, add your Jellyfin or Plex server afterwards.")}</p>
-            {move || options.get().flatten().map(|o| {
-                let pocket = o.pocketid;
-                let closed = o.registration == "closed";
-                let invite_needed = o.registration == "invite";
-                view! {
-                    {pocket.then(|| view! {
-                        <p><button class="primary" on:click=move |_| start_pocket_id("/v1/account/oidc/start?next=/signin")>{tr!("Continue with Pocket ID")}</button>
-                            " "<span class="muted small">{tr!("No invitation needed.")}</span></p>
-                    })}
-                    {closed.then(|| view! { <p class="muted">{tr!("This server doesn't accept new accounts without an invitation. Ask its owner for one, or sign in with your Jellyfin or Plex login.")}</p> })}
-                    {(!closed).then(|| form(invite_needed))}
+            {move || match options.get() {
+                None => view! { <crate::ui::Loading /> }.into_any(),
+                Some(Some(o)) if o.registration == "open" => {
+                    let pocket = o.pocketid;
+                    view! {
+                        <h1>{tr!("Create an AlwyWatch account")}</h1>
+                        <p class="muted">{tr!("An account keeps your profile, settings and server list, and signs your devices in. To watch, add your Jellyfin or Plex server afterwards.")}</p>
+                        {pocket.then(|| view! {
+                            <p><button class="primary" on:click=move |_| start_pocket_id("/v1/account/oidc/start?next=/signin")>{tr!("Continue with Pocket ID")}</button>
+                                " "<span class="muted small">{tr!("No invitation needed.")}</span></p>
+                        })}
+                        {form(false)}
+                    }
+                    .into_any()
                 }
-            })}
+                // Invitation only (or the server can't be asked): the way in is the link.
+                Some(o) => {
+                    let closed = o.is_some_and(|o| o.registration == "closed");
+                    view! { <NoInvitation code_field=!closed /> }.into_any()
+                }
+            }}
         }
         .into_any(),
+    }
+}
+
+/// `/join` without an invitation: how accounts are made here, the way to sign in, and (an
+/// invitation's code read out instead of its link) where to type that code.
+#[component]
+fn NoInvitation(code_field: bool) -> impl IntoView {
+    let navigate = use_navigate();
+    let code = RwSignal::new(String::new());
+    let n1 = navigate.clone();
+    let submit = move |ev: leptos::ev::SubmitEvent| {
+        ev.prevent_default();
+        let typed = code.get_untracked().trim().to_owned();
+        if !typed.is_empty() {
+            n1(&format!("/join/{}", pct(&typed)), Default::default());
+        }
+    };
+    view! {
+        <div class="note-page">
+            <div class="welcome-card">
+                <img class="welcome-logo" src="/icon.svg" alt="" width="56" height="56" />
+                <h1>{tr!("You need an invitation")}</h1>
+                <p class="muted">{tr!("Accounts are created from an invitation link. Ask the person who runs this server for one.")}</p>
+                <A href="/signin" attr:class="button primary block">{tr!("Sign in")}</A>
+                {code_field.then(|| view! {
+                    <form class="code-form" on:submit=submit>
+                        <label for="invite-code" class="muted small">{tr!("Got a code instead of a link?")}</label>
+                        <div class="row tight">
+                            <input id="invite-code" autocapitalize="off" spellcheck="false" autocomplete="off" required
+                                prop:value=move || code.get() on:input=move |ev| code.set(event_target_value(&ev)) />
+                            <button type="submit">{tr!("Continue")}</button>
+                        </div>
+                    </form>
+                })}
+            </div>
+        </div>
     }
 }
 
@@ -1629,7 +1742,6 @@ fn ConnectToAlwyWatch() -> impl IntoView {
             <p class="muted">{tr!("Your name and picture come with you, and you get Leaving soon and watch together. Settings stay in this browser.")}</p>
             <div class="actions">
                 <button class="primary" on:click=sign_in>{tr!("Sign in")}</button>
-                <button on:click=move |_| navigate("/join", Default::default())>{tr!("Create an account")}</button>
             </div>
             {old_plex.then(|| view! { <p class="muted small">{tr!("Plex account: sign out and sign in again to use requests, Leaving soon and watch together.")}</p> })}
         </section>

@@ -234,7 +234,7 @@ fn Shell(children: ChildrenFn) -> impl IntoView {
                     // Phones: My list is not in the tab bar (as on Android, an icon at the top).
                     <A href="/list" attr:class="iconbtn list-icon" attr:aria-label=tr!("My list") attr:title=tr!("My list")><Icon path=icons::BOOKMARK /></A>
                 </Show>
-                <A href="/settings" attr:class="iconbtn" attr:aria-label=tr!("Settings") attr:title=tr!("Settings")><Icon path=icons::SETTINGS /></A>
+                <A href="/settings" attr:class="iconbtn settings-btn" attr:aria-label=tr!("Settings") attr:title=tr!("Settings")><Icon path=icons::SETTINGS /></A>
                 <profiles::ProfileMenu />
             </header>
             <div class="body">
