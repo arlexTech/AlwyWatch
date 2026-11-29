@@ -607,7 +607,7 @@ final class Playback: ObservableObject {
                 }
             }
             guard it.status == .failed else { return }
-            let reason = it.error?.localizedDescription
+            let reason = it.error.map(playbackFailure)
             Task { @MainActor in self?.failed(reason) }
         })
         observers.append(player.observe(\.rate) { [weak self] p, _ in
@@ -1160,4 +1160,22 @@ extension AlwyWatch {
 extension Notification.Name {
     /// A playback was closed: watched downloads may go, "next episodes" may come.
     static let playbackEnded = Notification.Name("alwywatch.playbackEnded")
+}
+
+/// What went wrong, in a few words in the app's language (AVFoundation's own text follows the
+/// device's); the code itself goes to the log.
+private func playbackFailure(_ error: Error) -> String {
+    let e = error as NSError
+    NSLog("playback failed: %@ %ld", e.domain, e.code)
+    if e.domain == NSURLErrorDomain { return tr("Playback failed: the server couldn't be reached.") }
+    if let av = error as? AVError {
+        switch av.code {
+        case .fileFormatNotRecognized, .failedToParse:
+            return tr("Playback failed: this file's format isn't supported on this device.")
+        case .decoderNotFound, .decodeFailed, .decoderTemporarilyUnavailable:
+            return tr("Playback failed: this device couldn't decode the file.")
+        default: break
+        }
+    }
+    return tr("Playback failed.")
 }
