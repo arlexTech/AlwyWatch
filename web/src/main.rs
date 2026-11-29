@@ -11,6 +11,7 @@ mod icons;
 mod keep;
 mod lang;
 mod links;
+mod offsets;
 mod passkey;
 mod player;
 mod prefs;

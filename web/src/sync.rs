@@ -220,6 +220,12 @@ pub async fn sync() -> Result<Outcome, String> {
     }
     // Per-title audio/subtitle choices: the newer side wins, key by key.
     push.extend(crate::tracks::merge(&remote));
+    // Subtitle offsets of films and episodes: the same.
+    push.extend(crate::tracks::merge_prefix(
+        &remote,
+        crate::offsets::PREFIX,
+        crate::offsets::STORE,
+    ));
     // Titles taken out of Continue watching (the apps hide them the same way).
     push.extend(crate::tracks::merge_prefix(
         &remote,
