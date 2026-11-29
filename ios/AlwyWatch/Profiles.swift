@@ -18,8 +18,11 @@ struct Profile: Identifiable, Equatable {
 /// people out of each other's profile on a shared device; tokens stay in the Keychain.
 enum ProfileStore {
     static let defaultId = "default"
-    /// The first profile's name until it takes its account's (or is renamed).
+    /// The stored name of a profile without one yet (the first one until it takes its
+    /// account's, or is renamed); shown translated, never as is.
     static let unnamed = "Me"
+    /// What a profile renamed to nothing was stored as before (now stored empty): shown translated.
+    private static let legacyEmpty = "Profile"
     private static let listKey = "profiles.list"
     private static let currentKey = "profiles.current"
     private static let autoKey = "profiles.auto_sign_in"
@@ -44,8 +47,16 @@ enum ProfileStore {
         raw().compactMap { o in
             guard let id = o["id"] as? String, let stored = o["name"] as? String else { return nil }
             let isUnnamed = stored == unnamed
-            // Only the first profile is "Me": an added one is "New profile" until it has a login.
-            let name = isUnnamed && id != defaultId ? tr("New profile") : stored
+            // Shown in the app's language: the first profile is "Me", an added one is "New
+            // profile" until it has a login, and one renamed to nothing is "Profile".
+            let name: String
+            if isUnnamed {
+                name = id == defaultId ? tr("Me") : tr("New profile")
+            } else if stored.trimmingCharacters(in: .whitespaces).isEmpty || stored == legacyEmpty {
+                name = tr("Profile")
+            } else {
+                name = stored
+            }
             return Profile(id: id, name: name, hasPin: o["pin"] != nil, unnamed: isUnnamed)
         }
     }
@@ -69,7 +80,7 @@ enum ProfileStore {
 
     static func rename(_ id: String, _ name: String) {
         let n = name.trimmingCharacters(in: .whitespaces)
-        edit(id) { $0["name"] = n.isEmpty ? "Profile" : String(n.prefix(24)) }
+        edit(id) { $0["name"] = String(n.prefix(24)) }
     }
 
     static func remove(_ id: String) {

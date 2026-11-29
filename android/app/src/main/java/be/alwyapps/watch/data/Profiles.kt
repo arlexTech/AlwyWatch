@@ -9,8 +9,14 @@ import java.security.SecureRandom
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
 
-/** The first profile's name until it takes its account's (or is renamed). */
+/**
+ * The stored name of a profile without one yet (the first one until it takes its account's, or
+ * is renamed); shown translated, never as is.
+ */
 const val UNNAMED = "Me"
+
+/** What a profile renamed to nothing was stored as before (now stored empty): shown translated. */
+private const val LEGACY_EMPTY = "Profile"
 
 /** A person on this device: their own accounts, AlwyWatch server, Seerr and settings. */
 data class Profile(
@@ -47,13 +53,14 @@ class ProfileStore(
             val id = o.getString("id")
             val stored = o.getString("name")
             val unnamed = stored == UNNAMED
-            // Only the first profile is "Me": an added one is "New profile" until it has a login.
+            // Shown in the app's language: the first profile is "Me", an added one is "New
+            // profile" until it has a login, and one renamed to nothing is "Profile".
             val name =
-                if (unnamed && id != DEFAULT) {
-                    be.alwyapps.watch.ui
-                        .tr("New profile")
-                } else {
-                    stored
+                when {
+                    unnamed && id == DEFAULT -> be.alwyapps.watch.ui.tr("Me")
+                    unnamed -> be.alwyapps.watch.ui.tr("New profile")
+                    stored.isBlank() || stored == LEGACY_EMPTY -> be.alwyapps.watch.ui.tr("Profile")
+                    else -> stored
                 }
             Profile(id, name, o.has("pin"), unnamed)
         }
@@ -73,7 +80,7 @@ class ProfileStore(
                 .randomUUID()
                 .toString()
                 .take(8)
-        save(raw().put(JSONObject().put("id", id).put("name", name.trim().ifEmpty { "Profile" })))
+        save(raw().put(JSONObject().put("id", id).put("name", name.trim())))
         return id
     }
 
@@ -81,7 +88,7 @@ class ProfileStore(
     fun rename(
         id: String,
         name: String,
-    ) = edit(id) { it.put("name", name.trim().ifEmpty { "Profile" }) }
+    ) = edit(id) { it.put("name", name.trim()) }
 
     /**
      * Added profiles left before any login (no token stored): removed with their few files, so
