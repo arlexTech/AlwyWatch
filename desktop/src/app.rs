@@ -3725,10 +3725,27 @@ impl App {
         ui.set_sub_box(get("player.sub_bg").as_deref() == Some("1"));
         ui.set_combined(get("ui.combined").as_deref() != Some("0"));
         ui.set_sub_raised(get("player.sub_raised").as_deref() == Some("1"));
+        ui.set_sub_size(self.setting_now("player.sub_size").into());
+        ui.set_sub_color(self.setting_now("player.sub_color").into());
         let r = self.core.together_rights();
         ui.set_together_title(r.change_title);
         ui.set_together_play(r.play_pause);
         ui.set_together_seek(r.seek);
+        // Changed here, in the player's panel or on another device: the video playing follows.
+        if let Some(m) = self.state.borrow().player_mpv.clone() {
+            self.sub_look().apply(|k, v| m.command(&["set", k, v]));
+        }
+    }
+
+    /// The subtitle look chosen (Settings → Audio & subtitles, or the player's panel).
+    fn sub_look(&self) -> player::SubLook {
+        let get = |k: &str| self.core.get_setting(k.to_owned()).ok().flatten();
+        player::SubLook {
+            size: get("player.sub_size").unwrap_or_default(),
+            color: get("player.sub_color").unwrap_or_default(),
+            background: get("player.sub_bg").as_deref() == Some("1"),
+            raised: get("player.sub_raised").as_deref() == Some("1"),
+        }
     }
 
     /// A line of the player's quality menu: playback starts again at that size, here.
@@ -3829,12 +3846,7 @@ impl App {
                 .unwrap_or(default)
         };
         let countdown = std::time::Duration::from_secs(secs("player.countdown", 10).max(1));
-        let sub_look = player::SubLook {
-            size: setting("player.sub_size").unwrap_or_default(),
-            color: setting("player.sub_color").unwrap_or_default(),
-            background: setting("player.sub_bg").as_deref() == Some("1"),
-            raised: setting("player.sub_raised").as_deref() == Some("1"),
-        };
+        let sub_look = self.sub_look();
         let ui = self.ui();
         ui.set_player_step_back(secs("player.seek_back", 10).clamp(1, 600) as i32);
         ui.set_player_step_forward(secs("player.seek_forward", 30).clamp(1, 600) as i32);

@@ -239,6 +239,10 @@ impl App {
             ui.set_player_fullscreen(ui.get_app_fullscreen());
             return;
         }
+        if cmd == "sub-look" {
+            self.player_sub_look(arg);
+            return;
+        }
         let Some(m) = self.state.borrow().player_mpv.clone() else {
             return;
         };
@@ -266,6 +270,25 @@ impl App {
             "close" => m.command(&["quit"]),
             _ => Ok(()),
         };
+    }
+
+    /// The subtitle look changed in the player's panel ("player.sub_size=large"): saved like
+    /// in Settings (so it follows the viewer to their other devices) and shown at once.
+    fn player_sub_look(&self, arg: &str) {
+        let Some((key, value)) = arg.split_once('=') else {
+            return;
+        };
+        let valid = match key {
+            "player.sub_raised" | "player.sub_bg" => value == "0" || value == "1",
+            "player.sub_size" | "player.sub_color" => {
+                Self::setting_options(key).is_some_and(|(o, _)| o.contains(&value))
+            }
+            _ => false,
+        };
+        if valid && self.setting_now(key) != value {
+            let _ = self.core.set_setting(key.into(), value.into());
+            self.load_player_settings();
+        }
     }
 
     /// Playback ended (on the UI thread): back to the app.

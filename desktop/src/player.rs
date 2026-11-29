@@ -62,29 +62,41 @@ pub struct SubLook {
 }
 
 impl SubLook {
-    /// mpv's options for it (its defaults when nothing is chosen).
-    fn options(&self) -> Vec<(&'static str, &'static str)> {
-        let mut o = vec![(
-            "sub-font-size",
-            match self.size.as_str() {
-                "small" => "44",
-                "large" => "68",
-                "huge" => "84",
-                _ => "55",
-            },
-        )];
-        if self.color == "yellow" {
-            o.push(("sub-color", "#FFE600"));
+    /// Gives mpv this look through `set` (an option before the start, a property while
+    /// playing): every value, mpv's own default included, so a change back shows at once.
+    /// Never fatal: an older mpv may not know one of them.
+    pub fn apply(&self, set: impl Fn(&str, &str) -> Result<(), String>) {
+        let size = match self.size.as_str() {
+            "small" => "44",
+            "large" => "68",
+            "huge" => "84",
+            _ => "55",
+        };
+        let color = if self.color == "yellow" {
+            "#FFE600"
+        } else {
+            "#FFFFFF"
+        };
+        let _ = set("sub-font-size", size);
+        let _ = set("sub-color", color);
+        let _ = set("sub-margin-y", if self.raised { "90" } else { "22" });
+        let _ = set(
+            "sub-back-color",
+            if self.background { BOX } else { "#00000000" },
+        );
+        let _ = set("sub-outline-color", "#000000");
+        if !self.background {
+            let _ = set("sub-border-style", "outline-and-shadow");
+        } else if set("sub-border-style", "background-box").is_err() {
+            // mpv before 0.37: the box takes the outline colour.
+            let _ = set("sub-border-style", "opaque-box");
+            let _ = set("sub-outline-color", BOX);
         }
-        if self.background {
-            o.push(("sub-back-color", "#B3000000"));
-        }
-        if self.raised {
-            o.push(("sub-margin-y", "90"));
-        }
-        o
     }
 }
+
+/// The subtitles' box: black, 70 % opaque.
+const BOX: &str = "#B3000000";
 
 /// The in-window player's link to the app.
 pub struct ViewLink {
@@ -296,15 +308,7 @@ fn open(req: &PlayRequest, embed: bool) -> Result<(Arc<Mpv>, bool), String> {
     if let Some(v) = req.volume {
         let _ = m.set_option("volume", &v.min(100).to_string());
     }
-    // Never fatal: an older mpv may not know one of them.
-    for (k, v) in req.sub_look.options() {
-        let _ = m.set_option(k, v);
-    }
-    if req.sub_look.background && m.set_option("sub-border-style", "background-box").is_err() {
-        // mpv before 0.37: the box takes the outline colour.
-        let _ = m.set_option("sub-border-style", "opaque-box");
-        let _ = m.set_option("sub-outline-color", "#B3000000");
-    }
+    req.sub_look.apply(|k, v| m.set_option(k, v));
     if req.start_ms > 0 {
         m.set_option("start", &format!("{:.3}", req.start_ms as f64 / 1000.0))?;
     }
@@ -1148,5 +1152,55 @@ fn skip_label(kind: SegmentKind) -> String {
         SegmentKind::Recap => tr!("Skip recap"),
         SegmentKind::Preview => tr!("Skip preview"),
         SegmentKind::Commercial => tr!("Skip ad"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::RefCell;
+
+    /// What `look` sets, with `background-box` refused when `old_mpv`.
+    fn applied(look: &SubLook, old_mpv: bool) -> Vec<(String, String)> {
+        let out = RefCell::new(Vec::new());
+        look.apply(|k, v| {
+            if old_mpv && v == "background-box" {
+                return Err("unknown".into());
+            }
+            out.borrow_mut().push((k.to_owned(), v.to_owned()));
+            Ok(())
+        });
+        out.into_inner()
+    }
+
+    fn value(set: &[(String, String)], key: &str) -> String {
+        set.iter().rev().find(|(k, _)| k == key).unwrap().1.clone()
+    }
+
+    #[test]
+    fn sub_look_sets_every_value_so_changes_back_apply_live() {
+        let plain = applied(&SubLook::default(), false);
+        assert_eq!(value(&plain, "sub-font-size"), "55");
+        assert_eq!(value(&plain, "sub-color"), "#FFFFFF");
+        assert_eq!(value(&plain, "sub-margin-y"), "22");
+        assert_eq!(value(&plain, "sub-back-color"), "#00000000");
+        assert_eq!(value(&plain, "sub-border-style"), "outline-and-shadow");
+        let look = SubLook {
+            size: "huge".into(),
+            color: "yellow".into(),
+            background: true,
+            raised: true,
+        };
+        let set = applied(&look, false);
+        assert_eq!(value(&set, "sub-font-size"), "84");
+        assert_eq!(value(&set, "sub-color"), "#FFE600");
+        assert_eq!(value(&set, "sub-margin-y"), "90");
+        assert_eq!(value(&set, "sub-back-color"), BOX);
+        assert_eq!(value(&set, "sub-border-style"), "background-box");
+        assert_eq!(value(&set, "sub-outline-color"), "#000000");
+        // An mpv before 0.37: the opaque box in the outline's colour.
+        let old = applied(&look, true);
+        assert_eq!(value(&old, "sub-border-style"), "opaque-box");
+        assert_eq!(value(&old, "sub-outline-color"), BOX);
     }
 }
