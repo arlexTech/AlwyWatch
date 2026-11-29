@@ -35,15 +35,28 @@ canonical key is their own user key, so nothing changes for them.
 
 ## Errors
 
-JSON `{"error": "<message>"}` (`keep_service::ApiError`) with:
+JSON `{"error": "<message>", "code": "<code>"}` (`keep_service::ApiError`).
+
+- `error` is written for the person in front of the screen, in the first language of the
+  request's `Accept-Language` that has a catalog (`fr-BE,fr;q=0.9` → French), English
+  otherwise. `KeepClient` sends the app's language there on every call; browsers send theirs.
+  Show it as it is. The server's log lines stay English.
+- `code` is only there when the sign-in itself is the problem; the app then signs in again
+  (or tries another of its sign-ins) instead of showing the message:
+  - `signed_out` on every 401: the token is missing, wrong or ended;
+  - `not_allowed` on the 403s of a sign-in that may not use the route: server not served
+    here, not an admin, not a media server's administrator for server settings.
+  Every other refusal, 403 included, has no `code`. `keep_service::said_error` is that rule:
+  a `code` or a 401 → `Unauthorized`; a message with 400, 403, 409, 422, 429, 501 or 502 →
+  `Invalid(message)`; anything else by its status.
 
 | Status | When |
 |---|---|
-| 400 | Invalid vote, setting too long or too many, malformed transfer, invalid display name, bad avatar (type, bytes, unknown preset), 0 or more than 20 invitations at once |
-| 401 | Missing bearer token or `X-AlwyWatch-Server`; token refused by the media server (also the second token of a link) |
-| 403 | Server not served here; not an admin; rights do not allow the vote; Seerr path not bridged; no Seerr account; read-only test mode (`dry_run`); in a room you are in: someone else's seat or a host-only action |
+| 400 | Invalid vote, setting too long or too many, malformed transfer, invalid display name, bad avatar (type, bytes, unknown preset), 0 or more than 20 invitations at once; in server settings, a Jellyfin login or Plex sign-in that doesn't work (not 401: that is the caller's own sign-in) |
+| 401 | Missing bearer token or `X-AlwyWatch-Server`; token refused by the media server (also the second token of a link). Always `code: signed_out` |
+| 403 | With `code: not_allowed`: server not served here; not an admin. Without: Seerr path not bridged; no Seerr account; read-only test mode (`dry_run`); in a room you are in: someone else's seat or a host-only action; wrong password or setup code |
 | 404 | Unknown item, user, room or transfer code; a room you are neither in nor invited to; no custom avatar; Seerr bridge or webhooks off; wrong webhook secret |
-| 409 | Room full; transfer code already used; linking a second, different sign-in on a server the account already has one on; unlinking the canonical sign-in |
+| 409 | Rights do not allow the vote (more days than `max_keep_days`, keeping forever off or over `max_forever`; until 2026-11-29 this was 403); room full; transfer code already used; linking a second, different sign-in on a server the account already has one on; unlinking the canonical sign-in |
 | 413 | Avatar picture over 512 KiB |
 | 429 | Too many failed sign-ins, room creations, invitations, profile changes, transfer starts or link attempts |
 | 500 | Internal error. The message is always "server error, try again later"; details go to the server log |
