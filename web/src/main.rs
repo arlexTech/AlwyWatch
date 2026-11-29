@@ -30,10 +30,12 @@ use leptos::prelude::*;
 
 use leptos_router::components::{A, Route, Router, Routes};
 use leptos_router::path;
+use wasm_bindgen::{JsCast, JsValue};
 
 fn main() {
     show_crashes();
     lang::init();
+    track_depth();
     // The page's own "Loading…" (shown while the app downloads) makes way for the app.
     if let Some(boot) = web_sys::window()
         .and_then(|w| w.document())
@@ -196,14 +198,6 @@ fn Shell(children: ChildrenFn) -> impl IntoView {
     use icons::Icon;
     state::mark_app_page();
     let navigate_home = leptos_router::hooks::use_navigate();
-    // The first path is where the tab landed; any later one is a move inside the app. Kept
-    // for the whole tab: each page has its own Shell, so one kept here was always the first.
-    Effect::new(move |_| {
-        let p = current_path();
-        if FIRST.get_or_init(|| p.clone()) != &p {
-            MOVED.store(true, std::sync::atomic::Ordering::Relaxed);
-        }
-    });
     // The libraries the home found last (one request per server there, none here).
     let libs = StoredValue::new(
         state::load::<Vec<(String, String, String, String)>>(state::LIBS).unwrap_or_default(),
@@ -222,7 +216,7 @@ fn Shell(children: ChildrenFn) -> impl IntoView {
                 <Show when=move || !top_level(&current_path())>
                     {let navigate_home = navigate_home.clone(); move || { let n = navigate_home.clone(); view! {
                     <button class="iconbtn back-btn" aria-label=tr!("Back") title=tr!("Back") on:click=move |_| {
-                        if MOVED.load(std::sync::atomic::Ordering::Relaxed) {
+                        if DEPTH.with(std::cell::Cell::get) > 0 {
                             let _ = leptos::prelude::window().history().map(|h| h.back());
                         } else {
                             // Opened straight on this page (a link): the home.
@@ -348,11 +342,80 @@ fn top_level(path: &str) -> bool {
     ) || p.starts_with("/library/")
 }
 
-/// The page this tab loaded on.
-static FIRST: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+thread_local! {
+    /// How many pages of the app the current history entry is past the one the tab landed on
+    /// (0 there, and on a page that replaced it): Back goes back only above 0, else home.
+    static DEPTH: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
 
-/// Whether this tab moved between pages of the app since it loaded (then Back goes back).
-static MOVED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The key each history entry of the app keeps its depth under (in `history.state`).
+const DEPTH_KEY: &str = "awDepth";
+
+/// `state` with `depth` added (the router's own state, if any, kept).
+fn with_depth(state: &JsValue, depth: u32) -> JsValue {
+    let o = js_sys::Object::new();
+    if state.is_object() {
+        let _ = js_sys::Object::assign(&o, state.unchecked_ref());
+    }
+    let _ = js_sys::Reflect::set(&o, &DEPTH_KEY.into(), &f64::from(depth).into());
+    o.into()
+}
+
+fn depth_of(state: &JsValue) -> Option<u32> {
+    if !state.is_object() {
+        return None;
+    }
+    js_sys::Reflect::get(state, &DEPTH_KEY.into())
+        .ok()?
+        .as_f64()
+        .map(|d| d as u32)
+}
+
+/// Each history entry the app adds is one deeper than the one it came from; a replaced one
+/// keeps its depth; Back and Forward take the entry's own. A reload keeps the entries' states.
+fn track_depth() {
+    use wasm_bindgen::closure::Closure;
+    let Some(history) = web_sys::window().and_then(|w| w.history().ok()) else {
+        return;
+    };
+    let state = history.state().unwrap_or(JsValue::NULL);
+    match depth_of(&state) {
+        Some(d) => DEPTH.with(|c| c.set(d)),
+        None => {
+            let _ = history.replace_state(&with_depth(&state, 0), "");
+        }
+    }
+    for (name, push) in [("pushState", true), ("replaceState", false)] {
+        let Ok(original) = js_sys::Reflect::get(&history, &name.into())
+            .and_then(|f| f.dyn_into::<js_sys::Function>())
+        else {
+            continue;
+        };
+        let this = history.clone();
+        let wrapped = Closure::<dyn Fn(JsValue, JsValue, JsValue) -> Result<JsValue, JsValue>>::new(
+            move |state: JsValue, title: JsValue, url: JsValue| {
+                let depth = DEPTH.with(std::cell::Cell::get) + u32::from(push);
+                let r = original.call3(&this, &with_depth(&state, depth), &title, &url)?;
+                DEPTH.with(|c| c.set(depth));
+                Ok(r)
+            },
+        );
+        let _ = js_sys::Reflect::set(&history, &name.into(), wrapped.as_ref());
+        wrapped.forget();
+    }
+    let popped = Closure::<dyn Fn()>::new(|| {
+        let state = web_sys::window()
+            .and_then(|w| w.history().ok())
+            .and_then(|h| h.state().ok())
+            .unwrap_or(JsValue::NULL);
+        // An entry from before the app stamped them (none in this tab): the landing page.
+        DEPTH.with(|c| c.set(depth_of(&state).unwrap_or(0)));
+    });
+    if let Some(w) = web_sys::window() {
+        let _ = w.add_event_listener_with_callback("popstate", popped.as_ref().unchecked_ref());
+    }
+    popped.forget();
+}
 
 fn current_path() -> String {
     leptos_router::hooks::use_location().pathname.get()
