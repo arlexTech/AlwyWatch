@@ -6559,6 +6559,14 @@ msgid "This passkey isn't known here."
 msgstr ""
 
 #: web/src/account.rs
+msgid "Signing in with your Jellyfin login?"
+msgstr ""
+
+#: web/src/account.rs
+msgid "Use it here"
+msgstr ""
+
+#: web/src/account.rs
 msgid "Use a passkey"
 msgstr ""
 
@@ -6568,11 +6576,11 @@ msgid "Sign in with Pocket ID"
 msgstr ""
 
 #: web/src/account.rs
-msgid "No account yet?"
+msgid "Sign in with a code from another device"
 msgstr ""
 
 #: web/src/account.rs
-msgid "Create one with an invitation"
+msgid "I only have a Jellyfin or Plex login"
 msgstr ""
 
 #: web/src/account.rs
@@ -6600,7 +6608,6 @@ msgid "It was already used, ended or expired. Ask the person who invited you for
 msgstr ""
 
 #: web/src/account.rs
-#: web/src/signin.rs
 msgid "Create an AlwyWatch account"
 msgstr ""
 
@@ -6669,7 +6676,15 @@ msgid "No invitation needed."
 msgstr ""
 
 #: web/src/account.rs
-msgid "This server doesn't accept new accounts without an invitation. Ask its owner for one, or sign in with your Jellyfin or Plex login."
+msgid "You need an invitation"
+msgstr ""
+
+#: web/src/account.rs
+msgid "Accounts are created from an invitation link. Ask the person who runs this server for one."
+msgstr ""
+
+#: web/src/account.rs
+msgid "Got a code instead of a link?"
 msgstr ""
 
 #: web/src/account.rs
@@ -7026,10 +7041,6 @@ msgstr ""
 
 #: web/src/account.rs
 msgid "Your name and picture come with you, and you get Leaving soon and watch together. Settings stay in this browser."
-msgstr ""
-
-#: web/src/account.rs
-msgid "Create an account"
 msgstr ""
 
 #: web/src/account.rs
@@ -8304,11 +8315,11 @@ msgid "Your name and picture, Leaving soon and watch together"
 msgstr ""
 
 #: web/src/signin.rs
-msgid "If someone invited you"
+msgid "No AlwyWatch account: your logins and settings stay in this browser"
 msgstr ""
 
 #: web/src/signin.rs
-msgid "No AlwyWatch account: your logins and settings stay in this browser"
+msgid "Use the username and password you chose from your invitation."
 msgstr ""
 
 #: web/src/signin.rs
