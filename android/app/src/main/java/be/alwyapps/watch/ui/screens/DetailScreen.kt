@@ -753,7 +753,7 @@ private fun streamLanguage(st: be.alwyapps.watch.core.media.MediaStream) =
     be.alwyapps.watch.player
         .languageName(st.language) ?: st.title ?: tr("Unknown")
 
-private fun audioLabel(st: be.alwyapps.watch.core.media.MediaStream): String {
+internal fun audioLabel(st: be.alwyapps.watch.core.media.MediaStream): String {
     val codec = st.codec.uppercase()
     val channels =
         when (st.channels?.toInt()) {
@@ -803,7 +803,7 @@ private fun audioLabel(st: be.alwyapps.watch.core.media.MediaStream): String {
     ).joinToString(" ")
 }
 
-private fun subtitleLabel(st: be.alwyapps.watch.core.media.MediaStream): String =
+internal fun subtitleLabel(st: be.alwyapps.watch.core.media.MediaStream): String =
     listOfNotNull(
         streamLanguage(st),
         tr("forced").takeIf { st.isForced },

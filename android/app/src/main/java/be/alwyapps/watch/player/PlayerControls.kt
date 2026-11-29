@@ -955,9 +955,19 @@ fun trackLabel(
         friendlyFormat(if (f.sampleMimeType == "application/x-media3-cues") f.codecs else f.sampleMimeType ?: f.codecs),
     ).joinToString(" · ").ifEmpty { tr("Track {number}", "number" to i + 1) }
 
-/** A file's stream in the conversion's menus (and on a phone's remote). */
+/**
+ * A file's stream in the conversion's menus (and on a phone's remote), built like the detail
+ * page's in the app's language; the server's display title (in the server's language) only when
+ * nothing better is known.
+ */
 fun streamLabel(s: be.alwyapps.watch.core.media.MediaStream): String =
-    s.displayTitle ?: listOfNotNull(s.title ?: languageName(s.language), s.codec.uppercase().ifEmpty { null }).joinToString(" · ")
+    when (s.kind) {
+        be.alwyapps.watch.core.media.StreamKind.AUDIO -> be.alwyapps.watch.ui.screens.audioLabel(s)
+        be.alwyapps.watch.core.media.StreamKind.SUBTITLE -> be.alwyapps.watch.ui.screens.subtitleLabel(s)
+        else -> null
+    }?.takeIf { it.isNotBlank() && languageName(s.language) != null }
+        ?: s.displayTitle
+        ?: listOfNotNull(s.title ?: languageName(s.language), s.codec.uppercase().ifEmpty { null }).joinToString(" · ")
 
 /** The conversion's choice among the file's streams; a pick restarts it with the new tracks. */
 @Composable
