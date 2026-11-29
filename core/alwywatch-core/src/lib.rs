@@ -20,6 +20,7 @@ mod error;
 mod history;
 mod lang;
 mod merge;
+mod offsets;
 mod playback;
 mod remote;
 mod settings_sync;
@@ -56,6 +57,7 @@ pub use media_api::plex::{PlexHomeUser, PlexPin, PlexServerResource};
 pub use media_api::quality::QualityChoice;
 pub use media_api::recent::{RailNote, recently_added};
 pub use merge::{AccountHome, MergedHome, merge_homes, same_as};
+pub use offsets::SyncOffsets;
 pub use playback::{PlaybackPrompt, playback_prompt};
 pub use remote::{RemotePlay, dash_stream_position, remote_position_now};
 pub use seerr::{
