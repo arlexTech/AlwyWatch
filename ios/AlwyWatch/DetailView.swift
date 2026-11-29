@@ -325,7 +325,7 @@ struct DetailView: View {
             .buttonStyle(ActionButtonStyle())
             .accessibilityLabel(
                 !active.isEmpty ? tr("Downloading {count}", ["count": active.count])
-                    : !mine.isEmpty ? tr("{count} downloaded", ["count": mine.count]) : tr("Download")
+                    : !mine.isEmpty ? trn("{n} downloaded", "{n} downloaded", mine.count) : tr("Download")
             )
         default:
             EmptyView()

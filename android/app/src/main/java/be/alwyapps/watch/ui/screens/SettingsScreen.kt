@@ -536,7 +536,7 @@ private fun SyncGroup(accounts: List<be.alwyapps.watch.core.Account>) {
                         if (changed == 0) {
                             tr("Last synced {time} · nothing to change", "time" to at)
                         } else {
-                            tr("Last synced {time} · {count} updated", "time" to at, "count" to changed)
+                            trn("Last synced {time} · {n} updated", "Last synced {time} · {n} updated", changed, "time" to at)
                         }
                     }
                     else -> tr("Waiting for the first sync")

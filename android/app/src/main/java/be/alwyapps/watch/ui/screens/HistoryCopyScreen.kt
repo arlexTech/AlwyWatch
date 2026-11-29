@@ -138,7 +138,7 @@ fun HistoryCopyScreen() {
                     tr("Nothing to copy: everything is already there.")
                 } else {
                     listOfNotNull(
-                        tr("{count} to mark as watched", "count" to watched).takeIf { watched > 0 },
+                        trn("{n} to mark as watched", "{n} to mark as watched", watched).takeIf { watched > 0 },
                         trn("{n} resume point", "{n} resume points", started).takeIf { started > 0 },
                     ).joinToString(" · ")
                 },
@@ -166,7 +166,8 @@ fun HistoryCopyScreen() {
         result?.let { r ->
             Text(
                 if (r.failed > 0u) {
-                    tr("Done: {copied} titles copied, {failed} failed (try again).", "copied" to r.applied, "failed" to r.failed)
+                    trn("Done: {n} title copied", "Done: {n} titles copied", r.applied.toLong()) + " · " +
+                        trn("{n} failed (try again).", "{n} failed (try again).", r.failed.toLong())
                 } else {
                     trn("Done: {n} title copied.", "Done: {n} titles copied.", r.applied.toLong())
                 },

@@ -228,7 +228,7 @@ struct SyncSection: View {
             let changed = Int(s?.changes ?? 0)
             return changed == 0
                 ? tr("Last synced {time} · nothing to change", ["time": time])
-                : tr("Last synced {time} · {count} updated", ["time": time, "count": changed])
+                : trn("Last synced {time} · {n} updated", "Last synced {time} · {n} updated", changed, ["time": time])
         }
         return tr("Waiting for the first sync")
     }
@@ -310,7 +310,7 @@ struct HistoryCopyView: View {
             Text(p.changes.isEmpty
                 ? tr("Nothing to copy: everything is already there.")
                 : [
-                    watched > 0 ? tr("{count} to mark as watched", ["count": watched]) : nil,
+                    watched > 0 ? trn("{n} to mark as watched", "{n} to mark as watched", watched) : nil,
                     started > 0 ? trn("{n} resume point", "{n} resume points", started) : nil,
                 ].compactMap { $0 }.joined(separator: " · "))
                 .font(.headline)
@@ -337,7 +337,8 @@ struct HistoryCopyView: View {
         }
         if let r = jobs.result {
             Text(r.failed > 0
-                ? tr("Done: {copied} titles copied, {failed} failed (try again).", ["copied": r.applied, "failed": r.failed])
+                ? trn("Done: {n} title copied", "Done: {n} titles copied", Int(r.applied))
+                    + " · " + trn("{n} failed (try again).", "{n} failed (try again).", Int(r.failed))
                 : trn("Done: {n} title copied.", "Done: {n} titles copied.", Int(r.applied)))
                 .font(.headline)
             Button(tr("Check again")) { jobs.check(from: from, to: to) }

@@ -674,7 +674,7 @@ fun TriageScreen() {
             queue == null && error != null -> {}
             queue == null -> Text(tr("Loading…"), color = Muted)
             item == null -> {
-                Text(if (done > 0) tr("All done, thanks! {count} sorted.", "count" to done) else tr("Nothing to sort right now."), color = Muted)
+                Text(if (done > 0) trn("All done, thanks! {n} sorted.", "All done, thanks! {n} sorted.", done) else tr("Nothing to sort right now."), color = Muted)
                 // The list is fetched 50 at a time: more may be waiting.
                 var more by remember { mutableStateOf<List<LeavingItem>?>(null) }
                 LaunchedEffect(done) {
@@ -984,12 +984,12 @@ fun KeepAdminScreen(
                                                 message =
                                                     try {
                                                         val r = core.keepAdminCountdown(id, stagger)
-                                                        tr(
-                                                            "{collection}: {reset} restarted, {skipped} skipped",
+                                                        trn(
+                                                            "{collection}: {n} restarted",
+                                                            "{collection}: {n} restarted",
+                                                            r.reset.toLong(),
                                                             "collection" to title,
-                                                            "reset" to r.reset,
-                                                            "skipped" to r.skipped,
-                                                        )
+                                                        ) + " · " + trn("{n} skipped", "{n} skipped", r.skipped.toLong())
                                                     } catch (e: CoreException) {
                                                         e.message
                                                     }

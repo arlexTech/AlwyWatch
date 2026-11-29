@@ -323,7 +323,8 @@ struct KeepAdminView: View {
         Task {
             do {
                 let r = try await model.core.keepAdminCountdown(collectionId: id, staggerDays: stagger)
-                note = tr("{collection}: {reset} restarted, {skipped} skipped", ["collection": title, "reset": r.reset, "skipped": r.skipped])
+                note = trn("{collection}: {n} restarted", "{collection}: {n} restarted", Int(r.reset), ["collection": title])
+                    + " · " + trn("{n} skipped", "{n} skipped", Int(r.skipped))
             } catch {
                 note = message(error)
             }
@@ -458,7 +459,11 @@ struct KeepForeverView: View {
             .filter { spread == "all" || (spread == "shared" ? $0.keepers.count > 1 : $0.keepers.count == 1) }
         List {
             if let s, s.titles > 0 {
-                Text(tr("{titles} titles · {shared} kept by several people · {alone} by one person", ["titles": s.titles, "shared": s.shared, "alone": s.titles - s.shared]))
+                Text([
+                    trn("{n} title", "{n} titles", Int(s.titles)),
+                    trn("{n} kept by several people", "{n} kept by several people", Int(s.shared)),
+                    trn("{n} by one person", "{n} by one person", Int(s.titles) - Int(s.shared)),
+                ].joined(separator: " · "))
                     .foregroundStyle(Palette.muted).listRowBackground(Color.clear)
             } else if s == nil, note == nil {
                 Text(tr("Loading…")).foregroundStyle(Palette.muted).listRowBackground(Color.clear)

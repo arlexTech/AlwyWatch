@@ -619,7 +619,7 @@ fun DownloadedShowScreen(
     ) {
         item {
             be.alwyapps.watch.ui
-                .PageTitle(title, tr("{count} downloaded", "count" to eps.size))
+                .PageTitle(title, trn("{n} downloaded", "{n} downloaded", eps.size))
         }
         auto?.let { a ->
             item {

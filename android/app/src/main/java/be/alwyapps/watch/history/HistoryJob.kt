@@ -136,7 +136,8 @@ class HistoryWorker(
                     done(
                         tr("Watch history copied"),
                         if (r.failed > 0u) {
-                            tr("{copied} titles, {failed} failed", "copied" to r.applied, "failed" to r.failed)
+                            trn("{n} title", "{n} titles", r.applied.toLong()) + " · " +
+                                trn("{n} failed", "{n} failed", r.failed.toLong())
                         } else {
                             trn("{n} title", "{n} titles", r.applied.toLong())
                         },

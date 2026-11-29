@@ -1407,7 +1407,7 @@ private fun androidx.compose.foundation.layout.RowScope.SeriesDownloadAction(
         when {
             pending -> tr("Starting…")
             active.isNotEmpty() -> tr("Downloading {count}", "count" to active.size)
-            done > 0 -> tr("{count} downloaded", "count" to done)
+            done > 0 -> trn("{n} downloaded", "{n} downloaded", done)
             else -> tr("Download")
         }
     // The ring follows the whole batch.
