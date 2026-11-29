@@ -17,6 +17,9 @@ pub fn now() -> i64 {
 const SCHEMA: &str = "
 PRAGMA journal_mode=WAL;
 PRAGMA synchronous=NORMAL;
+-- The container's file system is read-only: SQLite's temporary files (a statement journal
+-- inside a transaction, big sorts) can't be created there ("disk I/O error").
+PRAGMA temp_store=MEMORY;
 CREATE TABLE IF NOT EXISTS users (
     user_key TEXT PRIMARY KEY, name TEXT NOT NULL, server_id TEXT NOT NULL,
     is_admin INTEGER NOT NULL DEFAULT 0, last_seen INTEGER NOT NULL,
