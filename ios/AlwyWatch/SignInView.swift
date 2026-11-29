@@ -2,8 +2,8 @@
 import SwiftUI
 import UIKit
 
-/// The first screen ("Welcome to AlwyWatch": sign in to AlwyWatch, create an account, or
-/// Jellyfin or Plex only) and "Add a server" from Settings: the same steps as Android's
+/// The first screen ("Welcome to AlwyWatch": sign in to AlwyWatch, or Jellyfin or Plex
+/// only; accounts are created from an invitation link, in the web app) and "Add a server" from Settings: the same steps as Android's
 /// AddServerScreen.
 struct SignInView: View {
     @EnvironmentObject var model: AppModel
@@ -12,9 +12,8 @@ struct SignInView: View {
 
     enum Step {
         case choose
-        /// The AlwyWatch address, then its ways in (create: on to the sign-up).
-        case alwyWatch(create: Bool)
-        case register(url: String)
+        /// The AlwyWatch address, then its ways in.
+        case alwyWatch
         /// Accounts copied from a signed-in device, through this AlwyWatch server.
         case receive(url: String)
         case accountLogin(url: String)
@@ -111,8 +110,7 @@ struct SignInView: View {
 
     private var title: String {
         switch step {
-        case let .alwyWatch(create): return create ? tr("Create an AlwyWatch account") : tr("Sign in to AlwyWatch")
-        case .register: return tr("Create an AlwyWatch account")
+        case .alwyWatch: return tr("Sign in to AlwyWatch")
         case .receive: return tr("Sign in with a code")
         case .accountLogin: return tr("AlwyWatch account")
         case .known: return tr("Your servers")
@@ -127,14 +125,13 @@ struct SignInView: View {
         case .choose:
             if firstRun {
                 ChoiceCard(title: tr("Sign in to AlwyWatch"), subtitle: tr("Your name, settings and servers come with you"), icon: "hourglass") {
-                    go(.alwyWatch(create: false))
-                }
-                ChoiceCard(title: tr("Create an AlwyWatch account"), subtitle: tr("If someone invited you"), icon: "plus") {
-                    go(.alwyWatch(create: true))
+                    go(.alwyWatch)
                 }
                 ChoiceCard(title: tr("Jellyfin or Plex only"), subtitle: tr("No account: nothing synced, no Leaving soon or watch together"), icon: "person") {
                     go(.direct)
                 }
+                Text(tr("New here? Accounts are created from an invitation link."))
+                    .foregroundStyle(Palette.muted).font(.subheadline)
             } else if let keep {
                 ConnectedChoices(keepUrl: keep.baseUrl) { pick(keep.baseUrl, $0) } onJellyfin: {
                     clearPreset()
@@ -148,15 +145,8 @@ struct SignInView: View {
                 directChoices
             }
 
-        case let .alwyWatch(create):
-            alwyWatchPicker(create: create)
-
-        case let .register(u):
-            RegisterStep(url: u, busy: busy, attempt: attempt) { signedIn in
-                // The invitation made a Jellyfin login, already signed in: on to the home.
-                try? core.keepSetPreset(url: u)
-                finish(signedIn)
-            } onDone: { replaceLast(.known(url: u)) }
+        case .alwyWatch:
+            alwyWatchPicker
 
         case let .receive(u):
             ReceiveCode(url: u) { account in
@@ -265,11 +255,9 @@ struct SignInView: View {
     }
 
     /// The AlwyWatch address (prefilled), then the ways to sign in there: a Jellyfin or Plex
-    /// login on one of its servers, a code, username and password. Creating: the sign-up.
-    @ViewBuilder private func alwyWatchPicker(create: Bool) -> some View {
-        Text(create
-            ? tr("Type the AlwyWatch address the person who runs your server gave you with your invitation.")
-            : tr("Type the AlwyWatch address the person who runs your server gave you."))
+    /// login on one of its servers, a code, username and password.
+    @ViewBuilder private var alwyWatchPicker: some View {
+        Text(tr("Type the AlwyWatch address the person who runs your server gave you."))
             .foregroundStyle(Palette.muted).font(.subheadline)
         TextField("watch.example.org", text: $alwyUrl)
             .textInputAutocapitalization(.never)
@@ -281,7 +269,7 @@ struct SignInView: View {
             .background(Palette.surface, in: Capsule())
             .overlay(Capsule().stroke(Palette.outline))
             .onChange(of: alwyUrl) { _ in alwyFound = nil }
-            .onSubmit { loadAlwyWatch(create: create) }
+            .onSubmit { loadAlwyWatch() }
         if let found = alwyFound {
             Label(found.list.isEmpty ? tr("AlwyWatch found") : tr("AlwyWatch found · {servers}", ["servers": found.list.map(\.name).joined(separator: ", ")]),
                   systemImage: "checkmark")
@@ -302,12 +290,12 @@ struct SignInView: View {
             Text(tr("Passkey or Pocket ID? Choose “Sign in with a code” and approve it on your phone."))
                 .foregroundStyle(Palette.subtle).font(.footnote)
         } else {
-            Button(checking ? tr("Checking…") : tr("Continue")) { loadAlwyWatch(create: create) }
+            Button(checking ? tr("Checking…") : tr("Continue")) { loadAlwyWatch() }
                 .buttonStyle(ActionButtonStyle(primary: true))
         }
     }
 
-    private func loadAlwyWatch(create: Bool) {
+    private func loadAlwyWatch() {
         guard !checking else { return }
         error = nil
         checking = true
@@ -318,7 +306,7 @@ struct SignInView: View {
                 let list = try await core.keepServers(url: base)
                 // Remembered at once: next time it's already filled in.
                 model.lastAlwyWatchUrl = base
-                if create { go(.register(url: base)) } else { alwyFound = (base, list) }
+                alwyFound = (base, list)
             } catch {
                 self.error = message(error)
             }
@@ -670,124 +658,6 @@ private struct AccountLoginStep: View {
             Keychain.put(accountTokenKey, r.token)
             model.lastAlwyWatchUrl = r.account.baseUrl
             _ = try? await core.syncSettings()
-            if let jellyfin = r.jellyfin { onJellyfin(jellyfin) } else { onDone() }
-        }
-    }
-}
-
-/// Creating an AlwyWatch account: what the server allows (an invitation, open, closed), then
-/// the invitation code (checked as typed), username, password and email. [onJellyfin] gets
-/// the Jellyfin login the invitation made; otherwise [onDone] goes on to "Your servers".
-private struct RegisterStep: View {
-    @EnvironmentObject var model: AppModel
-    let url: String
-    let busy: Bool
-    let attempt: (@escaping () async throws -> Void) -> Void
-    let onJellyfin: (SignedIn) -> Void
-    let onDone: () -> Void
-    @State private var options: AccountOptions?
-    @State private var failed: String?
-    @State private var invite = ""
-    @State private var user = ""
-    @State private var pass = ""
-    @State private var email = ""
-    @State private var info: InviteInfo?
-    @State private var inviteProblem: String?
-
-    /// A pasted link works too: its last part is the code.
-    private var code: String {
-        var s = invite.trimmingCharacters(in: .whitespacesAndNewlines)
-        while s.hasSuffix("/") { s.removeLast() }
-        return s.split(separator: "/").last.map(String.init) ?? s
-    }
-
-    var body: some View {
-        Group {
-            if let failed {
-                ErrorText(text: failed)
-            } else if let o = options {
-                if o.registration == "closed" {
-                    Text(tr("This AlwyWatch server doesn't take new accounts. Ask the person who runs it.")).foregroundStyle(Palette.muted)
-                } else {
-                    form(o)
-                }
-            } else {
-                Text(tr("Checking…")).foregroundStyle(Palette.subtle)
-            }
-        }
-        .task(id: url) {
-            do { options = try await model.core.accountOptions(url: url) } catch { failed = message(error) }
-        }
-        .task(id: "\(code)|\(options?.registration ?? "")") { await checkInvite() }
-    }
-
-    @ViewBuilder private func form(_ o: AccountOptions) -> some View {
-        if let i = info { Text(tr("{name} invited you", ["name": i.inviter])).font(.headline) }
-        Text(info?.jellyfin.map { tr("This username and password will also be your {server} (Jellyfin) login.", ["server": $0]) }
-            ?? tr("Your AlwyWatch account keeps your name, settings and server list. To watch, you then add your Jellyfin or Plex login."))
-            .foregroundStyle(Palette.muted).font(.subheadline)
-        if o.registration == "invite" {
-            input(tr("Invitation code"), $invite)
-            if let p = inviteProblem {
-                Text(tr("{problem} Ask the person who invited you for a new one.", ["problem": p]))
-                    .foregroundStyle(Palette.danger).font(.footnote)
-            }
-        }
-        input(tr("Username"), $user).textContentType(.username)
-        secure(tr("Password"), text: $pass).textContentType(.newPassword)
-        input(tr("Email (to reset a forgotten password)"), $email)
-            .keyboardType(.emailAddress)
-            .textContentType(.emailAddress)
-            .onSubmit { submit(o) }
-        Button(busy ? tr("Creating…") : tr("Create the account")) { submit(o) }
-            .buttonStyle(ActionButtonStyle(primary: true))
-        if o.passkeys || o.pocketid {
-            Text(tr("Prefer a passkey or Pocket ID? Create the account on {address}, then come back and choose “Sign in with a code”.", ["address": url.bare]))
-                .foregroundStyle(Palette.subtle).font(.footnote)
-        }
-    }
-
-    private func input(_ label: String, _ text: Binding<String>) -> some View {
-        TextField(label, text: text)
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
-            .padding(14)
-            .background(Palette.surface, in: RoundedRectangle(cornerRadius: 14))
-    }
-
-    private func checkInvite() async {
-        info = nil
-        inviteProblem = nil
-        guard options?.registration == "invite", code.count >= 6 else { return }
-        try? await Task.sleep(nanoseconds: 400_000_000)
-        if Task.isCancelled { return }
-        do {
-            let i = try await model.core.accountInviteInfo(url: url, code: code)
-            info = i
-            // Its address, for "forgot password" (the username is theirs to choose).
-            if email.isEmpty, let e = i.email { email = e }
-        } catch {
-            if error is CancellationError { return }
-            // Offline for a moment: the sign-up itself will say.
-            if case .Network = error as? CoreError { return }
-            inviteProblem = message(error)
-        }
-    }
-
-    private func submit(_ o: AccountOptions) {
-        attempt {
-            let core = model.core
-            let trimmed = email.trimmingCharacters(in: .whitespaces)
-            let r = try await core.accountRegister(
-                url: url, username: user, password: pass,
-                invite: o.registration == "invite" ? code : nil,
-                email: trimmed.isEmpty ? nil : trimmed,
-                device: UIDevice.current.name
-            )
-            Keychain.put(accountTokenKey, r.token)
-            model.lastAlwyWatchUrl = r.account.baseUrl
-            _ = try? await core.syncSettings()
-            // The invitation's Jellyfin login: stored like any Jellyfin sign-in.
             if let jellyfin = r.jellyfin { onJellyfin(jellyfin) } else { onDone() }
         }
     }

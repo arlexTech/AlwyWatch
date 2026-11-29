@@ -859,8 +859,8 @@ private struct InviteResult: View {
                     Text(host(url)).font(.subheadline.weight(.semibold)).textSelection(.enabled)
                 }
                 Text(trn(
-                    "Valid {n} day, for {count}. In AlwyWatch: Add a profile → Create an AlwyWatch account.",
-                    "Valid {n} days, for {count}. In AlwyWatch: Add a profile → Create an AlwyWatch account.",
+                    "Valid {n} day, for {count}. They open the link to create their account.",
+                    "Valid {n} days, for {count}. They open the link to create their account.",
                     Int(i.expiresInDays),
                     ["count": trn("{n} person", "{n} people", Int(i.uses))]
                 ))
