@@ -34,15 +34,19 @@ object I18n {
     /** Selects the language from the setting or the system; needs the native core loaded. */
     fun apply(ctx: Context) {
         val chosen = choice(ctx)
+        val locales = ctx.resources.configuration.locales
         val code =
             chosen.ifEmpty {
-                val locales = ctx.resources.configuration.locales
                 i18nBest((0 until locales.size()).map { locales[it].toLanguageTag() })
             }
         i18nSetLanguage(code)
         table = if (code == "en") emptyMap() else i18nTable(code).associate { it.id to it.forms }
         plurals.clear()
         language = code
+        // Numbers and dates formatted without an explicit locale ("%.1f".format, DateFormat)
+        // follow the chosen language too ("1,5" in French); the device's when none is chosen.
+        val locale = if (chosen.isEmpty()) locales[0] else java.util.Locale.forLanguageTag(code)
+        if (locale != null) java.util.Locale.setDefault(locale)
     }
 
     /** Saves the choice ("" = the system's) and applies it; the caller recreates the screens. */
@@ -55,6 +59,14 @@ object I18n {
             .edit()
             .putString(KEY, code)
             .apply()
+        // Android 13+: the per-app language too (the same as in Android's settings), so text the
+        // system draws for the app (pickers, its own dialogs) follows it.
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            runCatching {
+                ctx.getSystemService(android.app.LocaleManager::class.java)?.applicationLocales =
+                    if (code.isEmpty()) android.os.LocaleList.getEmptyLocaleList() else android.os.LocaleList.forLanguageTags(code)
+            }
+        }
         apply(ctx)
     }
 
