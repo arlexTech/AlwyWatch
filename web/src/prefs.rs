@@ -39,6 +39,10 @@ pub struct PlayerPrefs {
     pub sub_color: String,
     /// A dark box behind subtitles (else an outline).
     pub sub_bg: bool,
+    /// Subtitle size, as the apps: "small", "normal", "large", "huge".
+    pub sub_size: String,
+    /// Subtitles a little higher on the picture.
+    pub sub_raised: bool,
     /// The menu's libraries: their order and the hidden ones (library ids, as the apps).
     pub menu_libs: Vec<String>,
     pub menu_hidden: Vec<String>,
@@ -60,6 +64,8 @@ impl Default for PlayerPrefs {
             still_watching_h: 2,
             sub_color: "white".into(),
             sub_bg: false,
+            sub_size: "normal".into(),
+            sub_raised: false,
             menu_libs: vec![],
             menu_hidden: vec![],
         }
@@ -346,7 +352,22 @@ pub fn AudioSettings() -> impl IntoView {
                 <input type="checkbox" prop:checked=move || prefs.with(|p| p.sub_bg)
                     on:change=move |ev| { let on = event_target_checked(&ev); change(&|p| p.sub_bg = on) } />
             </label>
-            <p class="muted small">{tr!("The size follows the browser's own caption settings.")}</p>
+            <div class="row">
+                <span>{tr!("Size")}</span>
+                <select class="chip" aria-label=tr!("Size")
+                    prop:value=move || prefs.with(|p| p.sub_size.clone())
+                    on:change=move |ev| { let s = event_target_value(&ev); change(&|p| p.sub_size = s.clone()) }>
+                    <option value="small" selected=move || prefs.with(|p| p.sub_size == "small")>{tr!("Small")}</option>
+                    <option value="normal" selected=move || prefs.with(|p| p.sub_size == "normal")>{tr!("Normal")}</option>
+                    <option value="large" selected=move || prefs.with(|p| p.sub_size == "large")>{tr!("Large")}</option>
+                    <option value="huge" selected=move || prefs.with(|p| p.sub_size == "huge")>{tr!("Huge")}</option>
+                </select>
+            </div>
+            <label class="row toggle">
+                <div>{tr!("Raise subtitles")}</div>
+                <input type="checkbox" prop:checked=move || prefs.with(|p| p.sub_raised)
+                    on:change=move |ev| { let on = event_target_checked(&ev); change(&|p| p.sub_raised = on) } />
+            </label>
         </section>
     }
 }

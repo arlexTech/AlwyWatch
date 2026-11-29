@@ -2461,7 +2461,7 @@ msgstr "Conteneur"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
-#: desktop/ui/app.slint
+#: web/src/prefs.rs
 msgid "Size"
 msgstr "Taille"
 
@@ -4933,25 +4933,25 @@ msgstr "Apparence des sous-titres"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: desktop/src/app.rs
-#: ios/AlwyWatch/SettingsScreen.swift
+#: web/src/prefs.rs
 msgid "Small"
 msgstr "Petite"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: desktop/src/app.rs
-#: ios/AlwyWatch/SettingsScreen.swift
+#: web/src/prefs.rs
 msgid "Normal"
 msgstr "Normale"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: desktop/src/app.rs
-#: ios/AlwyWatch/SettingsScreen.swift
+#: web/src/prefs.rs
 msgid "Large"
 msgstr "Grande"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: desktop/src/app.rs
-#: ios/AlwyWatch/SettingsScreen.swift
+#: web/src/prefs.rs
 msgid "Huge"
 msgstr "Très grande"
 
@@ -4986,8 +4986,8 @@ msgid "Otherwise a dark outline keeps them readable."
 msgstr "Sinon, un contour sombre les garde lisibles."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: web/src/prefs.rs
 #: desktop/ui/app.slint
-#: ios/AlwyWatch/SettingsScreen.swift
 msgid "Raise subtitles"
 msgstr "Remonter les sous-titres"
 
@@ -8089,10 +8089,6 @@ msgstr "Langue du navigateur ({language})"
 msgid "Subtitles the browser can't draw (styled or image ones) are added to the picture by the server. A movie's or show's own choice, made here or in the apps, comes first."
 msgstr "Les sous-titres que le navigateur ne sait pas afficher (stylés ou en image) sont incrustés dans l'image par le serveur. Le choix propre à un film ou une série, fait ici ou dans les applis, passe en premier."
 
-#: web/src/prefs.rs
-msgid "The size follows the browser's own caption settings."
-msgstr "La taille suit les réglages de sous-titres du navigateur."
-
 #: web/src/profile.rs
 msgid "This picture couldn't be prepared. Try another one."
 msgstr "Impossible de préparer cette image. Essayez-en une autre."
@@ -9252,6 +9248,9 @@ msgstr "Met en pause quand l'écran n'a pas été touché pendant cette durée."
 #: ios/AlwyWatch/Sync.swift
 msgid "Keep AlwyWatch open until it ends: iOS pauses it shortly after you leave the app."
 msgstr "Gardez AlwyWatch ouvert jusqu'à la fin : iOS le met en pause peu après que vous quittez l'app."
+
+#~ msgid "The size follows the browser's own caption settings."
+#~ msgstr "La taille suit les réglages de sous-titres du navigateur."
 
 #~ msgid "New in {library}"
 #~ msgstr "Nouveautés dans {library}"
