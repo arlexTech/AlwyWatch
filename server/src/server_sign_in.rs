@@ -11,6 +11,7 @@
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
+use i18n::tr_in;
 use keep_service::{ServerSignIn, ServerSignInRequest, ServerType};
 
 use crate::account_api::Session;
@@ -24,29 +25,33 @@ pub async fn server_sign_in(
     session: Session,
     Json(r): Json<ServerSignInRequest>,
 ) -> Result<Json<ServerSignIn>, Error> {
+    let lang = crate::lang::current();
     let person = &session.account.person;
     if !s.limits.server_sign_ins.allow(person) {
-        return Err(Error(
+        return Err(Error::new(
             StatusCode::TOO_MANY_REQUESTS,
-            "too many attempts, try again in a few minutes".into(),
+            tr_in!(lang, "too many attempts, try again in a few minutes"),
         ));
     }
-    let server = s.config.server(&r.server_id).ok_or(Error(
-        StatusCode::FORBIDDEN,
-        "this server is not served here".into(),
-    ))?;
+    let server = s
+        .config
+        .server(&r.server_id)
+        .ok_or(Error::not_allowed(tr_in!(
+            lang,
+            "this server is not served here"
+        )))?;
     // The most recently used of my sign-ins there.
     let identities = s.db.identities_of(person).map_err(|e| {
         eprintln!("[sign-in] {e}");
-        unavailable("Server error")
+        unavailable(tr_in!(lang, "Server error"))
     })?;
     let me = identities
         .iter()
         .filter(|i| i.server_id == server.id)
         .max_by_key(|i| i.last_seen)
-        .ok_or(Error(
+        .ok_or(Error::new(
             StatusCode::NOT_FOUND,
-            "no sign-in of yours is linked on this server".into(),
+            tr_in!(lang, "no sign-in of yours is linked on this server"),
         ))?;
     let token = match server.kind {
         ServerType::Jellyfin => {
@@ -72,10 +77,15 @@ pub async fn server_sign_in(
     }))
 }
 
-fn unavailable(what: &str) -> Error {
-    Error(
+fn unavailable(what: String) -> Error {
+    let lang = crate::lang::current();
+    Error::new(
         StatusCode::SERVICE_UNAVAILABLE,
-        format!("{what}: sign in on this device instead"),
+        tr_in!(
+            lang,
+            "{reason}: sign in on this device instead",
+            reason = what
+        ),
     )
 }
 
@@ -85,18 +95,19 @@ async fn jellyfin(
     me: &IdentityRow,
     code: &str,
 ) -> Result<(), Error> {
+    let lang = crate::lang::current();
     let code = code.trim();
     if code.is_empty() || code.len() > 32 || !code.chars().all(|c| c.is_ascii_alphanumeric()) {
-        return Err(Error(
+        return Err(Error::new(
             StatusCode::BAD_REQUEST,
-            "a Quick Connect code is needed".into(),
+            tr_in!(lang, "a Quick Connect code is needed"),
         ));
     }
     let key = s
         .config
         .secrets
         .jellyfin_key(&server.id)
-        .ok_or_else(|| unavailable("This server has no API key"))?;
+        .ok_or_else(|| unavailable(tr_in!(lang, "This server has no API key")))?;
     let res = s
         .http
         .post(format!("{}/QuickConnect/Authorize", server.internal()))
@@ -106,30 +117,39 @@ async fn jellyfin(
         .await
         .map_err(|e| {
             eprintln!("[sign-in] Jellyfin {}: {e}", server.id);
-            unavailable("Jellyfin can't be reached")
+            unavailable(tr_in!(lang, "Jellyfin can't be reached"))
         })?;
     match res.status() {
         st if st.is_success() => Ok(()),
-        StatusCode::NOT_FOUND | StatusCode::BAD_REQUEST => Err(Error(
+        StatusCode::NOT_FOUND | StatusCode::BAD_REQUEST => Err(Error::new(
             StatusCode::CONFLICT,
-            "the Quick Connect code expired, try again".into(),
+            tr_in!(lang, "the Quick Connect code expired, try again"),
         )),
         st => {
             eprintln!(
                 "[sign-in] Jellyfin {} refused Quick Connect: {st}",
                 server.id
             );
-            Err(unavailable("Jellyfin refused (is Quick Connect on?)"))
+            Err(unavailable(tr_in!(
+                lang,
+                "Jellyfin refused (is Quick Connect on?)"
+            )))
         }
     }
 }
 
 async fn plex(s: &Shared, server: &ServerConf, me: &IdentityRow) -> Result<String, Error> {
+    let lang = crate::lang::current();
     let owner = s
         .config
         .secrets
         .plex_owner_token(&server.id)
-        .ok_or_else(|| unavailable("The owner has not signed this server in to AlwyWatch"))?;
+        .ok_or_else(|| {
+            unavailable(tr_in!(
+                lang,
+                "The owner has not signed this server in to AlwyWatch"
+            ))
+        })?;
     if me.is_admin {
         return Ok(owner.to_owned());
     }
@@ -147,19 +167,25 @@ async fn plex(s: &Shared, server: &ServerConf, me: &IdentityRow) -> Result<Strin
         .await
         .map_err(|e| {
             eprintln!("[sign-in] plex.tv: {e}");
-            unavailable("plex.tv can't be reached")
+            unavailable(tr_in!(lang, "plex.tv can't be reached"))
         })?;
     if !res.status().is_success() {
         eprintln!("[sign-in] plex.tv shared_servers: {}", res.status());
-        return Err(unavailable("plex.tv refused the owner's sign-in"));
+        return Err(unavailable(tr_in!(
+            lang,
+            "plex.tv refused the owner's sign-in"
+        )));
     }
     let xml = res
         .text()
         .await
-        .map_err(|_| unavailable("plex.tv can't be reached"))?;
-    shared_token(&xml, &me.user_id).ok_or(Error(
+        .map_err(|_| unavailable(tr_in!(lang, "plex.tv can't be reached")))?;
+    shared_token(&xml, &me.user_id).ok_or(Error::new(
         StatusCode::NOT_FOUND,
-        "this server is no longer shared with your Plex account".into(),
+        tr_in!(
+            lang,
+            "this server is no longer shared with your Plex account"
+        ),
     ))
 }
 

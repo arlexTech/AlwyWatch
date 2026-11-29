@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use i18n::tr_in;
 use keep_service::{
     CountdownResult, LeavingItem, MyVote, Protection, Rights, ServerType, VoteKind, VoteRequest,
 };
@@ -147,8 +148,12 @@ type LibraryIndex = HashMap<(String, String), maintainerr::Meta>;
 #[derive(Debug)]
 pub enum VoteError {
     NotFound,
-    Forbidden(String),
+    /// Beyond this account's keep rights (message in the request's language).
+    Limit(String),
+    /// A request that can't be right (message in the request's language).
     Invalid(String),
+    /// Our own failure: logged, not shown.
+    Internal(String),
 }
 
 impl State {
@@ -390,10 +395,13 @@ impl State {
         who: &Identity,
         req: &keep_service::TitleLookup,
     ) -> Result<LeavingItem, VoteError> {
-        let invalid = |m: &str| VoteError::Invalid(m.into());
-        let internal = |e: String| VoteError::Invalid(e);
+        let lang = crate::lang::current();
+        let internal = VoteError::Internal;
         if req.kind != "movie" && req.kind != "show" {
-            return Err(invalid("only movies and shows can be kept"));
+            return Err(VoteError::Invalid(tr_in!(
+                lang,
+                "only movies and shows can be kept"
+            )));
         }
         let (tmdb, tvdb) = (req.tmdb_id.as_deref(), req.tvdb_id.as_deref());
         let same_server = who.server_id == self.config.maintainerr.server;
@@ -463,10 +471,11 @@ impl State {
     // ----- votes ----------------------------------------------------------------------------
 
     pub fn vote(&self, who: &Identity, key: &str, req: &VoteRequest) -> Result<(), VoteError> {
+        let lang = crate::lang::current();
         let item = self
             .db
             .item(key)
-            .map_err(|e| VoteError::Invalid(e.to_string()))?
+            .map_err(|e| VoteError::Internal(e.to_string()))?
             .ok_or(VoteError::NotFound)?;
         let rights = self.rights_of(who);
         let now = now();
@@ -480,14 +489,16 @@ impl State {
         match req.kind {
             VoteKind::DontCare => {}
             VoteKind::KeepDays => {
-                let days = req
-                    .days
-                    .filter(|d| *d >= 1)
-                    .ok_or_else(|| VoteError::Invalid("days must be at least 1".into()))?;
+                let days = req.days.filter(|d| *d >= 1).ok_or_else(|| {
+                    VoteError::Invalid(tr_in!(lang, "keep it for at least one day"))
+                })?;
                 let max = rights.max_keep_days.unwrap_or(3650).min(3650);
                 if days > max {
-                    return Err(VoteError::Forbidden(format!(
-                        "you can keep for at most {max} days"
+                    return Err(VoteError::Limit(i18n::trn_in(
+                        lang,
+                        "you can keep for at most {n} day",
+                        "you can keep for at most {n} days",
+                        u64::from(max),
                     )));
                 }
                 // Counted from the later of today and the current deletion date.
@@ -499,14 +510,15 @@ impl State {
             }
             VoteKind::KeepForever => {
                 if !rights.can_keep_forever {
-                    return Err(VoteError::Forbidden(
-                        "keeping forever is disabled for your account".into(),
-                    ));
+                    return Err(VoteError::Limit(tr_in!(
+                        lang,
+                        "keeping forever is disabled for your account"
+                    )));
                 }
                 let already = self
                     .db
                     .votes()
-                    .map_err(|e| VoteError::Invalid(e.to_string()))?
+                    .map_err(|e| VoteError::Internal(e.to_string()))?
                     .iter()
                     .any(|v| {
                         v.item_key == key
@@ -518,8 +530,11 @@ impl State {
                     && !already
                     && self.db.forever_count(&who.user_key).unwrap_or(0) >= max
                 {
-                    return Err(VoteError::Forbidden(format!(
-                        "you can keep at most {max} items forever"
+                    return Err(VoteError::Limit(i18n::trn_in(
+                        lang,
+                        "you can keep at most {n} item forever",
+                        "you can keep at most {n} items forever",
+                        u64::from(max),
                     )));
                 }
                 vote.reason = req.reason.clone().map(|r| r.chars().take(200).collect());
@@ -527,7 +542,7 @@ impl State {
         }
         self.db
             .set_vote(key, &who.user_key, &vote)
-            .map_err(|e| VoteError::Invalid(e.to_string()))?;
+            .map_err(|e| VoteError::Internal(e.to_string()))?;
         self.db
             .log(&who.user_key, "vote", &format!("{key} {:?}", req.kind));
         self.reconcile.notify_one();
@@ -538,7 +553,7 @@ impl State {
         if self
             .db
             .delete_vote(key, &who.user_key)
-            .map_err(|e| VoteError::Invalid(e.to_string()))?
+            .map_err(|e| VoteError::Internal(e.to_string()))?
         {
             self.db.log(&who.user_key, "unvote", key);
             self.reconcile.notify_one();

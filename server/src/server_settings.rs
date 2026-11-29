@@ -6,6 +6,7 @@
 use axum::Json;
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
+use i18n::tr_in;
 use keep_service::ServerType;
 use net::reqwest::{Client, Method};
 use serde::{Deserialize, Serialize};
@@ -17,7 +18,7 @@ use crate::keep::Shared;
 use crate::settings::{Stored, StoredServer};
 
 fn bad(m: impl Into<String>) -> Error {
-    Error(StatusCode::BAD_REQUEST, m.into())
+    Error::new(StatusCode::BAD_REQUEST, m.into())
 }
 
 /// Checks the new settings, saves them and switches to them (the site stays up: requests
@@ -32,7 +33,7 @@ async fn save_and_reload(
     change(&mut new)?;
     Config::from_stored(&new, s.config.listen, s.config.data_dir.clone()).map_err(bad)?;
     new.save(&Stored::path(&s.config.data_dir))
-        .map_err(|e| Error(StatusCode::INTERNAL_SERVER_ERROR, e))?;
+        .map_err(|e| Error::new(StatusCode::INTERNAL_SERVER_ERROR, e))?;
     *saved = new;
     drop(saved);
     s.reload.notify_one();
@@ -94,20 +95,24 @@ fn normalize_code(c: &str) -> Vec<u8> {
 }
 
 fn check_code(s: &Shared, headers: &HeaderMap, code: &str) -> Result<(), Error> {
+    let lang = crate::lang::current();
     use std::sync::atomic::Ordering;
     let Some(want) = &s.setup_code else {
-        return Err(Error(
+        return Err(Error::new(
             StatusCode::CONFLICT,
-            "this server is already set up: sign in".into(),
+            tr_in!(lang, "this server is already set up: sign in"),
         ));
     };
     let ip = crate::limit::client(headers);
     if s.limits.setup_codes.blocked(&ip)
         || s.setup_failures.load(Ordering::Relaxed) >= MAX_SETUP_FAILURES
     {
-        return Err(Error(
+        return Err(Error::new(
             StatusCode::TOO_MANY_REQUESTS,
-            "too many wrong codes: restart the AlwyWatch server for a new one".into(),
+            tr_in!(
+                lang,
+                "too many wrong codes: restart the AlwyWatch server for a new one"
+            ),
         ));
     }
     let (a, b) = (normalize_code(code), normalize_code(want));
@@ -115,9 +120,12 @@ fn check_code(s: &Shared, headers: &HeaderMap, code: &str) -> Result<(), Error> 
     if !same {
         s.limits.setup_codes.hit(&ip);
         s.setup_failures.fetch_add(1, Ordering::Relaxed);
-        return Err(Error(
+        return Err(Error::new(
             StatusCode::FORBIDDEN,
-            "wrong setup code: it is in the server's log (docker logs alwywatch-server)".into(),
+            tr_in!(
+                lang,
+                "wrong setup code: it is in the server's log (docker logs alwywatch-server)"
+            ),
         ));
     }
     Ok(())
@@ -205,12 +213,14 @@ pub async fn put_settings(
     ServerAdmin(id): ServerAdmin,
     Json(new): Json<Stored>,
 ) -> Result<Json<Value>, Error> {
+    let lang = crate::lang::current();
     save_and_reload(&s, |st| {
         let merged = st.merged_from(new);
         if merged.servers.is_empty() {
-            return Err(bad(
-                "keep at least one media server: without one, nobody can sign in",
-            ));
+            return Err(bad(tr_in!(
+                lang,
+                "keep at least one media server: without one, nobody can sign in"
+            )));
         }
         *st = merged;
         Ok(())
@@ -284,11 +294,14 @@ fn upsert(st: &mut Stored, mut server: StoredServer) -> Result<(), Error> {
     if let Some(old) = st.servers.iter_mut().find(|x| x.id == server.id) {
         let same = |a: &str, b: &str| a.trim_end_matches('/') == b.trim_end_matches('/');
         if old.kind != server.kind || !same(&old.public_url, &server.public_url) {
-            return Err(Error(
+            let lang = crate::lang::current();
+            return Err(Error::new(
                 StatusCode::CONFLICT,
-                format!(
-                    "{} is already set up at {}: remove it first to move it",
-                    old.name, old.public_url
+                tr_in!(
+                    lang,
+                    "{name} is already set up at {url}: remove it first to move it",
+                    name = old.name,
+                    url = old.public_url
                 ),
             ));
         }
@@ -306,8 +319,17 @@ fn upsert(st: &mut Stored, mut server: StoredServer) -> Result<(), Error> {
     Ok(())
 }
 
+/// The address as typed, normalized; refused in the request's language (net's own words are
+/// in the server's).
 fn base(url: &str) -> Result<String, Error> {
-    net::normalize_base_url(url).map_err(|e| bad(e.to_string()))
+    let lang = crate::lang::current();
+    net::normalize_base_url(url).map_err(|_| {
+        bad(if url.trim().is_empty() {
+            tr_in!(lang, "empty server address")
+        } else {
+            tr_in!(lang, "server address must be an http(s) URL")
+        })
+    })
 }
 
 fn optional_base(url: &Option<String>) -> Result<Option<String>, Error> {
@@ -323,13 +345,20 @@ const JF_CLIENT: &str = "MediaBrowser Client=\"AlwyWatch\", Device=\"AlwyWatch s
 /// Reads the Jellyfin server, checks the login is an administrator's, and gets an API key
 /// named "AlwyWatch" (the existing one, or a new one).
 async fn jellyfin_server(http: &Client, r: &AddJellyfin) -> Result<StoredServer, Error> {
+    let lang = crate::lang::current();
     let public = base(&r.url)?;
     let internal = optional_base(&r.internal_url)?;
     let at = internal.clone().unwrap_or_else(|| public.clone());
     let unreachable = |e: net::Error| {
-        Error(
+        eprintln!("[settings] Jellyfin at {at}: {e}");
+        Error::new(
             StatusCode::BAD_GATEWAY,
-            format!("Can't reach Jellyfin at {at}: {e}"),
+            tr_in!(
+                lang,
+                "Can't use Jellyfin at {url}: {reason}",
+                url = at,
+                reason = crate::lang::reason(lang, &e)
+            ),
         )
     };
     #[derive(Deserialize)]
@@ -359,9 +388,10 @@ async fn jellyfin_server(http: &Client, r: &AddJellyfin) -> Result<StoredServer,
     )
     .await
     .map_err(|e| match e {
-        net::Error::Unauthorized => Error(
-            StatusCode::UNAUTHORIZED,
-            "Wrong Jellyfin username or password.".into(),
+        // Not 401: that would read as the admin's own sign-in having ended.
+        net::Error::Unauthorized => Error::new(
+            StatusCode::BAD_REQUEST,
+            tr_in!(lang, "Wrong Jellyfin username or password."),
         ),
         e => unreachable(e),
     })?;
@@ -373,10 +403,9 @@ async fn jellyfin_server(http: &Client, r: &AddJellyfin) -> Result<StoredServer,
     };
     let result = async {
         if !auth.user.policy.is_some_and(|p| p.is_administrator) {
-            return Err(Error(
+            return Err(Error::new(
                 StatusCode::FORBIDDEN,
-                "This Jellyfin login is not an administrator: use one that can manage the server."
-                    .into(),
+                tr_in!(lang, "This Jellyfin login is not an administrator: use one that can manage the server."),
             ));
         }
         #[derive(Deserialize)]
@@ -412,9 +441,9 @@ async fn jellyfin_server(http: &Client, r: &AddJellyfin) -> Result<StoredServer,
                 let keys: Keys = net::send_json(with_token(Method::GET, "/Auth/Keys"))
                     .await
                     .map_err(unreachable)?;
-                find(keys).ok_or(Error(
+                find(keys).ok_or(Error::new(
                     StatusCode::BAD_GATEWAY,
-                    "Jellyfin did not make the API key".into(),
+                    tr_in!(lang, "Jellyfin did not make the API key"),
                 ))?
             }
         };
@@ -435,6 +464,7 @@ async fn jellyfin_server(http: &Client, r: &AddJellyfin) -> Result<StoredServer,
 
 /// Reads the Plex server and checks the sign-in is its owner's.
 async fn plex_server(s: &Shared, r: &AddPlex) -> Result<StoredServer, Error> {
+    let lang = crate::lang::current();
     let public = base(&r.url)?;
     let internal = optional_base(&r.internal_url)?;
     let at = internal.clone().unwrap_or_else(|| public.clone());
@@ -459,9 +489,15 @@ async fn plex_server(s: &Shared, r: &AddPlex) -> Result<StoredServer, Error> {
     )
     .await
     .map_err(|e| {
-        Error(
+        eprintln!("[settings] Plex at {at}: {e}");
+        Error::new(
             StatusCode::BAD_GATEWAY,
-            format!("Can't reach Plex at {at}: {e}"),
+            tr_in!(
+                lang,
+                "Can't use Plex at {url}: {reason}",
+                url = at,
+                reason = crate::lang::reason(lang, &e)
+            ),
         )
     })?;
     let conf = ServerConf {
@@ -471,16 +507,23 @@ async fn plex_server(s: &Shared, r: &AddPlex) -> Result<StoredServer, Error> {
         public_url: public.clone(),
         internal_url: internal.clone(),
     };
+    // Not 401: that would read as the admin's own sign-in having ended.
     let me = s.auth.identify(&conf, &r.token).await.map_err(|_| {
-        Error(
-            StatusCode::UNAUTHORIZED,
-            "This Plex sign-in can't be checked: sign in to Plex again".into(),
+        Error::new(
+            StatusCode::BAD_REQUEST,
+            tr_in!(
+                lang,
+                "This Plex sign-in can't be checked: sign in to Plex again"
+            ),
         )
     })?;
     if !me.is_admin {
-        return Err(Error(
+        return Err(Error::new(
             StatusCode::FORBIDDEN,
-            "Only the Plex account that owns this server can add it.".into(),
+            tr_in!(
+                lang,
+                "Only the Plex account that owns this server can add it."
+            ),
         ));
     }
     Ok(StoredServer {
@@ -521,10 +564,11 @@ pub async fn test(
     ServerAdmin(id): ServerAdmin,
     Json(r): Json<TestRequest>,
 ) -> Json<TestResult> {
+    let lang = crate::lang::current();
     if !s.limits.settings_tests.allow(&id.user_key) {
         return Json(TestResult {
             ok: false,
-            message: "too many tests: try again later".into(),
+            message: tr_in!(lang, "too many tests: try again later"),
         });
     }
     let st = s.stored.lock().await.clone().merged_from(r.settings);
@@ -534,6 +578,7 @@ pub async fn test(
         &r.what,
         r.server_id.as_deref(),
         r.email_to.as_deref(),
+        lang,
     )
     .await;
     Json(match res {
@@ -542,21 +587,35 @@ pub async fn test(
     })
 }
 
+/// One test, its result in `lang`. A failed call says why in plain words (the technical
+/// detail goes to the log).
 async fn run_test(
     s: &Shared,
     st: &Stored,
     what: &str,
     server_id: Option<&str>,
     email_to: Option<&str>,
+    lang: &str,
 ) -> Result<String, String> {
     let http = &s.http;
+    // "Jellyfin at https://…: it can't be reached".
+    let failed = |service: &str, at: &str, e: net::Error| {
+        eprintln!("[settings] test of {service} at {at}: {e}");
+        tr_in!(
+            lang,
+            "{service} at {url}: {reason}",
+            service = service,
+            url = at,
+            reason = crate::lang::reason(lang, &e)
+        )
+    };
     match what {
         "server" => {
             let x = st
                 .servers
                 .iter()
                 .find(|x| Some(x.id.as_str()) == server_id)
-                .ok_or("no such server")?;
+                .ok_or_else(|| tr_in!(lang, "no such server"))?;
             let at = x
                 .internal_url
                 .clone()
@@ -565,70 +624,87 @@ async fn run_test(
             let at = at.trim_end_matches('/');
             match x.kind {
                 Some(ServerType::Jellyfin) => {
-                    let key = x
-                        .api_key
-                        .as_deref()
-                        .ok_or("No API key: add the server again with an administrator's login")?;
+                    let key = x.api_key.as_deref().ok_or_else(|| {
+                        tr_in!(
+                            lang,
+                            "No API key: add the server again with an administrator's login"
+                        )
+                    })?;
                     let v: Value = net::send_json(
                         http.get(format!("{at}/System/Info"))
                             .header("Authorization", format!("MediaBrowser Token=\"{key}\"")),
                     )
                     .await
-                    .map_err(|e| format!("Jellyfin at {at}: {e}"))?;
-                    Ok(format!(
-                        "Jellyfin {} answers, and the API key works",
-                        v["Version"].as_str().unwrap_or("")
+                    .map_err(|e| failed("Jellyfin", at, e))?;
+                    Ok(tr_in!(
+                        lang,
+                        "Jellyfin {version} answers, and the API key works",
+                        version = v["Version"].as_str().unwrap_or("")
                     ))
                 }
                 _ => {
                     net::send(http.get(format!("{at}/identity")))
                         .await
-                        .map_err(|e| format!("Plex at {at}: {e}"))?;
-                    Ok("Plex answers".into())
+                        .map_err(|e| failed("Plex", at, e))?;
+                    Ok(tr_in!(lang, "Plex answers"))
                 }
             }
         }
         "maintainerr" => {
-            let m = st.maintainerr.as_ref().ok_or("Maintainerr is off")?;
+            let m = st
+                .maintainerr
+                .as_ref()
+                .ok_or_else(|| tr_in!(lang, "Maintainerr is off"))?;
             let v = maintainerr::Maintainerr::new(http.clone(), &m.url, m.api_key.clone())
                 .version()
                 .await
-                .map_err(|e| format!("Maintainerr at {}: {e}", m.url))?;
+                .map_err(|e| failed("Maintainerr", &m.url, e))?;
             if v.starts_with("3.") {
-                Ok(format!("Maintainerr {v} answers"))
+                Ok(tr_in!(lang, "Maintainerr {version} answers", version = v))
             } else {
-                Err(format!(
-                    "Maintainerr {v} answers, but this version of AlwyWatch only works with \
-                     Maintainerr 3.x"
+                Err(tr_in!(
+                    lang,
+                    "Maintainerr {version} answers, but this version of AlwyWatch only works with Maintainerr 3.x",
+                    version = v
                 ))
             }
         }
         "tautulli" => {
-            let t = st.tautulli.as_ref().ok_or("Tautulli is off")?;
-            let key = t.api_key.as_deref().ok_or("Tautulli needs its API key")?;
+            let t = st
+                .tautulli
+                .as_ref()
+                .ok_or_else(|| tr_in!(lang, "Tautulli is off"))?;
+            let key = t
+                .api_key
+                .as_deref()
+                .ok_or_else(|| tr_in!(lang, "Tautulli needs its API key"))?;
             let v: Value = net::send_json(
                 http.get(format!("{}/api/v2", t.url.trim_end_matches('/')))
                     .query(&[("apikey", key), ("cmd", "get_tautulli_info")]),
             )
             .await
-            .map_err(|e| format!("Tautulli at {}: {e}", t.url))?;
+            .map_err(|e| failed("Tautulli", &t.url, e))?;
             if v["response"]["result"] == "success" {
-                Ok(format!(
-                    "Tautulli {} answers, and the API key works",
-                    v["response"]["data"]["tautulli_version"]
+                Ok(tr_in!(
+                    lang,
+                    "Tautulli {version} answers, and the API key works",
+                    version = v["response"]["data"]["tautulli_version"]
                         .as_str()
                         .unwrap_or("")
                 ))
             } else {
-                Err("Tautulli refused the API key".into())
+                Err(tr_in!(lang, "Tautulli refused the API key"))
             }
         }
         "seerr" => {
             let x = st
                 .seerr
                 .as_ref()
-                .ok_or("Requests through AlwyWatch are off")?;
-            let key = x.api_key.as_deref().ok_or("Seerr needs its API key")?;
+                .ok_or_else(|| tr_in!(lang, "Requests through AlwyWatch are off"))?;
+            let key = x
+                .api_key
+                .as_deref()
+                .ok_or_else(|| tr_in!(lang, "Seerr needs its API key"))?;
             let v: Value = net::send_json(
                 http.get(format!(
                     "{}/api/v1/settings/main",
@@ -638,59 +714,97 @@ async fn run_test(
             )
             .await
             .map_err(|e| match e {
-                net::Error::Unauthorized => "Seerr refused the API key".to_owned(),
-                e => format!("Seerr at {}: {e}", x.url),
+                net::Error::Unauthorized => tr_in!(lang, "Seerr refused the API key"),
+                e => failed("Seerr", &x.url, e),
             })?;
-            let kind = match v["mediaServerType"].as_i64() {
-                Some(1) => " (set up for Plex)",
-                Some(2) => " (set up for Jellyfin)",
-                Some(3) => " (set up for Emby)",
-                _ => "",
-            };
-            Ok(format!("Seerr answers, and the API key works{kind}"))
+            Ok(match v["mediaServerType"].as_i64() {
+                Some(1) => tr_in!(
+                    lang,
+                    "Seerr answers, and the API key works (set up for Plex)"
+                ),
+                Some(2) => tr_in!(
+                    lang,
+                    "Seerr answers, and the API key works (set up for Jellyfin)"
+                ),
+                Some(3) => tr_in!(
+                    lang,
+                    "Seerr answers, and the API key works (set up for Emby)"
+                ),
+                _ => tr_in!(lang, "Seerr answers, and the API key works"),
+            })
         }
         "email" => {
-            let m = st.smtp.as_ref().ok_or("Email is off")?;
+            let m = st
+                .smtp
+                .as_ref()
+                .ok_or_else(|| tr_in!(lang, "Email is off"))?;
             let mailer = crate::mail::Mailer::from_stored(m)?;
-            mailer
-                .test()
-                .await
-                .map_err(|e| format!("{}: {e}", mailer.describe))?;
+            mailer.test().await.map_err(|e| {
+                tr_in!(
+                    lang,
+                    "{server}: {reason}",
+                    server = mailer.describe,
+                    reason = e
+                )
+            })?;
             match email_to.map(str::trim).filter(|t| !t.is_empty()) {
-                None => Ok(format!("{} accepts the sign-in", mailer.describe)),
+                None => Ok(tr_in!(
+                    lang,
+                    "{server} accepts the sign-in",
+                    server = mailer.describe
+                )),
                 Some(to) => {
                     if !crate::mail::valid_address(to) {
-                        return Err(format!("'{to}' is not an email address"));
+                        return Err(tr_in!(
+                            lang,
+                            "'{address}' is not an email address",
+                            address = to
+                        ));
                     }
+                    let body = tr_in!(lang, "Emails from AlwyWatch reach you.");
+                    let html = format!(
+                        "<!doctype html><html lang=\"{lang}\"><body><p>{}</p></body></html>",
+                        crate::mail::esc(&body)
+                    );
                     mailer
                         .send(
                             to,
                             &mailer.from_name,
-                            "AlwyWatch: test email",
-                            "Emails from AlwyWatch reach you.".into(),
-                            "<p>Emails from AlwyWatch reach you.</p>".into(),
+                            &tr_in!(lang, "AlwyWatch: test email"),
+                            body,
+                            html,
                         )
                         .await
-                        .map_err(|e| format!("Sending to {to}: {e}"))?;
-                    Ok(format!("Sent a test email to {to}"))
+                        .map_err(|e| {
+                            tr_in!(
+                                lang,
+                                "Sending to {address}: {reason}",
+                                address = to,
+                                reason = e
+                            )
+                        })?;
+                    Ok(tr_in!(lang, "Sent a test email to {address}", address = to))
                 }
             }
         }
         "pocketid" => {
-            let p = st.pocketid.as_ref().ok_or("Pocket ID is off")?;
+            let p = st
+                .pocketid
+                .as_ref()
+                .ok_or_else(|| tr_in!(lang, "Pocket ID is off"))?;
             let v: Value = net::send_json(http.get(format!(
                 "{}/.well-known/openid-configuration",
                 p.issuer.trim().trim_end_matches('/')
             )))
             .await
-            .map_err(|e| format!("Pocket ID at {}: {e}", p.issuer))?;
+            .map_err(|e| failed("Pocket ID", &p.issuer, e))?;
             if v["issuer"].is_string() {
-                Ok("Pocket ID answers".into())
+                Ok(tr_in!(lang, "Pocket ID answers"))
             } else {
-                Err("This address doesn't look like Pocket ID".into())
+                Err(tr_in!(lang, "This address doesn't look like Pocket ID"))
             }
         }
-        _ => Err("unknown test".into()),
+        _ => Err(tr_in!(lang, "unknown test")),
     }
 }
 

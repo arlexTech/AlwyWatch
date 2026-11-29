@@ -20,12 +20,16 @@ use crate::keep::Shared;
 use crate::mail::esc;
 
 fn bad(m: impl Into<String>) -> Error {
-    Error(StatusCode::BAD_REQUEST, m.into())
+    Error::new(StatusCode::BAD_REQUEST, m.into())
 }
 
 fn internal(e: impl std::fmt::Display) -> Error {
+    let lang = crate::lang::current();
     eprintln!("[invite] {e}");
-    Error(StatusCode::INTERNAL_SERVER_ERROR, "internal error".into())
+    Error::new(
+        StatusCode::INTERNAL_SERVER_ERROR,
+        tr_in!(lang, "internal error"),
+    )
 }
 
 /// The Jellyfin servers an invitation can make a login on: the server and its API key.
@@ -51,6 +55,7 @@ pub async fn create(
     AccountAdmin(id): AccountAdmin,
     Json(r): Json<InviteRequest>,
 ) -> Result<Json<Invite>, Error> {
+    let lang = crate::lang::current();
     let email = r
         .email
         .as_deref()
@@ -76,9 +81,10 @@ pub async fn create(
     if let Some(j) = &jellyfin
         && jellyfin_target(&s, j).is_none()
     {
-        return Err(bad(
-            "this Jellyfin server has no API key: add it again in Server settings",
-        ));
+        return Err(bad(tr_in!(
+            lang,
+            "this Jellyfin server has no API key: add it again in Server settings"
+        )));
     }
     let like = r
         .like
@@ -94,15 +100,20 @@ pub async fn create(
             .await
             .map_err(|e| {
                 eprintln!("[invite] Jellyfin: {e}");
-                Error(
+                Error::new(
                     StatusCode::BAD_GATEWAY,
-                    format!("{} can't be reached right now", server.name),
+                    tr_in!(
+                        lang,
+                        "{server} can't be reached right now",
+                        server = server.name
+                    ),
                 )
             })?;
         if !users.iter().any(|u| &u.id == l && u.is_regular()) {
-            return Err(bad(
-                "choose a Jellyfin user who is not an administrator to copy access from",
-            ));
+            return Err(bad(tr_in!(
+                lang,
+                "choose a Jellyfin user who is not an administrator to copy access from"
+            )));
         }
     }
     // Access chosen (rather than copied): only with a login to make; an empty choice of
@@ -115,7 +126,7 @@ pub async fn create(
         .as_ref()
         .is_some_and(|a| a.libraries.as_ref().is_some_and(Vec::is_empty))
     {
-        return Err(bad("choose at least one library"));
+        return Err(bad(tr_in!(lang, "choose at least one library")));
     }
     let note: Option<String> = r
         .note
@@ -126,22 +137,32 @@ pub async fn create(
         None => None,
         Some(e) => {
             if !crate::mail::valid_address(e) {
-                return Err(bad(format!("'{e}' is not an email address")));
+                return Err(bad(tr_in!(
+                    lang,
+                    "'{address}' is not an email address",
+                    address = e
+                )));
             }
-            let m = s.config.accounts.mail.as_ref().ok_or(Error(
+            let m = s.config.accounts.mail.as_ref().ok_or(Error::new(
                 StatusCode::NOT_IMPLEMENTED,
-                "set up email first: Settings → Admin → Server settings → Email".into(),
+                tr_in!(
+                    lang,
+                    "set up email first: Settings → Admin → Server settings → Email"
+                ),
             ))?;
             if site(&s).is_none() {
-                return Err(Error(
+                return Err(Error::new(
                     StatusCode::NOT_IMPLEMENTED,
-                    "set this site's address first (Server settings): the email links to it".into(),
+                    tr_in!(
+                        lang,
+                        "set this site's address first (Server settings): the email links to it"
+                    ),
                 ));
             }
             if !s.limits.invite_emails.allow(&id.user_key) {
-                return Err(Error(
+                return Err(Error::new(
                     StatusCode::TOO_MANY_REQUESTS,
-                    "too many invitations sent, try again in an hour".into(),
+                    tr_in!(lang, "too many invitations sent, try again in an hour"),
                 ));
             }
             Some(m)
@@ -168,22 +189,27 @@ pub async fn create(
             .as_deref()
             .and_then(|j| jellyfin_target(&s, j))
             .map(|(x, _)| x.name.clone());
-        let lang = r.lang.as_deref().unwrap_or("en");
+        // The email in the language the admin chose for it (their app's), else theirs.
+        let mail_lang = r.lang.as_deref().unwrap_or(lang);
         let (subject, text, html) = invitation_email(
-            lang,
+            mail_lang,
             &inviter,
             server.as_deref(),
             note.as_deref(),
             link,
             days,
         );
-        let sender = tr_in!(lang, "{name} via AlwyWatch", name = inviter);
+        let sender = tr_in!(mail_lang, "{name} via AlwyWatch", name = inviter);
         if let Err(e) = mailer.send(to, &sender, &subject, text, html).await {
             let _ = s.db.revoke_invite(row);
             eprintln!("[invite] email to an invitee failed: {e}");
-            return Err(Error(
+            return Err(Error::new(
                 StatusCode::BAD_GATEWAY,
-                format!("The email could not be sent ({e}). Check Server settings → Email."),
+                tr_in!(
+                    lang,
+                    "The email could not be sent ({reason}). Check Server settings → Email.",
+                    reason = e
+                ),
             ));
         }
         // Sent: it replaces any invitation still waiting for this person.
@@ -264,7 +290,9 @@ fn invitation_email(
     let note_text = note
         .map(|n| format!("\n\n“{n}”\n— {inviter}"))
         .unwrap_or_default();
-    let text = format!("{intro}{note_text}\n\n{what}\n\n{button}: {link}\n\n{expiry}\n{ignore}\n");
+    // The text part's "button": its label, then the link.
+    let button_text = tr_in!(lang, "{button}: {link}", button = button, link = link);
+    let text = format!("{intro}{note_text}\n\n{what}\n\n{button_text}\n\n{expiry}\n{ignore}\n");
     let note_html = note
         .map(|n| {
             format!(
@@ -276,7 +304,7 @@ fn invitation_email(
         })
         .unwrap_or_default();
     let html = format!(
-        "<!doctype html><html><body style=\"margin:0;background:#f6f6f8;font-family:system-ui,\
+        "<!doctype html><html lang=\"{}\"><body style=\"margin:0;background:#f6f6f8;font-family:system-ui,\
          -apple-system,Segoe UI,Roboto,sans-serif\"><div style=\"max-width:520px;margin:0 auto;\
          padding:32px 20px\"><div style=\"background:#fff;border-radius:16px;padding:28px\">\
          <div style=\"font-size:22px;font-weight:700;margin-bottom:16px\">AlwyWatch</div>\
@@ -288,6 +316,7 @@ fn invitation_email(
          <p style=\"font-size:13px;color:#777;line-height:1.5\">{}<br>{}</p>\
          <p style=\"font-size:12px;color:#999;word-break:break-all\">{}</p>\
          </div></div></body></html>",
+        esc(lang),
         esc(&intro),
         note_html,
         esc(&what),
@@ -390,6 +419,7 @@ pub async fn revoke(
     AccountAdmin(id): AccountAdmin,
     Path(invite): Path<i64>,
 ) -> Result<StatusCode, Error> {
+    let lang = crate::lang::current();
     if s.db.revoke_invite(invite).map_err(internal)? {
         s.db.log(
             &id.user_key,
@@ -398,7 +428,10 @@ pub async fn revoke(
         );
         Ok(StatusCode::NO_CONTENT)
     } else {
-        Err(Error(StatusCode::NOT_FOUND, "no such invitation".into()))
+        Err(Error::new(
+            StatusCode::NOT_FOUND,
+            tr_in!(lang, "no such invitation"),
+        ))
     }
 }
 
@@ -408,19 +441,20 @@ pub async fn check(
     headers: HeaderMap,
     Path(code): Path<String>,
 ) -> Result<Json<InviteInfo>, Error> {
+    let lang = crate::lang::current();
     let ip = crate::limit::client(&headers);
     // Every look counts, on its own counter: wrong codes don't lock people on the same
     // address out of signing in.
     if !s.limits.invite_checks.allow(&ip) {
-        return Err(Error(
+        return Err(Error::new(
             StatusCode::TOO_MANY_REQUESTS,
-            "too many attempts, try again in a few minutes".into(),
+            tr_in!(lang, "too many attempts, try again in a few minutes"),
         ));
     }
     let Some(i) = s.db.invite(&code).map_err(internal)? else {
-        return Err(Error(
+        return Err(Error::new(
             StatusCode::NOT_FOUND,
-            "this invitation is unknown, used up or expired".into(),
+            tr_in!(lang, "this invitation is unknown, used up or expired"),
         ));
     };
     let target = i
@@ -449,29 +483,38 @@ pub async fn make_jellyfin_login<'a>(
     username: &str,
     password: &str,
 ) -> Result<Option<(&'a crate::config::ServerConf, &'a str, String)>, Error> {
+    let lang = crate::lang::current();
     let Some(j) = invite.extra.jellyfin.as_deref() else {
         return Ok(None);
     };
-    let (server, key) = jellyfin_target(s, j).ok_or(Error(
+    let (server, key) = jellyfin_target(s, j).ok_or(Error::new(
         StatusCode::SERVICE_UNAVAILABLE,
-        "this invitation's Jellyfin server is not set up here any more: ask for a new one".into(),
+        tr_in!(
+            lang,
+            "this invitation's Jellyfin server is not set up here any more: ask for a new one"
+        ),
     ))?;
     let jf = Jellyfin::new(&s.http, server, key);
     let unreachable = |e: net::Error| {
         eprintln!("[invite] Jellyfin: {e}");
-        Error(
+        Error::new(
             StatusCode::BAD_GATEWAY,
-            format!(
-                "{} can't be reached right now: try again in a moment",
-                server.name
+            tr_in!(
+                lang,
+                "{server} can't be reached right now: try again in a moment",
+                server = server.name
             ),
         )
     };
     let users = jf.users().await.map_err(unreachable)?;
     if users.iter().any(|u| u.name.eq_ignore_ascii_case(username)) {
-        return Err(Error(
+        return Err(Error::new(
             StatusCode::CONFLICT,
-            format!("this username is taken on {}: choose another", server.name),
+            tr_in!(
+                lang,
+                "this username is taken on {server}: choose another",
+                server = server.name
+            ),
         ));
     }
     // The access to copy must still be a plain user's; otherwise nothing is made (a new
@@ -480,10 +523,12 @@ pub async fn make_jellyfin_login<'a>(
         Some(l) => match users.iter().find(|u| &u.id == l) {
             Some(u) if u.is_regular() => Some(l),
             _ => {
-                return Err(Error(
+                return Err(Error::new(
                     StatusCode::CONFLICT,
-                    "this invitation's Jellyfin access can't be given any more: ask for a new one"
-                        .into(),
+                    tr_in!(
+                        lang,
+                        "this invitation's Jellyfin access can't be given any more: ask for a new one"
+                    ),
                 ));
             }
         },
@@ -543,7 +588,7 @@ pub async fn join_jellyfin_login(
         Ok(id) => crate::api::link_person(s, person, &id)
             .await
             .map(|_| ())
-            .map_err(|e| e.1),
+            .map_err(|e| e.message),
         Err(_) => Err("the new Jellyfin login was refused".into()),
     };
     jf.sign_out(&token).await;

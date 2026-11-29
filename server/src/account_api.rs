@@ -10,6 +10,7 @@ use axum::extract::{FromRequestParts, Path, Query, State};
 use axum::http::request::Parts;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Redirect, Response};
+use i18n::tr_in;
 use serde::{Deserialize, Serialize};
 
 use keep_service::ServerType;
@@ -27,22 +28,49 @@ use crate::keep::Shared;
 const SERVER_HEADER: &str = "x-alwywatch-server";
 
 fn internal(e: impl ToString) -> Error {
+    let lang = crate::lang::current();
     let msg = e.to_string();
     eprintln!("[account] internal error: {msg}");
-    Error(StatusCode::INTERNAL_SERVER_ERROR, "internal error".into())
+    Error::new(
+        StatusCode::INTERNAL_SERVER_ERROR,
+        tr_in!(lang, "internal error"),
+    )
 }
 
 fn too_many() -> Error {
-    Error(
+    let lang = crate::lang::current();
+    Error::new(
         StatusCode::TOO_MANY_REQUESTS,
-        "too many attempts, try again in a few minutes".into(),
+        tr_in!(lang, "too many attempts, try again in a few minutes"),
     )
 }
 
 fn account_err(e: AccountError) -> Error {
+    let lang = crate::lang::current();
     match e {
-        AccountError::Invalid(m) => Error(StatusCode::BAD_REQUEST, m.into()),
-        AccountError::UsernameTaken => Error(StatusCode::CONFLICT, "this username is taken".into()),
+        AccountError::PasswordTooShort => Error::new(
+            StatusCode::BAD_REQUEST,
+            tr_in!(
+                lang,
+                "the password needs at least {n} characters",
+                n = accounts::MIN_PASSWORD
+            ),
+        ),
+        AccountError::PasswordTooLong => Error::new(
+            StatusCode::BAD_REQUEST,
+            tr_in!(lang, "this password is too long"),
+        ),
+        AccountError::BadUsername => Error::new(
+            StatusCode::BAD_REQUEST,
+            tr_in!(
+                lang,
+                "a username has 3 to 32 letters, digits, dots, dashes or underscores"
+            ),
+        ),
+        AccountError::CantStorePassword => internal("could not hash a password"),
+        AccountError::UsernameTaken => {
+            Error::new(StatusCode::CONFLICT, tr_in!(lang, "this username is taken"))
+        }
         AccountError::Db(e) => internal(e),
     }
 }
@@ -65,11 +93,12 @@ impl FromRequestParts<Shared> for Session {
     type Rejection = Error;
 
     async fn from_request_parts(parts: &mut Parts, s: &Shared) -> Result<Self, Error> {
+        let lang = crate::lang::current();
         let token = bearer(&parts.headers)
             .filter(|t| t.starts_with(SESSION_PREFIX))
-            .ok_or(Error(
+            .ok_or(Error::new(
                 StatusCode::UNAUTHORIZED,
-                "sign in to your AlwyWatch account".into(),
+                tr_in!(lang, "sign in to your AlwyWatch account"),
             ))?;
         let ip = crate::limit::client(&parts.headers);
         if s.limits.failed_auth.blocked(&ip) {
@@ -79,9 +108,9 @@ impl FromRequestParts<Shared> for Session {
             Some((account, id)) => Ok(Session { account, id }),
             None => {
                 s.limits.failed_auth.hit(&ip);
-                Err(Error(
+                Err(Error::new(
                     StatusCode::UNAUTHORIZED,
-                    "this sign-in has ended, sign in again".into(),
+                    tr_in!(lang, "this sign-in has ended, sign in again"),
                 ))
             }
         }
@@ -130,6 +159,7 @@ impl FromRequestParts<Shared> for AccountAdmin {
     type Rejection = Error;
 
     async fn from_request_parts(parts: &mut Parts, s: &Shared) -> Result<Self, Error> {
+        let lang = crate::lang::current();
         if parts.headers.contains_key(SERVER_HEADER) {
             let crate::api::Admin(id) = crate::api::Admin::from_request_parts(parts, s).await?;
             return Ok(AccountAdmin(id));
@@ -145,7 +175,7 @@ impl FromRequestParts<Shared> for AccountAdmin {
                     && s.config.server(&i.server_id).is_some()
             })
             .cloned()
-            .ok_or(Error(StatusCode::FORBIDDEN, "administrators only".into()))?;
+            .ok_or(Error::not_allowed(tr_in!(lang, "administrators only")))?;
         let name =
             s.db.person_name(&account.person)
                 .map_err(internal)?
@@ -262,10 +292,13 @@ fn email_of(e: Option<&str>) -> Result<Option<String>, Error> {
     match e.map(str::trim).filter(|e| !e.is_empty()) {
         None => Ok(None),
         Some(e) if crate::mail::valid_address(e) => Ok(Some(e.to_owned())),
-        Some(e) => Err(Error(
-            StatusCode::BAD_REQUEST,
-            format!("'{e}' is not an email address"),
-        )),
+        Some(e) => {
+            let lang = crate::lang::current();
+            Err(Error::new(
+                StatusCode::BAD_REQUEST,
+                tr_in!(lang, "'{address}' is not an email address", address = e),
+            ))
+        }
     }
 }
 
@@ -299,6 +332,7 @@ pub async fn register(
     headers: HeaderMap,
     Json(r): Json<Register>,
 ) -> Result<Json<SignedIn>, Error> {
+    let lang = crate::lang::current();
     let ip = crate::limit::client(&headers);
     if s.limits.account_signups.blocked(&ip) {
         return Err(too_many());
@@ -321,16 +355,16 @@ pub async fn register(
     };
     match s.config.accounts.registration {
         Registration::Closed => {
-            return Err(Error(
+            return Err(Error::new(
                 StatusCode::FORBIDDEN,
-                "new accounts are not open on this server".into(),
+                tr_in!(lang, "new accounts are not open on this server"),
             ));
         }
         Registration::Invite if invite.is_none() => {
             s.limits.account_signups.hit(&ip);
-            return Err(Error(
+            return Err(Error::new(
                 StatusCode::FORBIDDEN,
-                "this invitation is unknown, used up or expired".into(),
+                tr_in!(lang, "this invitation is unknown, used up or expired"),
             ));
         }
         _ => {}
@@ -372,14 +406,15 @@ async fn make_account(
     email: Option<String>,
     device: String,
 ) -> Result<Json<SignedIn>, Error> {
+    let lang = crate::lang::current();
     // The invitation is taken first (only one sign-up can have its last use), and given back
     // if anything below fails.
     if let Some(c) = &code
         && !s.db.use_invite_for(c, &username).map_err(internal)?
     {
-        return Err(Error(
+        return Err(Error::new(
             StatusCode::FORBIDDEN,
-            "this invitation is unknown, used up or expired".into(),
+            tr_in!(lang, "this invitation is unknown, used up or expired"),
         ));
     }
     let give_back = |s: &Shared| {
@@ -467,6 +502,7 @@ pub async fn login(
     headers: HeaderMap,
     Json(r): Json<Login>,
 ) -> Result<Json<SignedIn>, Error> {
+    let lang = crate::lang::current();
     let ip = crate::limit::client(&headers);
     let user = format!("u:{}", r.username.trim().to_lowercase());
     // Per address, and per username across all addresses with a much higher bar: a stranger
@@ -482,9 +518,9 @@ pub async fn login(
     let Some((a, _)) = found.filter(|_| ok) else {
         s.limits.account_logins.hit(&ip);
         s.limits.username_logins.hit(&user);
-        return Err(Error(
+        return Err(Error::new(
             StatusCode::UNAUTHORIZED,
-            "wrong username or password".into(),
+            tr_in!(lang, "wrong username or password"),
         ));
     };
     let mut out = signed_in(&s, &a, &r.device)?;
@@ -541,6 +577,7 @@ pub async fn delete_account(
     session: Session,
     Json(r): Json<DeleteAccount>,
 ) -> Result<StatusCode, Error> {
+    let lang = crate::lang::current();
     let a = &session.account;
     if let Some(hash) = s.db.password_hash(&a.id).map_err(internal)? {
         let ip = crate::limit::client(&headers);
@@ -549,7 +586,10 @@ pub async fn delete_account(
         }
         if !verify_off(Some(hash), r.password.as_deref().unwrap_or("")).await {
             s.limits.account_logins.hit(&ip);
-            return Err(Error(StatusCode::FORBIDDEN, "the password is wrong".into()));
+            return Err(Error::new(
+                StatusCode::FORBIDDEN,
+                tr_in!(lang, "the password is wrong"),
+            ));
         }
     }
     if let Some(person) = s.db.delete_account(a).map_err(internal)? {
@@ -576,6 +616,7 @@ pub async fn claim(
     Caller(id): Caller,
     Json(r): Json<Claim>,
 ) -> Result<Json<AccountView>, Error> {
+    let lang = crate::lang::current();
     if !s.limits.claims.allow(&id.user_key) {
         return Err(too_many());
     }
@@ -590,9 +631,10 @@ pub async fn claim(
             s.db.set_password(&a.id, Some(&hash)).map_err(internal)?;
             // A new password ends every session, as changing it does.
             s.db.end_other_sessions(&a.id, None).map_err(internal)?;
-            s.db.account(&a.id)
-                .map_err(internal)?
-                .ok_or(Error(StatusCode::NOT_FOUND, "no such account".into()))?
+            s.db.account(&a.id).map_err(internal)?.ok_or(Error::new(
+                StatusCode::NOT_FOUND,
+                tr_in!(lang, "no such account"),
+            ))?
         }
         None => {
             s.db.create_account(Some(username), Some(&hash), Some(&id.user_key), &id.name)
@@ -633,9 +675,13 @@ pub async fn session_from_media(
 
 /// The account's owner turned media sign-ins off for it.
 fn media_locked() -> Error {
-    Error(
+    let lang = crate::lang::current();
+    Error::new(
         StatusCode::FORBIDDEN,
-        "Plex and Jellyfin sign-ins are turned off for this AlwyWatch account: sign in to the account itself".into(),
+        tr_in!(
+            lang,
+            "Plex and Jellyfin sign-ins are turned off for this AlwyWatch account: sign in to the account itself"
+        ),
     )
 }
 
@@ -652,11 +698,15 @@ pub async fn set_media_sign_in(
     session: Session,
     Json(r): Json<MediaSignIn>,
 ) -> Result<StatusCode, Error> {
+    let lang = crate::lang::current();
     let a = &session.account;
     if !r.allowed && s.db.sign_in_methods(&a.id).map_err(internal)? == 0 {
-        return Err(Error(
+        return Err(Error::new(
             StatusCode::CONFLICT,
-            "add a password, passkey or Pocket ID first: it would be your only way in".into(),
+            tr_in!(
+                lang,
+                "add a password, passkey or Pocket ID first: it would be your only way in"
+            ),
         ));
     }
     s.db.set_media_locked(&a.id, !r.allowed).map_err(internal)?;
@@ -680,14 +730,18 @@ pub async fn forgot_password(
     headers: HeaderMap,
     Json(r): Json<ForgotRequest>,
 ) -> Result<StatusCode, Error> {
+    let lang = crate::lang::current();
     let ip = crate::limit::client(&headers);
     if !s.limits.password_resets.allow(&ip) {
         return Err(too_many());
     }
     if s.config.accounts.mail.is_none() || crate::invites::site(&s).is_none() {
-        return Err(Error(
+        return Err(Error::new(
             StatusCode::NOT_IMPLEMENTED,
-            "this server can't send emails: ask the person who runs it to set a new password for you".into(),
+            tr_in!(
+                lang,
+                "this server can't send emails: ask the person who runs it to set a new password for you"
+            ),
         ));
     }
     let login = r.login.trim().to_owned();
@@ -695,7 +749,7 @@ pub async fn forgot_password(
         return Ok(StatusCode::NO_CONTENT);
     }
     let lang = if r.lang.is_empty() {
-        "en".to_owned()
+        lang.to_owned()
     } else {
         r.lang
     };
@@ -754,9 +808,10 @@ fn reset_email(lang: &str, username: &str, link: &str) -> (String, String, Strin
         lang,
         "Not you? Ignore this email: your password stays as it is."
     );
-    let text = format!("{intro}\n\n{button}: {link}\n\n{expiry}\n{ignore}\n");
+    let button_text = tr_in!(lang, "{button}: {link}", button = button, link = link);
+    let text = format!("{intro}\n\n{button_text}\n\n{expiry}\n{ignore}\n");
     let html = format!(
-        "<!doctype html><html><body style=\"margin:0;background:#f6f6f8;font-family:system-ui,\
+        "<!doctype html><html lang=\"{}\"><body style=\"margin:0;background:#f6f6f8;font-family:system-ui,\
          -apple-system,Segoe UI,Roboto,sans-serif\"><div style=\"max-width:520px;margin:0 auto;\
          padding:32px 20px\"><div style=\"background:#fff;border-radius:16px;padding:28px\">\
          <div style=\"font-size:22px;font-weight:700;margin-bottom:16px\">AlwyWatch</div>\
@@ -767,6 +822,7 @@ fn reset_email(lang: &str, username: &str, link: &str) -> (String, String, Strin
          <p style=\"font-size:13px;color:#777;line-height:1.5\">{}<br>{}</p>\
          <p style=\"font-size:12px;color:#999;word-break:break-all\">{}</p>\
          </div></div></body></html>",
+        esc(lang),
         esc(&intro),
         esc(link),
         esc(&button),
@@ -784,6 +840,7 @@ pub async fn reset_password(
     headers: HeaderMap,
     Json(r): Json<ResetRequest>,
 ) -> Result<StatusCode, Error> {
+    let lang = crate::lang::current();
     let ip = crate::limit::client(&headers);
     if s.limits.account_logins.blocked(&ip) {
         return Err(too_many());
@@ -792,9 +849,12 @@ pub async fn reset_password(
     accounts::check_password(&r.password).map_err(account_err)?;
     let Some(id) = s.db.take_reset(&r.token).map_err(internal)? else {
         s.limits.account_logins.hit(&ip);
-        return Err(Error(
+        return Err(Error::new(
             StatusCode::GONE,
-            "this link was already used or has expired: ask for a new one".into(),
+            tr_in!(
+                lang,
+                "this link was already used or has expired: ask for a new one"
+            ),
         ));
     };
     let hash = hash_off(&r.password).await?;
@@ -815,6 +875,7 @@ pub async fn set_email(
     session: Session,
     Json(r): Json<EmailChange>,
 ) -> Result<StatusCode, Error> {
+    let lang = crate::lang::current();
     let a = &session.account;
     if let Some(hash) = s.db.password_hash(&a.id).map_err(internal)? {
         let ip = crate::limit::client(&headers);
@@ -823,9 +884,9 @@ pub async fn set_email(
         }
         if !verify_off(Some(hash), r.current.as_deref().unwrap_or("")).await {
             s.limits.account_logins.hit(&ip);
-            return Err(Error(
+            return Err(Error::new(
                 StatusCode::FORBIDDEN,
-                "the current password is wrong".into(),
+                tr_in!(lang, "the current password is wrong"),
             ));
         }
     }
@@ -848,6 +909,7 @@ pub async fn set_password(
     session: Session,
     Json(r): Json<PasswordChange>,
 ) -> Result<StatusCode, Error> {
+    let lang = crate::lang::current();
     let a = &session.account;
     if let Some(hash) = s.db.password_hash(&a.id).map_err(internal)? {
         let ip = crate::limit::client(&headers);
@@ -856,16 +918,16 @@ pub async fn set_password(
         }
         if !verify_off(Some(hash), r.current.as_deref().unwrap_or("")).await {
             s.limits.account_logins.hit(&ip);
-            return Err(Error(
+            return Err(Error::new(
                 StatusCode::FORBIDDEN,
-                "the current password is wrong".into(),
+                tr_in!(lang, "the current password is wrong"),
             ));
         }
     }
     if a.username.is_none() {
-        return Err(Error(
+        return Err(Error::new(
             StatusCode::BAD_REQUEST,
-            "choose a username first".into(),
+            tr_in!(lang, "choose a username first"),
         ));
     }
     let hash = hash_off(&r.new).await?;
@@ -899,13 +961,17 @@ pub async fn end_session(
     session: Session,
     Path(id): Path<String>,
 ) -> Result<StatusCode, Error> {
+    let lang = crate::lang::current();
     if s.db
         .end_session(&session.account.id, &id)
         .map_err(internal)?
     {
         Ok(StatusCode::NO_CONTENT)
     } else {
-        Err(Error(StatusCode::NOT_FOUND, "no such session".into()))
+        Err(Error::new(
+            StatusCode::NOT_FOUND,
+            tr_in!(lang, "no such session"),
+        ))
     }
 }
 
@@ -925,14 +991,18 @@ pub async fn link_media(
     session: Session,
     Json(r): Json<LinkMedia>,
 ) -> Result<Json<AccountView>, Error> {
+    let lang = crate::lang::current();
     let person = session.account.person.clone();
     if !s.limits.links.allow(&person) {
         return Err(too_many());
     }
-    let server = s.config.server(&r.server_id).ok_or(Error(
-        StatusCode::FORBIDDEN,
-        "this server is not served here".into(),
-    ))?;
+    let server = s
+        .config
+        .server(&r.server_id)
+        .ok_or(Error::not_allowed(tr_in!(
+            lang,
+            "this server is not served here"
+        )))?;
     let ip = crate::limit::client(&headers);
     if s.limits.failed_auth.blocked(&ip) {
         return Err(too_many());
@@ -944,14 +1014,15 @@ pub async fn link_media(
         .map_err(|e| match e {
             AuthError::Denied => {
                 s.limits.failed_auth.hit(&ip);
-                Error(
+                Error::new(
                     StatusCode::UNAUTHORIZED,
-                    "that sign-in was refused (wrong or expired token)".into(),
+                    tr_in!(lang, "that sign-in was refused (wrong or expired token)"),
                 )
             }
-            AuthError::Unavailable => {
-                Error(StatusCode::BAD_GATEWAY, "media server unreachable".into())
-            }
+            AuthError::Unavailable => Error::new(
+                StatusCode::BAD_GATEWAY,
+                tr_in!(lang, "media server unreachable"),
+            ),
         })?;
     let outcome = crate::api::link_person(&s, &person, &other).await?;
     s.db.log(
@@ -962,7 +1033,10 @@ pub async fn link_media(
     let a =
         s.db.account(&session.account.id)
             .map_err(internal)?
-            .ok_or(Error(StatusCode::NOT_FOUND, "no such account".into()))?;
+            .ok_or(Error::new(
+                StatusCode::NOT_FOUND,
+                tr_in!(lang, "no such account"),
+            ))?;
     Ok(Json(view(&s, &a, Some(&session.id))?))
 }
 
@@ -971,23 +1045,28 @@ pub async fn link_media(
 // ----- passkeys -----------------------------------------------------------------------------
 
 fn rp(s: &Shared) -> Result<&crate::passkey::RelyingParty, Error> {
-    s.config.accounts.rp.as_ref().ok_or(Error(
+    let lang = crate::lang::current();
+    s.config.accounts.rp.as_ref().ok_or(Error::new(
         StatusCode::NOT_IMPLEMENTED,
-        "passkeys need ALWYWATCH_PUBLIC_URL on the server".into(),
+        tr_in!(lang, "passkeys need ALWYWATCH_PUBLIC_URL on the server"),
     ))
 }
 
 fn passkey_err(e: crate::passkey::PasskeyError) -> Error {
+    let lang = crate::lang::current();
     use crate::passkey::PasskeyError as E;
     match e {
-        E::Expired => Error(
+        E::Expired => Error::new(
             StatusCode::BAD_REQUEST,
-            "this took too long, try again".into(),
+            tr_in!(lang, "this took too long, try again"),
         ),
-        E::Invalid(m) => Error(StatusCode::BAD_REQUEST, format!("passkey refused: {m}")),
-        E::UnknownCredential => Error(
+        E::Invalid(m) => Error::new(
+            StatusCode::BAD_REQUEST,
+            tr_in!(lang, "passkey refused: {reason}", reason = m),
+        ),
+        E::UnknownCredential => Error::new(
             StatusCode::UNAUTHORIZED,
-            "this passkey is not known here".into(),
+            tr_in!(lang, "this passkey is not known here"),
         ),
     }
 }
@@ -1029,13 +1108,17 @@ pub async fn passkey_register_finish(
     session: Session,
     Json(r): Json<PasskeyRegister>,
 ) -> Result<Json<AccountView>, Error> {
+    let lang = crate::lang::current();
     let rp = rp(&s)?;
     let (account, key) = s
         .passkeys
         .register_finish(rp, &r.flow_id, &r.credential)
         .map_err(passkey_err)?;
     if account != session.account.id {
-        return Err(Error(StatusCode::FORBIDDEN, "not your passkey flow".into()));
+        return Err(Error::new(
+            StatusCode::FORBIDDEN,
+            tr_in!(lang, "not your passkey flow"),
+        ));
     }
     let name: String = r
         .name
@@ -1057,9 +1140,9 @@ pub async fn passkey_register_finish(
         last_used: None,
     })
     .map_err(|_| {
-        Error(
+        Error::new(
             StatusCode::CONFLICT,
-            "this passkey is already registered".into(),
+            tr_in!(lang, "this passkey is already registered"),
         )
     })?;
     Ok(Json(view(&s, &session.account, Some(&session.id))?))
@@ -1091,6 +1174,7 @@ pub async fn passkey_login_finish(
     headers: HeaderMap,
     Json(r): Json<PasskeyLogin>,
 ) -> Result<Json<SignedIn>, Error> {
+    let lang = crate::lang::current();
     let ip = crate::limit::client(&headers);
     if s.limits.account_logins.blocked(&ip) {
         return Err(too_many());
@@ -1112,15 +1196,18 @@ pub async fn passkey_login_finish(
             return Err(passkey_err(e));
         }
     };
-    let p = stored.into_inner().ok_or(Error(
+    let p = stored.into_inner().ok_or(Error::new(
         StatusCode::UNAUTHORIZED,
-        "this passkey is not known here".into(),
+        tr_in!(lang, "this passkey is not known here"),
     ))?;
     s.db.passkey_used(&cred_id, count).map_err(internal)?;
     let a =
         s.db.account(&p.account)
             .map_err(internal)?
-            .ok_or(Error(StatusCode::UNAUTHORIZED, "no such account".into()))?;
+            .ok_or(Error::new(
+                StatusCode::UNAUTHORIZED,
+                tr_in!(lang, "no such account"),
+            ))?;
     signed_in(&s, &a, &r.device)
 }
 
@@ -1136,9 +1223,13 @@ pub async fn passkey_rename(
     Path(id): Path<String>,
     Json(r): Json<Rename>,
 ) -> Result<StatusCode, Error> {
+    let lang = crate::lang::current();
     let name: String = r.name.trim().chars().take(60).collect();
     if name.is_empty() {
-        return Err(Error(StatusCode::BAD_REQUEST, "give it a name".into()));
+        return Err(Error::new(
+            StatusCode::BAD_REQUEST,
+            tr_in!(lang, "give it a name"),
+        ));
     }
     if s.db
         .rename_passkey(&session.account.id, &id, &name)
@@ -1146,19 +1237,26 @@ pub async fn passkey_rename(
     {
         Ok(StatusCode::NO_CONTENT)
     } else {
-        Err(Error(StatusCode::NOT_FOUND, "no such passkey".into()))
+        Err(Error::new(
+            StatusCode::NOT_FOUND,
+            tr_in!(lang, "no such passkey"),
+        ))
     }
 }
 
 /// Refuses to remove the last way into an account that has no media sign-in either.
 fn keep_one_way_in(s: &Shared, a: &AccountRow) -> Result<(), Error> {
+    let lang = crate::lang::current();
     let methods = s.db.sign_in_methods(&a.id).map_err(internal)?;
     // A media sign-in is a way back in (it can set a password), unless that was turned off.
     let media = !a.media_locked && !s.db.identities_of(&a.person).map_err(internal)?.is_empty();
     if methods <= 1 && !media {
-        return Err(Error(
+        return Err(Error::new(
             StatusCode::CONFLICT,
-            "this is your only way to sign in: add a password, passkey or Pocket ID first".into(),
+            tr_in!(
+                lang,
+                "this is your only way to sign in: add a password, passkey or Pocket ID first"
+            ),
         ));
     }
     Ok(())
@@ -1170,6 +1268,7 @@ pub async fn passkey_delete(
     session: Session,
     Path(id): Path<String>,
 ) -> Result<StatusCode, Error> {
+    let lang = crate::lang::current();
     keep_one_way_in(&s, &session.account)?;
     if s.db
         .delete_passkey(&session.account.id, &id)
@@ -1177,7 +1276,10 @@ pub async fn passkey_delete(
     {
         Ok(StatusCode::NO_CONTENT)
     } else {
-        Err(Error(StatusCode::NOT_FOUND, "no such passkey".into()))
+        Err(Error::new(
+            StatusCode::NOT_FOUND,
+            tr_in!(lang, "no such passkey"),
+        ))
     }
 }
 
@@ -1216,16 +1318,24 @@ pub async fn oidc_start(
     headers: HeaderMap,
     Query(q): Query<OidcStart>,
 ) -> Response {
+    let lang = crate::lang::current();
     if !s.limits.flow_starts.allow(&crate::limit::client(&headers)) {
-        return web_error("too many attempts, try again in a few minutes").into_response();
+        return web_error(&tr_in!(
+            lang,
+            "too many attempts, try again in a few minutes"
+        ))
+        .into_response();
     }
     let Some(cfg) = s.config.accounts.pocketid.as_ref() else {
-        return web_error("Pocket ID is not set up on this server").into_response();
+        return web_error(&tr_in!(lang, "Pocket ID is not set up on this server")).into_response();
     };
     let intent = match q.ticket.as_deref() {
         Some(t) => match s.oidc.take_ticket(t) {
             Some(account) => crate::oidc::Intent::Link { account },
-            None => return web_error("this link has expired, try again").into_response(),
+            None => {
+                return web_error(&tr_in!(lang, "this link has expired, try again"))
+                    .into_response();
+            }
         },
         None => crate::oidc::Intent::Login {
             next: crate::oidc::safe_next(q.next.as_deref()),
@@ -1242,7 +1352,11 @@ pub async fn oidc_start(
             .into_response(),
         Err(e) => {
             eprintln!("[oidc] {e}");
-            web_error("Pocket ID can't be reached right now, try again later").into_response()
+            web_error(&tr_in!(
+                lang,
+                "Pocket ID can't be reached right now, try again later"
+            ))
+            .into_response()
         }
     }
 }
@@ -1275,18 +1389,19 @@ pub async fn oidc_callback(
     headers: HeaderMap,
     Query(q): Query<OidcCallback>,
 ) -> Redirect {
+    let lang = crate::lang::current();
     let Some(cfg) = s.config.accounts.pocketid.as_ref() else {
-        return web_error("Pocket ID is not set up on this server");
+        return web_error(&tr_in!(lang, "Pocket ID is not set up on this server"));
     };
     if let Some(e) = q.error {
         eprintln!(
             "[oidc] Pocket ID refused: {}",
             e.chars().take(200).collect::<String>()
         );
-        return web_error("Pocket ID refused the sign-in");
+        return web_error(&tr_in!(lang, "Pocket ID refused the sign-in"));
     }
     let (Some(code), Some(state)) = (q.code, q.state) else {
-        return web_error("Pocket ID's answer was incomplete");
+        return web_error(&tr_in!(lang, "Pocket ID's answer was incomplete"));
     };
     let browser = headers
         .get_all(axum::http::header::COOKIE)
@@ -1297,7 +1412,10 @@ pub async fn oidc_callback(
         Ok(x) => x,
         Err(crate::oidc::OidcError::Provider(e)) => {
             eprintln!("[oidc] {e}");
-            return web_error("Pocket ID's answer could not be used, try again later");
+            return web_error(&tr_in!(
+                lang,
+                "Pocket ID's answer could not be used, try again later"
+            ));
         }
         Err(e) => return web_error(&e.to_string()),
     };
@@ -1305,13 +1423,16 @@ pub async fn oidc_callback(
         Ok(f) => f,
         Err(e) => {
             eprintln!("[account] {e}");
-            return web_error("something went wrong");
+            return web_error(&tr_in!(lang, "something went wrong"));
         }
     };
     match intent {
         crate::oidc::Intent::Link { account } => {
             if found.as_deref().is_some_and(|a| a != account) {
-                return web_error("this Pocket ID is already used by another account");
+                return web_error(&tr_in!(
+                    lang,
+                    "this Pocket ID is already used by another account"
+                ));
             }
             // Not linked yet: the account's own session confirms (`oidc_link`), so being sent
             // through this flow by someone else links nothing to their account.
@@ -1329,7 +1450,7 @@ pub async fn oidc_callback(
                         .name
                         .clone()
                         .or(user.username.clone())
-                        .unwrap_or_else(|| "AlwyWatch user".into());
+                        .unwrap_or_else(|| tr_in!(lang, "AlwyWatch user"));
                     let username = user
                         .username
                         .as_deref()
@@ -1349,16 +1470,16 @@ pub async fn oidc_callback(
                 }
             };
             let Some(a) = account else {
-                return web_error("something went wrong");
+                return web_error(&tr_in!(lang, "something went wrong"));
             };
-            match s.db.new_session(&a.id, "Web browser") {
+            match s.db.new_session(&a.id, &tr_in!(lang, "Web browser")) {
                 Ok(token) => to_web(&format!(
                     "/account/signed-in#token={token}&next={}",
                     next.replace('&', "%26").replace('#', "%23")
                 )),
                 Err(e) => {
                     eprintln!("[account] {e}");
-                    web_error("something went wrong")
+                    web_error(&tr_in!(lang, "something went wrong"))
                 }
             }
         }
@@ -1377,28 +1498,29 @@ pub async fn oidc_link(
     session: Session,
     Json(r): Json<OidcLink>,
 ) -> Result<StatusCode, Error> {
-    let cfg = s.config.accounts.pocketid.as_ref().ok_or(Error(
+    let lang = crate::lang::current();
+    let cfg = s.config.accounts.pocketid.as_ref().ok_or(Error::new(
         StatusCode::NOT_IMPLEMENTED,
-        "Pocket ID is not set up on this server".into(),
+        tr_in!(lang, "Pocket ID is not set up on this server"),
     ))?;
     let expired = || {
-        Error(
+        Error::new(
             StatusCode::BAD_REQUEST,
-            "this link has expired, try again".into(),
+            tr_in!(lang, "this link has expired, try again"),
         )
     };
     let (account, sub) = s.oidc.take_link(&r.id).ok_or_else(expired)?;
     if account != session.account.id {
-        return Err(Error(
+        return Err(Error::new(
             StatusCode::FORBIDDEN,
-            "this Pocket ID link was started from another account".into(),
+            tr_in!(lang, "this Pocket ID link was started from another account"),
         ));
     }
     let found = s.db.oidc_account(&cfg.issuer, &sub).map_err(internal)?;
     if found.as_deref().is_some_and(|a| a != account) {
-        return Err(Error(
+        return Err(Error::new(
             StatusCode::CONFLICT,
-            "this Pocket ID is already used by another account".into(),
+            tr_in!(lang, "this Pocket ID is already used by another account"),
         ));
     }
     s.db.link_oidc(&cfg.issuer, &sub, &account)
@@ -1473,7 +1595,7 @@ mod tests {
     #[test]
     fn errors_say_what_happened() {
         assert_eq!(
-            account_err(AccountError::UsernameTaken).0,
+            account_err(AccountError::UsernameTaken).status,
             StatusCode::CONFLICT
         );
         assert_eq!(

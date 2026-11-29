@@ -8,6 +8,7 @@ use axum::http::{HeaderMap, Method, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{any, delete, get, post, put};
 use axum::{Json, Router};
+use i18n::tr_in;
 use keep_service::{
     ApiError, CountdownRequest, LinkRequest, LinkedIdentity, Me, MeWithIdentities, Rights,
     SERVER_HEADER, ServerEntry, ServerType, VoteRequest,
@@ -175,30 +176,68 @@ pub fn router(state: Shared) -> Router {
         .route("/v1/account/oidc/link", post(account_api::oidc_link))
         .route("/v1/account/oidc/callback", get(account_api::oidc_callback))
         .fallback(crate::web::serve)
+        // Every message below in the request's language (crate::lang).
+        .layer(axum::middleware::from_fn(crate::lang::scope))
         .with_state(state)
 }
 
-pub struct Error(pub StatusCode, pub String);
+/// A refusal: `{"error": "<message in the request's language>", "code": …}` with its status.
+/// `code` is there only when the caller's sign-in is the problem
+/// ([`keep_service::CODE_SIGNED_OUT`] on every 401, [`keep_service::CODE_NOT_ALLOWED`] on the
+/// 403s of [`Error::not_allowed`]): clients read it as "sign in (again)" and show every other
+/// message as it is (docs/keep-protocol.md "Errors").
+pub struct Error {
+    pub status: StatusCode,
+    pub message: String,
+    pub code: Option<&'static str>,
+}
+
+impl Error {
+    pub fn new(status: StatusCode, message: String) -> Self {
+        let code = (status == StatusCode::UNAUTHORIZED).then_some(keep_service::CODE_SIGNED_OUT);
+        Self {
+            status,
+            message,
+            code,
+        }
+    }
+
+    /// 403 for a sign-in that may not use this (admins only, a server not served here):
+    /// clients treat it as they treat a lost sign-in, e.g. try another of their sign-ins.
+    pub fn not_allowed(message: String) -> Self {
+        Self {
+            status: StatusCode::FORBIDDEN,
+            message,
+            code: Some(keep_service::CODE_NOT_ALLOWED),
+        }
+    }
+}
 
 impl IntoResponse for Error {
     fn into_response(self) -> Response {
-        (self.0, Json(ApiError { error: self.1 })).into_response()
+        let body = ApiError {
+            error: self.message,
+            code: self.code.map(str::to_owned),
+        };
+        (self.status, Json(body)).into_response()
     }
 }
 
 /// Details go to the log, not to the client (they can name internal hosts).
 fn internal(e: impl ToString) -> Error {
+    let lang = crate::lang::current();
     eprintln!("[api] internal error: {}", e.to_string());
-    Error(
+    Error::new(
         StatusCode::INTERNAL_SERVER_ERROR,
-        "server error, try again later".into(),
+        tr_in!(lang, "server error, try again later"),
     )
 }
 
 fn too_many() -> Error {
-    Error(
+    let lang = crate::lang::current();
+    Error::new(
         StatusCode::TOO_MANY_REQUESTS,
-        "too many attempts, try again in a few minutes".into(),
+        tr_in!(lang, "too many attempts, try again in a few minutes"),
     )
 }
 
@@ -212,34 +251,38 @@ impl FromRequestParts<Shared> for Caller {
         parts: &mut Parts,
         state: &Shared,
     ) -> Result<Self, Self::Rejection> {
+        let lang = crate::lang::current();
         let h = &parts.headers;
         let token = h
             .get("authorization")
             .and_then(|v| v.to_str().ok())
             .and_then(|v| v.strip_prefix("Bearer "))
             .filter(|t| !t.is_empty())
-            .ok_or(Error(
+            .ok_or(Error::new(
                 StatusCode::UNAUTHORIZED,
-                "missing bearer token".into(),
+                tr_in!(lang, "missing bearer token"),
             ))?;
         // An AlwyWatch session is never sent on to a media server (or plex.tv).
         if token.starts_with(crate::accounts::SESSION_PREFIX) {
-            return Err(Error(
+            return Err(Error::new(
                 StatusCode::UNAUTHORIZED,
-                "invalid token or no access to this server".into(),
+                tr_in!(lang, "invalid token or no access to this server"),
             ));
         }
         let server_id = h
             .get(SERVER_HEADER)
             .and_then(|v| v.to_str().ok())
-            .ok_or(Error(
+            .ok_or(Error::new(
                 StatusCode::UNAUTHORIZED,
                 format!("missing {SERVER_HEADER}"),
             ))?;
-        let server = state.config.server(server_id).ok_or(Error(
-            StatusCode::FORBIDDEN,
-            "this server is not served here".into(),
-        ))?;
+        let server = state
+            .config
+            .server(server_id)
+            .ok_or(Error::not_allowed(tr_in!(
+                lang,
+                "this server is not served here"
+            )))?;
         // Too many rejected tokens from this address: refuse before asking the media server.
         let ip = crate::limit::client(h);
         if state.limits.failed_auth.blocked(&ip) {
@@ -252,14 +295,15 @@ impl FromRequestParts<Shared> for Caller {
             .map_err(|e| match e {
                 AuthError::Denied => {
                     state.limits.failed_auth.hit(&ip);
-                    Error(
+                    Error::new(
                         StatusCode::UNAUTHORIZED,
-                        "invalid token or no access to this server".into(),
+                        tr_in!(lang, "invalid token or no access to this server"),
                     )
                 }
-                AuthError::Unavailable => {
-                    Error(StatusCode::BAD_GATEWAY, "media server unreachable".into())
-                }
+                AuthError::Unavailable => Error::new(
+                    StatusCode::BAD_GATEWAY,
+                    tr_in!(lang, "media server unreachable"),
+                ),
             })?;
         resolve(state, id).map(Caller)
     }
@@ -316,9 +360,10 @@ impl FromRequestParts<Shared> for Admin {
         parts: &mut Parts,
         state: &Shared,
     ) -> Result<Self, Self::Rejection> {
+        let lang = crate::lang::current();
         let Caller(id) = Caller::from_request_parts(parts, state).await?;
         if !id.is_admin {
-            return Err(Error(StatusCode::FORBIDDEN, "administrators only".into()));
+            return Err(Error::not_allowed(tr_in!(lang, "administrators only")));
         }
         Ok(Admin(id))
     }
@@ -335,17 +380,17 @@ impl FromRequestParts<Shared> for ServerAdmin {
         parts: &mut Parts,
         state: &Shared,
     ) -> Result<Self, Self::Rejection> {
+        let lang = crate::lang::current();
         let Admin(id) = Admin::from_request_parts(parts, state).await?;
         if !id
             .identities
             .iter()
             .any(|i| i.user_key == id.signed_in_key && i.is_admin)
         {
-            return Err(Error(
-                StatusCode::FORBIDDEN,
+            return Err(Error::not_allowed(tr_in!(
+                lang,
                 "sign in with a Jellyfin administrator or the Plex owner's login for server settings"
-                    .into(),
-            ));
+            )));
         }
         Ok(ServerAdmin(id))
     }
@@ -354,24 +399,31 @@ impl FromRequestParts<Shared> for ServerAdmin {
 // ----- watch together -------------------------------------------------------------------------
 
 fn together_error(e: crate::together::TogetherError) -> Error {
+    let lang = crate::lang::current();
     use crate::together::TogetherError as E;
     match e {
-        E::NotFound => Error(StatusCode::NOT_FOUND, "unknown or closed room".into()),
-        E::Busy => Error(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "too many rooms open, try again later".into(),
+        E::NotFound => Error::new(
+            StatusCode::NOT_FOUND,
+            tr_in!(lang, "unknown or closed room"),
         ),
-        E::Full => Error(StatusCode::CONFLICT, "this room is full".into()),
-        E::Forbidden => Error(
+        E::Busy => Error::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            tr_in!(lang, "too many rooms open, try again later"),
+        ),
+        E::Full => Error::new(StatusCode::CONFLICT, tr_in!(lang, "this room is full")),
+        E::Forbidden => Error::new(
             StatusCode::FORBIDDEN,
-            "only the host can do this, or not your seat".into(),
+            tr_in!(lang, "only the host can do this, or not your seat"),
         ),
         // Not 403: clients read 401/403 as a lost sign-in.
-        E::NotAllowed => Error(
+        E::NotAllowed => Error::new(
             StatusCode::LOCKED,
-            "the host doesn't let others do this in this room".into(),
+            tr_in!(lang, "the host doesn't let others do this in this room"),
         ),
-        E::NoTitle => Error(StatusCode::CONFLICT, "choose what to watch first".into()),
+        E::NoTitle => Error::new(
+            StatusCode::CONFLICT,
+            tr_in!(lang, "choose what to watch first"),
+        ),
     }
 }
 
@@ -392,14 +444,15 @@ async fn together_create(
 // ----- Play on the TV (remote.rs) ---------------------------------------------------------
 
 fn remote_error(e: crate::remote::RemoteError) -> Error {
+    let lang = crate::lang::current();
     match e {
-        crate::remote::RemoteError::NotFound => Error(
+        crate::remote::RemoteError::NotFound => Error::new(
             StatusCode::NOT_FOUND,
-            "this TV is not there any more".into(),
+            tr_in!(lang, "this TV is not there any more"),
         ),
-        crate::remote::RemoteError::Busy => Error(
+        crate::remote::RemoteError::Busy => Error::new(
             StatusCode::SERVICE_UNAVAILABLE,
-            "too many TVs, try again later".into(),
+            tr_in!(lang, "too many TVs, try again later"),
         ),
     }
 }
@@ -418,8 +471,12 @@ async fn remote_listen(
     Caller(id): Caller,
     Query(q): Query<RemoteListenQuery>,
 ) -> Result<Json<keep_service::remote::RemoteCommands>, Error> {
+    let lang = crate::lang::current();
     if q.device.trim().is_empty() {
-        return Err(Error(StatusCode::BAD_REQUEST, "device is required".into()));
+        return Err(Error::new(
+            StatusCode::BAD_REQUEST,
+            tr_in!(lang, "device is required"),
+        ));
     }
     s.remotes
         .listen(&id.user_key, &q.device, &q.name, q.after)
@@ -555,10 +612,15 @@ async fn together_invite(
     Path(code): Path<String>,
     Json(inv): Json<keep_service::together::TogetherInvite>,
 ) -> Result<Json<keep_service::together::TogetherState>, Error> {
+    let lang = crate::lang::current();
     if inv.user_keys.is_empty() || inv.user_keys.len() > MAX_INVITES_AT_ONCE {
-        return Err(Error(
+        return Err(Error::new(
             StatusCode::BAD_REQUEST,
-            format!("invite 1 to {MAX_INVITES_AT_ONCE} people at a time"),
+            tr_in!(
+                lang,
+                "invite 1 to {max} people at a time",
+                max = MAX_INVITES_AT_ONCE
+            ),
         ));
     }
     for _ in &inv.user_keys {
@@ -568,7 +630,7 @@ async fn together_invite(
     }
     let mut people = Vec::with_capacity(inv.user_keys.len());
     for key in &inv.user_keys {
-        let unknown = || Error(StatusCode::NOT_FOUND, "unknown user".into());
+        let unknown = || Error::new(StatusCode::NOT_FOUND, tr_in!(lang, "unknown user"));
         // An alias key (a list fetched before a link) invites the person.
         let person = served_person(&s, key)?.ok_or_else(unknown)?;
         let (p, _) =
@@ -704,15 +766,22 @@ async fn together_leave(
 // ----- device-to-device transfer ----------------------------------------------------------------
 
 pub(crate) fn transfer_error(e: crate::transfer::TransferError) -> Error {
+    let lang = crate::lang::current();
     use crate::transfer::TransferError as E;
     match e {
-        E::Invalid(m) => Error(StatusCode::BAD_REQUEST, m.into()),
-        E::Busy => Error(
+        E::Invalid(m) => Error::new(StatusCode::BAD_REQUEST, m.into()),
+        E::Busy => Error::new(
             StatusCode::SERVICE_UNAVAILABLE,
-            "too many transfers in progress, try again later".into(),
+            tr_in!(lang, "too many transfers in progress, try again later"),
         ),
-        E::NotFound => Error(StatusCode::NOT_FOUND, "unknown or expired code".into()),
-        E::AlreadySent => Error(StatusCode::CONFLICT, "this code was already used".into()),
+        E::NotFound => Error::new(
+            StatusCode::NOT_FOUND,
+            tr_in!(lang, "unknown or expired code"),
+        ),
+        E::AlreadySent => Error::new(
+            StatusCode::CONFLICT,
+            tr_in!(lang, "this code was already used"),
+        ),
     }
 }
 
@@ -888,22 +957,28 @@ async fn link_identity(
     Caller(id): Caller,
     Json(r): Json<LinkRequest>,
 ) -> Result<Json<Vec<LinkedIdentity>>, Error> {
+    let lang = crate::lang::current();
     if !s.limits.links.allow(&id.user_key) {
         return Err(too_many());
     }
-    let server = s.config.server(&r.server_id).ok_or(Error(
-        StatusCode::FORBIDDEN,
-        "this server is not served here".into(),
-    ))?;
+    let server = s
+        .config
+        .server(&r.server_id)
+        .ok_or(Error::not_allowed(tr_in!(
+            lang,
+            "this server is not served here"
+        )))?;
     let ip = crate::limit::client(&headers);
     if s.limits.failed_auth.blocked(&ip) {
         return Err(too_many());
     }
     let refused = || {
-        Error(
+        Error::new(
             StatusCode::UNAUTHORIZED,
-            "the other sign-in was refused (wrong or expired token, or no access to that server)"
-                .into(),
+            tr_in!(
+                lang,
+                "the other sign-in was refused (wrong or expired token, or no access to that server)"
+            ),
         )
     };
     if r.token.is_empty() {
@@ -918,9 +993,10 @@ async fn link_identity(
                 s.limits.failed_auth.hit(&ip);
                 refused()
             }
-            AuthError::Unavailable => {
-                Error(StatusCode::BAD_GATEWAY, "media server unreachable".into())
-            }
+            AuthError::Unavailable => Error::new(
+                StatusCode::BAD_GATEWAY,
+                tr_in!(lang, "media server unreachable"),
+            ),
         })?;
     let canonical = link_person(&s, &id.user_key, &other).await?;
     let ids = s.db.identities_of(&canonical).map_err(internal)?;
@@ -934,6 +1010,7 @@ pub(crate) async fn link_person(
     person: &str,
     other: &Identity,
 ) -> Result<String, Error> {
+    let lang = crate::lang::current();
     // Jellyfin (open source, the server everyone moves to) holds the data when it can, so
     // stopping Plex later never strands an account.
     let prefer = |i: &crate::db::IdentityRow| {
@@ -942,11 +1019,12 @@ pub(crate) async fn link_person(
     let outcome =
         s.db.link(person, &sign_in_of(other), &prefer)
             .map_err(|e| match e {
-                crate::db::LinkError::SameServer(server) => Error(
+                crate::db::LinkError::SameServer(server) => Error::new(
                     StatusCode::CONFLICT,
-                    format!(
-                        "your AlwyWatch account already has another sign-in on {}; unlink it first",
-                        server_name(s, &server)
+                    tr_in!(
+                        lang,
+                        "your AlwyWatch account already has another sign-in on {server}; unlink it first",
+                        server = server_name(s, &server)
                     ),
                 ),
                 crate::db::LinkError::Db(e) => internal(e),
@@ -984,13 +1062,13 @@ async fn unlink_identity(
     Caller(id): Caller,
     Path(user): Path<String>,
 ) -> Result<Json<Vec<LinkedIdentity>>, Error> {
+    let lang = crate::lang::current();
     use crate::db::UnlinkError as E;
     s.db.unlink(&id.user_key, &user).map_err(|e| match e {
-        E::NotFound => Error(StatusCode::NOT_FOUND, "not one of your sign-ins".into()),
-        E::Canonical => Error(
+        E::NotFound => Error::new(StatusCode::NOT_FOUND, tr_in!(lang, "not one of your sign-ins")),
+        E::Canonical => Error::new(
             StatusCode::CONFLICT,
-            "this sign-in holds your AlwyWatch account's data and cannot be unlinked; unlink the other sign-ins instead"
-                .into(),
+            tr_in!(lang, "this sign-in holds your AlwyWatch account's data and cannot be unlinked; unlink the other sign-ins instead"),
         ),
         E::Db(e) => internal(e),
     })?;
@@ -1021,8 +1099,8 @@ async fn set_my_name(
     id: crate::account_api::Person,
     Json(r): Json<keep_service::DisplayNameRequest>,
 ) -> Result<Response, Error> {
-    let name = keep_service::profile::clean_display_name(&r.name)
-        .map_err(|m| Error(StatusCode::BAD_REQUEST, m))?;
+    let name = keep_service::profile::clean_display_name_in(crate::lang::current(), &r.name)
+        .map_err(|m| Error::new(StatusCode::BAD_REQUEST, m))?;
     if !s.limits.profile_changes.allow(&id.user_key) {
         return Err(too_many());
     }
@@ -1071,7 +1149,8 @@ async fn set_my_avatar(
     headers: HeaderMap,
     body: axum::body::Body,
 ) -> Result<Response, Error> {
-    let bad = |m: &str| Error(StatusCode::BAD_REQUEST, m.into());
+    let lang = crate::lang::current();
+    let bad = |m: String| Error::new(StatusCode::BAD_REQUEST, m);
     let ct = headers
         .get(axum::http::header::CONTENT_TYPE)
         .and_then(|v| v.to_str().ok())
@@ -1083,9 +1162,10 @@ async fn set_my_avatar(
         .to_ascii_lowercase();
     let picture = keep_service::profile::AVATAR_TYPES.contains(&ct.as_str());
     if ct != "application/json" && !picture {
-        return Err(bad(
-            "send a JPEG, PNG or WebP picture, or a built-in avatar",
-        ));
+        return Err(bad(tr_in!(
+            lang,
+            "send a JPEG, PNG or WebP picture, or a built-in avatar"
+        )));
     }
     if !s.limits.profile_changes.allow(&id.user_key) {
         return Err(too_many());
@@ -1093,11 +1173,11 @@ async fn set_my_avatar(
     if !picture {
         let bytes = axum::body::to_bytes(body, 4096)
             .await
-            .map_err(|_| bad("invalid request"))?;
+            .map_err(|_| bad(tr_in!(lang, "invalid request")))?;
         let choice: keep_service::AvatarChoice =
-            serde_json::from_slice(&bytes).map_err(|_| bad("invalid request"))?;
+            serde_json::from_slice(&bytes).map_err(|_| bad(tr_in!(lang, "invalid request")))?;
         if !keep_service::profile::is_avatar_preset(&choice.preset) {
-            return Err(bad("unknown built-in avatar"));
+            return Err(bad(tr_in!(lang, "unknown built-in avatar")));
         }
         s.db.set_avatar(&id.user_key, Some(&choice.preset), None)
             .map_err(internal)?;
@@ -1108,13 +1188,16 @@ async fn set_my_avatar(
     let bytes = axum::body::to_bytes(body, keep_service::profile::AVATAR_MAX_BYTES)
         .await
         .map_err(|_| {
-            Error(
+            Error::new(
                 StatusCode::PAYLOAD_TOO_LARGE,
-                "the picture is too large (512 KiB at most)".into(),
+                tr_in!(lang, "the picture is too large (512 KiB at most)"),
             )
         })?;
     if !keep_service::profile::avatar_bytes_match(&ct, &bytes) {
-        return Err(bad("this file is not the picture type it claims to be"));
+        return Err(bad(tr_in!(
+            lang,
+            "this file is not the picture type it claims to be"
+        )));
     }
     let path = avatar_path(&s, &id.user_key);
     let tmp = path.with_extension("part");
@@ -1149,7 +1232,8 @@ async fn user_avatar(
     _who: crate::account_api::Person,
     Path(user): Path<String>,
 ) -> Result<Response, Error> {
-    let none = || Error(StatusCode::NOT_FOUND, "no picture".into());
+    let lang = crate::lang::current();
+    let none = || Error::new(StatusCode::NOT_FOUND, tr_in!(lang, "no picture"));
     let user = s.db.person_of(&user).map_err(internal)?;
     let (ct, _) =
         s.db.avatar_custom(&user)
@@ -1199,16 +1283,17 @@ async fn set_my_settings(
     id: crate::account_api::Person,
     Json(values): Json<std::collections::HashMap<String, String>>,
 ) -> Result<StatusCode, Error> {
-    let bad = |m: &str| Error(StatusCode::BAD_REQUEST, m.into());
+    let lang = crate::lang::current();
+    let bad = |m: String| Error::new(StatusCode::BAD_REQUEST, m);
     if values
         .iter()
         .any(|(k, v)| k.is_empty() || k.len() > MAX_SETTING_KEY || v.len() > MAX_SETTING_VALUE)
     {
-        return Err(bad("setting too long"));
+        return Err(bad(tr_in!(lang, "setting too long")));
     }
     let have = s.db.settings_count(&id.user_key).map_err(internal)?;
     if have + values.len() as u32 > MAX_SETTINGS {
-        return Err(bad("too many settings"));
+        return Err(bad(tr_in!(lang, "too many settings")));
     }
     let values: Vec<(String, String)> = values.into_iter().collect();
     s.db.set_settings(&id.user_key, &values).map_err(internal)?;
@@ -1244,10 +1329,13 @@ async fn triage(
 }
 
 fn vote_err(e: VoteError) -> Error {
+    let lang = crate::lang::current();
     match e {
-        VoteError::NotFound => Error(StatusCode::NOT_FOUND, "no such item".into()),
-        VoteError::Forbidden(m) => Error(StatusCode::FORBIDDEN, m),
-        VoteError::Invalid(m) => Error(StatusCode::BAD_REQUEST, m),
+        VoteError::NotFound => Error::new(StatusCode::NOT_FOUND, tr_in!(lang, "no such item")),
+        // A keep limit of this account: not 403, which clients read as a lost sign-in.
+        VoteError::Limit(m) => Error::new(StatusCode::CONFLICT, m),
+        VoteError::Invalid(m) => Error::new(StatusCode::BAD_REQUEST, m),
+        VoteError::Internal(e) => internal(e),
     }
 }
 
@@ -1266,11 +1354,15 @@ async fn keep_entry(
     Caller(id): Caller,
     Json(req): Json<keep_service::TitleLookup>,
 ) -> Result<impl IntoResponse, Error> {
+    let lang = crate::lang::current();
     Ok(Json(s.keep_entry(&id, &req).await.map_err(
         |e| match e {
-            VoteError::NotFound => Error(
+            VoteError::NotFound => Error::new(
                 StatusCode::NOT_FOUND,
-                "this title isn't in the library that deletions are managed for".into(),
+                tr_in!(
+                    lang,
+                    "this title isn't in the library that deletions are managed for"
+                ),
             ),
             other => vote_err(other),
         },
@@ -1282,9 +1374,10 @@ async fn unvote(
     Caller(id): Caller,
     Path(key): Path<String>,
 ) -> Result<impl IntoResponse, Error> {
+    let lang = crate::lang::current();
     s.unvote(&id, &key).map_err(vote_err)?;
     Ok(Json(s.item_for(&id, &key).await.map_err(|_| {
-        Error(StatusCode::NOT_FOUND, "no such item".into())
+        Error::new(StatusCode::NOT_FOUND, tr_in!(lang, "no such item"))
     })?))
 }
 
@@ -1434,9 +1527,13 @@ async fn admin_link_seerr(
     Path(user): Path<String>,
     Json(r): Json<keep_service::SeerrLinkRequest>,
 ) -> Result<impl IntoResponse, Error> {
+    let lang = crate::lang::current();
     let user = s.db.person_of(&user).map_err(internal)?;
     if !s.db.user_exists(&user).map_err(internal)? {
-        return Err(Error(StatusCode::NOT_FOUND, "unknown user".into()));
+        return Err(Error::new(
+            StatusCode::NOT_FOUND,
+            tr_in!(lang, "unknown user"),
+        ));
     }
     // Requests made as a Seerr manager carry its rights: only an admin who may see every key
     // anyway (server settings) links someone to one.
@@ -1451,9 +1548,12 @@ async fn admin_link_seerr(
             .iter()
             .any(|i| i.user_key == admin.signed_in_key && i.is_admin);
         if bridge.is_manager(sid).await.map_err(bridge_err)? && !own_admin {
-            return Err(Error(
+            return Err(Error::new(
                 StatusCode::FORBIDDEN,
-                "this Seerr user manages Seerr: sign in with a Jellyfin administrator or the Plex owner's login to link someone to it".into(),
+                tr_in!(
+                    lang,
+                    "this Seerr user manages Seerr: sign in with a Jellyfin administrator or the Plex owner's login to link someone to it"
+                ),
             ));
         }
     }
@@ -1481,9 +1581,13 @@ async fn admin_rights(
     Path(user): Path<String>,
     Json(r): Json<Rights>,
 ) -> Result<impl IntoResponse, Error> {
+    let lang = crate::lang::current();
     let user = s.db.person_of(&user).map_err(internal)?;
     if !s.db.user_exists(&user).map_err(internal)? {
-        return Err(Error(StatusCode::NOT_FOUND, "unknown user".into()));
+        return Err(Error::new(
+            StatusCode::NOT_FOUND,
+            tr_in!(lang, "unknown user"),
+        ));
     }
     s.db.set_rights(&user, &r).map_err(internal)?;
     s.db.log(&admin.user_key, "rights", &format!("{user} {r:?}"));
@@ -1510,17 +1614,28 @@ async fn admin_countdown(
 }
 
 fn bridge_err(e: BridgeError) -> Error {
+    let lang = crate::lang::current();
     match e {
-        BridgeError::Disabled => Error(StatusCode::NOT_FOUND, "Seerr is not available here".into()),
-        BridgeError::NoAccount => Error(
-            StatusCode::FORBIDDEN,
-            "no Seerr account for you; ask the administrator".into(),
+        BridgeError::Disabled => Error::new(
+            StatusCode::NOT_FOUND,
+            tr_in!(lang, "Seerr is not available here"),
         ),
-        BridgeError::DryRun => Error(
+        BridgeError::NoAccount => Error::new(
             StatusCode::FORBIDDEN,
-            "this AlwyWatch server is in read-only test mode".into(),
+            tr_in!(lang, "no Seerr account for you; ask the administrator"),
         ),
-        BridgeError::Unavailable(m) => Error(StatusCode::BAD_GATEWAY, format!("Seerr: {m}")),
+        BridgeError::DryRun => Error::new(
+            StatusCode::FORBIDDEN,
+            tr_in!(lang, "this AlwyWatch server is in read-only test mode"),
+        ),
+        // The detail can name internal hosts: to the log only.
+        BridgeError::Unavailable(m) => {
+            eprintln!("[seerr] {m}");
+            Error::new(
+                StatusCode::BAD_GATEWAY,
+                tr_in!(lang, "Seerr can't be reached right now, try again later"),
+            )
+        }
     }
 }
 
@@ -1544,15 +1659,16 @@ async fn seerr_forward(
     RawQuery(query): RawQuery,
     body: Bytes,
 ) -> Result<Response, Error> {
+    let lang = crate::lang::current();
     let bridge = s
         .seerr
         .as_ref()
         .ok_or(BridgeError::Disabled)
         .map_err(bridge_err)?;
     if !allowed(&method, &path) {
-        return Err(Error(
+        return Err(Error::new(
             StatusCode::FORBIDDEN,
-            "not available through the bridge".into(),
+            tr_in!(lang, "not available through the bridge"),
         ));
     }
     bridge
@@ -1568,16 +1684,20 @@ async fn hook(
     Path((source, secret)): Path<(String, String)>,
     _h: HeaderMap,
 ) -> Result<StatusCode, Error> {
+    let lang = crate::lang::current();
     let expected = s
         .config
         .secrets
         .webhook_secret
         .as_deref()
-        .ok_or(Error(StatusCode::NOT_FOUND, "webhooks disabled".into()))?;
+        .ok_or(Error::new(
+            StatusCode::NOT_FOUND,
+            tr_in!(lang, "webhooks disabled"),
+        ))?;
     if !constant_time_eq(secret.as_bytes(), expected.as_bytes())
         || !matches!(source.as_str(), "tautulli" | "jellyfin" | "plex")
     {
-        return Err(Error(StatusCode::NOT_FOUND, "not found".into()));
+        return Err(Error::new(StatusCode::NOT_FOUND, tr_in!(lang, "not found")));
     }
     s.watch.notify_one();
     Ok(StatusCode::NO_CONTENT)
