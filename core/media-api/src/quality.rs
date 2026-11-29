@@ -54,11 +54,8 @@ fn size_name(height: u32) -> String {
 
 fn mbps(bits: u64) -> String {
     let m = bits as f64 / 1_000_000.0;
-    if m >= 10.0 {
-        tr!("{n} Mbps", n = format!("{m:.0}"))
-    } else {
-        tr!("{n} Mbps", n = format!("{m:.1}"))
-    }
+    let digits = if m >= 10.0 { 0 } else { 1 };
+    tr!("{n} Mbps", n = i18n::decimal(m, digits))
 }
 
 /// A conversion size: "720p · 4.0 Mbps".

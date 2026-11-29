@@ -127,6 +127,33 @@ pub fn trn(singular: &str, plural: &str, n: u64) -> String {
     text.replace("{n}", &n.to_string())
 }
 
+/// Languages writing decimals with a comma ("4,5"); the others use a point.
+const DECIMAL_COMMA: &[&str] = &[
+    "fr", "de", "es", "it", "pt", "nl", "ru", "pl", "cs", "sk", "sl", "hr", "sr", "bs", "bg", "uk",
+    "be", "ro", "hu", "tr", "da", "sv", "nb", "nn", "no", "fi", "is", "el", "id", "vi", "ca", "eu",
+    "gl", "lt", "lv", "et", "az", "kk", "ka", "hy", "mk", "sq", "af", "pt-br",
+];
+
+/// The decimal separator of the selected language: "," or ".".
+pub fn decimal_separator() -> char {
+    let code = language().to_ascii_lowercase();
+    let base = code.split('-').next().unwrap_or("");
+    if DECIMAL_COMMA.contains(&code.as_str()) || DECIMAL_COMMA.contains(&base) {
+        ','
+    } else {
+        '.'
+    }
+}
+
+/// `x` with `digits` decimals, written the way the selected language does ("4.5", "4,5").
+pub fn decimal(x: f64, digits: usize) -> String {
+    let s = format!("{x:.digits$}");
+    match decimal_separator() {
+        '.' => s,
+        c => s.replace('.', &c.to_string()),
+    }
+}
+
 /// Replaces each `{name}` with its value.
 pub fn fill(text: &str, args: &[(&str, &dyn std::fmt::Display)]) -> String {
     let mut out = text.to_owned();
@@ -236,6 +263,8 @@ mod tests {
         assert_eq!(tr!("Leaves in {days} days", days = 4), "Leaves in 4 days");
         assert_eq!(best(["de-DE", "en-US"]), "en");
         assert_eq!(languages()[0], ("en", "English"));
+        assert_eq!(decimal(4.04, 1), "4.0");
+        assert_eq!(decimal(12.0, 0), "12");
 
         // The language is process-wide: checked in this one test, not in parallel ones.
         if CATALOGS.iter().any(|c| c.code == "fr") {
@@ -246,6 +275,7 @@ mod tests {
             assert_eq!(tr("Sign in"), "Se connecter");
             assert_eq!(trn!("{n} title", "{n} titles", 0), "0 titre");
             assert_eq!(trn!("{n} title", "{n} titles", 2), "2 titres");
+            assert_eq!(decimal(4.04, 1), "4,0");
             assert_eq!(
                 tr("Something nobody translated"),
                 "Something nobody translated"
