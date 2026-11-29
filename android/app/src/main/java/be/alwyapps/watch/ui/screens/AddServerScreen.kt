@@ -75,16 +75,10 @@ private sealed interface Step {
 
     /**
      * The AlwyWatch server's address, then how to sign in there (a code, a Jellyfin or Plex
-     * login, username and password); or, to [create] an account, its sign-up.
+     * login, username and password). Accounts are created from an invitation link, in the
+     * web app.
      */
-    data class AlwyWatch(
-        val create: Boolean,
-    ) : Step
-
-    /** Creating an AlwyWatch account: invitation code, username and password. */
-    data class Register(
-        val url: String,
-    ) : Step
+    data object AlwyWatch : Step
 
     /** Accounts copied from a signed-in device, through this AlwyWatch server. */
     data class Receive(
@@ -127,14 +121,13 @@ private sealed interface Step {
 
 /**
  * A profile's first screen ("Welcome to AlwyWatch" / "Add a profile": sign in to AlwyWatch,
- * create an account, or Jellyfin or Plex only), "Add a server" from Settings, and with
- * [connect] Settings → Account → Connect to AlwyWatch (false: sign in, true: create an
- * account). Calls [onSignedIn] once the token is safely stored.
+ * or Jellyfin or Plex only), "Add a server" from Settings, and with [connect] Settings →
+ * Account → Connect to AlwyWatch. Calls [onSignedIn] once the token is safely stored.
  */
 @Composable
 fun AddServerScreen(
     onSignedIn: (accountId: String) -> Unit,
-    connect: Boolean? = null,
+    connect: Boolean = false,
 ) {
     val core = LocalCore.current
     val ctx = LocalContext.current
@@ -153,7 +146,7 @@ fun AddServerScreen(
         val signedIn = core.account()
         mutableStateOf(
             when {
-                connect != null -> listOf<Step>(Step.AlwyWatch(connect))
+                connect -> listOf<Step>(Step.AlwyWatch)
                 // Signed in to an AlwyWatch account: straight to its servers.
                 signedIn != null -> listOf(Step.Choose, Step.Known(signedIn.baseUrl))
                 else -> listOf(Step.Choose)
@@ -314,8 +307,7 @@ fun AddServerScreen(
                 })
                 Text(
                     when (step) {
-                        is Step.AlwyWatch -> if (step.create) tr("Create an AlwyWatch account") else tr("Sign in to AlwyWatch")
-                        is Step.Register -> tr("Create an AlwyWatch account")
+                        Step.AlwyWatch -> tr("Sign in to AlwyWatch")
                         is Step.Receive -> tr("Sign in with a code")
                         is Step.AccountLogin -> tr("AlwyWatch account")
                         is Step.Known -> tr("Your servers")
@@ -331,8 +323,7 @@ fun AddServerScreen(
             Step.Choose ->
                 if (firstRun) {
                     FirstChoices(
-                        onSignIn = { go(Step.AlwyWatch(create = false)) },
-                        onCreate = { go(Step.AlwyWatch(create = true)) },
+                        onSignIn = { go(Step.AlwyWatch) },
                         onDirect = { go(Step.Direct) },
                     )
                 } else if (keep != null) {
@@ -361,9 +352,8 @@ fun AddServerScreen(
                     ChoiceCard("Plex", tr("Sign in on plex.tv"), Icons.Play, { go(Step.Plex) })
                 }
 
-            is Step.AlwyWatch ->
+            Step.AlwyWatch ->
                 AlwyWatchServerPicker(
-                    create = s.create,
                     urlState = alwyUrl,
                     found = alwyFound,
                     busy = busy,
@@ -371,16 +361,7 @@ fun AddServerScreen(
                     onError = { error = it },
                     onCopy = { url -> go(Step.Receive(url)) },
                     onAccount = { url -> go(Step.AccountLogin(url)) },
-                    onCreate = { url -> go(Step.Register(url)) },
                 )
-
-            is Step.Register ->
-                RegisterStep(s.url, busy, ::attempt, onJellyfin = { signedIn ->
-                    // The invitation made a Jellyfin login, already signed in: on to the home,
-                    // with Leaving soon through this AlwyWatch server.
-                    core.keepSetPreset(s.url)
-                    finish(signedIn)
-                }) { history = history.dropLast(1) + Step.Known(s.url) }
 
             is Step.Receive ->
                 ReceiveFromDevice(s.url, onDone = onSignedIn, onAccount = {
@@ -702,11 +683,10 @@ fun AddServerScreen(
 /**
  * The AlwyWatch server's address (prefilled from this device's other profiles), then the ways
  * to sign in there: a code (first on TV), a Jellyfin or Plex login on one of its servers,
- * username and password. With [create]: on to the sign-up.
+ * username and password.
  */
 @Composable
 private fun AlwyWatchServerPicker(
-    create: Boolean,
     urlState: MutableState<String>,
     found: MutableState<Pair<String, List<ServerEntry>>?>,
     busy: Boolean,
@@ -714,7 +694,6 @@ private fun AlwyWatchServerPicker(
     onError: (String?) -> Unit,
     onCopy: (url: String) -> Unit,
     onAccount: (url: String) -> Unit,
-    onCreate: (url: String) -> Unit,
 ) {
     val core = LocalCore.current
     val tv = LocalDimens.current.isTv
@@ -742,7 +721,7 @@ private fun AlwyWatchServerPicker(
                     // Remembered at once: next time (and on this device's other profiles) it's
                     // already filled in.
                     ctx.services.profiles.lastAlwyWatchUrl = normalized
-                    if (create) onCreate(normalized) else entries = normalized to list
+                    entries = normalized to list
                 } catch (e: CoreException) {
                     onError(e.message)
                 } finally {
@@ -752,11 +731,7 @@ private fun AlwyWatchServerPicker(
         }
     }
     Text(
-        if (create) {
-            tr("Type the AlwyWatch address the person who runs your server gave you with your invitation.")
-        } else {
-            tr("Type the AlwyWatch address the person who runs your server gave you.")
-        },
+        tr("Type the AlwyWatch address the person who runs your server gave you."),
         color = Muted,
         style = MaterialTheme.typography.bodyMedium,
     )
@@ -817,149 +792,6 @@ private fun AlwyWatchServerPicker(
     }
 }
 
-/**
- * Creating an AlwyWatch account: what the server allows (an invitation, open, closed), then
- * the invitation code (checked as typed: who invited, and whether it also makes a Jellyfin
- * login), username and password. [onJellyfin] gets the Jellyfin login the invitation made
- * (signed in already); otherwise [onDone] goes on to "Your servers".
- */
-@Composable
-private fun RegisterStep(
-    url: String,
-    busy: Boolean,
-    attempt: (suspend () -> Unit) -> Unit,
-    onJellyfin: (SignedIn) -> Unit,
-    onDone: () -> Unit,
-) {
-    val core = LocalCore.current
-    val ctx = LocalContext.current
-    var options by remember { mutableStateOf<be.alwyapps.watch.core.AccountOptions?>(null) }
-    var failed by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(url) {
-        try {
-            options = core.accountOptions(url)
-        } catch (e: CoreException) {
-            failed = e.message
-        }
-    }
-    var invite by remember { mutableStateOf("") }
-    var user by remember { mutableStateOf("") }
-    var pass by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
-    // What the typed invitation gives (null: not checked yet), or why it doesn't work.
-    var info by remember { mutableStateOf<be.alwyapps.watch.core.InviteInfo?>(null) }
-    var inviteProblem by remember { mutableStateOf<String?>(null) }
-    // A pasted link works too: its last part is the code.
-    val code = invite.trim().trimEnd('/').substringAfterLast('/')
-    LaunchedEffect(code, options?.registration) {
-        info = null
-        inviteProblem = null
-        if (options?.registration != "invite" || code.length < 6) return@LaunchedEffect
-        delay(400)
-        try {
-            val i = core.accountInviteInfo(url, code)
-            info = i
-            // Its address, for "forgot password" (the username is theirs to choose).
-            if (email.isEmpty()) i.email?.let { email = it }
-        } catch (e: CoreException.Network) {
-            // Offline for a moment: the sign-up itself will say.
-        } catch (e: CoreException) {
-            inviteProblem = e.message
-        }
-    }
-    val o = options
-    when {
-        failed != null -> Text(failed!!, color = Danger)
-        o == null -> Text(tr("Checking…"), color = Subtle)
-        o.registration == "closed" ->
-            Text(tr("This AlwyWatch server doesn't take new accounts. Ask the person who runs it."), color = Muted)
-        else -> {
-            val submit = {
-                attempt {
-                    val r =
-                        core.accountRegister(
-                            url,
-                            user,
-                            pass,
-                            code.takeIf { o.registration == "invite" },
-                            email.trim().ifEmpty { null },
-                            android.os.Build.MODEL ?: "Android",
-                        )
-                    ctx.services.tokens.put(ACCOUNT_TOKEN, r.token)
-                    ctx.services.profiles.lastAlwyWatchUrl = r.account.baseUrl
-                    runCatching { core.syncSettings() }
-                    // The invitation's Jellyfin login: stored like any Jellyfin sign-in, and no
-                    // need to pick a server.
-                    val jellyfin = r.jellyfin
-                    if (jellyfin != null) onJellyfin(jellyfin) else onDone()
-                }
-            }
-            val i = info
-            if (i != null) {
-                Text(tr("{name} invited you", "name" to i.inviter), style = MaterialTheme.typography.titleMedium)
-            }
-            Text(
-                i?.jellyfin?.let { tr("This username and password will also be your {server} (Jellyfin) login.", "server" to it) }
-                    ?: tr("Your AlwyWatch account keeps your name, settings and server list. To watch, you then add your Jellyfin or Plex login."),
-                color = Muted,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            if (o.registration == "invite") {
-                Field(
-                    invite,
-                    { invite = it.trim() },
-                    label = { Text(tr("Invitation code")) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().dpadEscape().initialFocus(),
-                )
-                inviteProblem?.let {
-                    Text(
-                        tr("{problem} Ask the person who invited you for a new one.", "problem" to it),
-                        color = Danger,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-            }
-            Field(
-                user,
-                { user = it },
-                label = { Text(tr("Username")) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().dpadEscape().then(if (o.registration == "invite") Modifier else Modifier.initialFocus()),
-            )
-            Field(
-                pass,
-                { pass = it },
-                label = { Text(tr("Password")) },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
-                modifier = Modifier.fillMaxWidth().dpadEscape(),
-            )
-            Field(
-                email,
-                { email = it.trim() },
-                label = { Text(tr("Email (to reset a forgotten password)")) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { submit() }),
-                modifier = Modifier.fillMaxWidth().dpadEscape(),
-            )
-            ActionButton(if (busy) tr("Creating…") else tr("Create the account"), { submit() }, primary = true)
-            if (o.passkeys || o.pocketid) {
-                Text(
-                    tr(
-                        "Prefer a passkey or Pocket ID? Create the account on {address}, then come back and choose “Sign in with a code”.",
-                        "address" to url.substringAfter("://"),
-                    ),
-                    color = Subtle,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-        }
-    }
-}
-
 @Composable
 private fun ServerCard(
     e: ServerEntry,
@@ -981,11 +813,10 @@ private fun ServerCard(
     )
 }
 
-/** A profile's first screen: sign in to AlwyWatch, create an account, or Jellyfin or Plex only. */
+/** A profile's first screen: sign in to AlwyWatch, or Jellyfin or Plex only. */
 @Composable
 private fun FirstChoices(
     onSignIn: () -> Unit,
-    onCreate: () -> Unit,
     onDirect: () -> Unit,
 ) {
     ChoiceCard(
@@ -996,16 +827,15 @@ private fun FirstChoices(
         Modifier.initialFocus(),
     )
     ChoiceCard(
-        tr("Create an AlwyWatch account"),
-        tr("If someone invited you"),
-        Icons.Add,
-        onCreate,
-    )
-    ChoiceCard(
         tr("Jellyfin or Plex only"),
         tr("No account: nothing synced, no Leaving soon or watch together"),
         Icons.Person,
         onDirect,
+    )
+    Text(
+        tr("New here? Accounts are created from an invitation link."),
+        color = Muted,
+        style = MaterialTheme.typography.bodyMedium,
     )
 }
 

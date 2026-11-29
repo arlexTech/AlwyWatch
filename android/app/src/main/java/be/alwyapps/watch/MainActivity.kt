@@ -364,11 +364,11 @@ private fun Root(core: AlwyWatch) {
                                         account = it
                                         nav.reset(Route.Home)
                                     })
-                                is Route.ConnectAlwyWatch ->
+                                Route.ConnectAlwyWatch ->
                                     AddServerScreen(onSignedIn = {
                                         account = it
                                         nav.reset(Route.Home)
-                                    }, connect = r.create)
+                                    }, connect = true)
                                 Route.Downloads ->
                                     androidx.compose.foundation.layout.Column {
                                         be.alwyapps.watch.ui
