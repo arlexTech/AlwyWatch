@@ -422,17 +422,27 @@ fn keep_detail(e: &LeavingItem, now: i64, date: impl Fn(i64) -> String) -> Strin
         parts.push(tr!("date {date}", date = date(d)));
     }
     let c = &e.counts;
-    let keepers: Vec<String> = [
-        (c.forever > 0).then(|| trn!("{n} forever", "{n} forever", c.forever)),
-        (c.until_watched > 0)
-            .then(|| trn!("{n} until watched", "{n} until watched", c.until_watched)),
-        (c.days > 0).then(|| trn!("{n} for a while", "{n} for a while", c.days)),
-    ]
-    .into_iter()
-    .flatten()
-    .collect();
-    if !keepers.is_empty() {
-        parts.push(tr!("kept by {list}", list = keepers.join(", ")));
+    // One whole phrase per kind of keep (no sentence built from pieces).
+    if c.forever > 0 {
+        parts.push(trn!(
+            "kept forever by {n} person",
+            "kept forever by {n} people",
+            c.forever
+        ));
+    }
+    if c.until_watched > 0 {
+        parts.push(trn!(
+            "kept until watched by {n} person",
+            "kept until watched by {n} people",
+            c.until_watched
+        ));
+    }
+    if c.days > 0 {
+        parts.push(trn!(
+            "kept for a while by {n} person",
+            "kept for a while by {n} people",
+            c.days
+        ));
     }
     let s = parts.join(" · ");
     let mut chars = s.chars();
@@ -1447,7 +1457,7 @@ mod tests {
         );
         assert_eq!(
             keep_detail(&kept, now, |_| "D".into()),
-            "In “Old movies” · date D · kept by 1 forever, 3 until watched"
+            "In “Old movies” · date D · kept forever by 1 person · kept until watched by 3 people"
         );
         let paused = item(Protection::None, false, Some(now - 10));
         assert_eq!(keep_policy(&paused, now), "On the deletion list");

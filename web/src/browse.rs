@@ -613,7 +613,7 @@ pub fn Detail() -> impl IntoView {
                     i.year.map(|y| y.to_string()),
                     i.runtime_ms.map(|r| tr!("{minutes} min", minutes = r / 60_000)),
                     i.official_rating.clone(),
-                    i.community_rating.map(|r| format!("★ {r:.1}")),
+                    i.community_rating.map(|r| format!("★ {}", state::decimal(f64::from(r), 1))),
                     (!i.genres.is_empty()).then(|| i.genres.join(", ")),
                 ].into_iter().flatten().collect::<Vec<_>>().join(" · ");
                 let playable = matches!(i.kind, ItemKind::Movie | ItemKind::Episode);
