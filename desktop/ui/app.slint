@@ -2369,12 +2369,13 @@ export component AppWindow inherits Window {
     /// Server row whose "Sign out" was clicked once (a second click signs out).
     property <string> remove-armed;
     // Not armed forever: a second click much later (or after leaving the page) was taken for
-    // a confirmation.
-    Timer {
+    // a confirmation. Each row armed gets its full 5 s (another one armed meanwhile too).
+    disarm := Timer {
         interval: 5s;
         running: root.remove-armed != "";
         triggered => { root.remove-armed = ""; }
     }
+    changed remove-armed => { if (root.remove-armed != "") { disarm.restart(); } }
     callback clear-cache();
     callback toggle-spdif();
     /// Flips a boolean setting ("1"/"0") and refreshes the switches.
