@@ -43,7 +43,7 @@ struct TriageView: View {
                         card(item)
                         buttons
                     } else {
-                        Text(done > 0 ? tr("All done, thanks! {count} sorted.", ["count": done]) : tr("Nothing to sort right now."))
+                        Text(done > 0 ? trn("All done, thanks! {n} sorted.", "All done, thanks! {n} sorted.", done) : tr("Nothing to sort right now."))
                             .foregroundStyle(Palette.muted)
                         HStack(spacing: 12) {
                             if let next = more, !next.isEmpty {

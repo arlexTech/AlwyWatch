@@ -106,12 +106,11 @@ fun KeepForeverScreen() {
                     s == null -> if (message == null) tr("Loading…") else null
                     s.titles == 0u -> null
                     else ->
-                        tr(
-                            "{titles} titles · {shared} kept by several people · {alone} by one person",
-                            "titles" to s.titles,
-                            "shared" to s.shared,
-                            "alone" to s.titles - s.shared,
-                        )
+                        listOf(
+                            trn("{n} title", "{n} titles", s.titles.toLong()),
+                            trn("{n} kept by several people", "{n} kept by several people", s.shared.toLong()),
+                            trn("{n} by one person", "{n} by one person", (s.titles - s.shared).toLong()),
+                        ).joinToString(" · ")
                 },
             )
         }

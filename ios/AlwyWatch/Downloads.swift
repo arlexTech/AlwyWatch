@@ -622,7 +622,7 @@ struct DownloadedShowView: View {
         let seasons = Array(Set(eps.map(\.seasonEpisode.season))).sorted()
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 8) {
-                Text(tr("{count} downloaded", ["count": eps.count])).foregroundStyle(Palette.muted)
+                Text(trn("{n} downloaded", "{n} downloaded", eps.count)).foregroundStyle(Palette.muted)
                 if let a = auto {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 2) {
