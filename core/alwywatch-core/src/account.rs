@@ -348,16 +348,24 @@ impl AlwyWatch {
     async fn admin_call<T, F, Fut>(&self, f: F) -> Result<T>
     where
         T: Send + 'static,
-        F: FnOnce(KeepClient) -> Fut + Send + 'static,
+        F: Fn(KeepClient) -> Fut + Send + Sync + 'static,
         Fut: std::future::Future<Output = Result<T>> + Send + 'static,
     {
         let account = self.core.account_client();
         self.run(|c| async move {
-            let client = match account {
-                Some(a) => a,
-                None => c.keep()?,
+            let Some(a) = account else {
+                return f(c.keep()?).await;
             };
-            f(client).await
+            let first = f(a.clone()).await;
+            // An account session the server no longer knows (ended elsewhere, lost) while the
+            // linked media sign-in still works: act through that one instead of failing.
+            if first.is_err()
+                && let Ok(media) = c.keep()
+                && matches!(a.account_me().await, Err(net::Error::Unauthorized))
+            {
+                return f(media).await;
+            }
+            first
         })
         .await
     }
@@ -367,7 +375,9 @@ impl AlwyWatch {
     /// Sends an invitation (shared by the exported calls above).
     async fn invite(&self, request: account::InviteRequest) -> Result<AccountInvite> {
         let emailing = request.email.is_some();
-        self.admin_call(move |k| async move {
+        self.admin_call(move |k| {
+            let request = request.clone();
+            async move {
             k.account_invite_with(&request)
                 .await
                 .map(AccountInvite::from)
@@ -384,6 +394,7 @@ impl AlwyWatch {
                     },
                     e => explain(e, false),
                 })
+            }
         })
         .await
     }
