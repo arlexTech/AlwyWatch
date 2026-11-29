@@ -259,8 +259,7 @@ private fun problemText(p: String): String =
         else -> p
     }
 
-private fun mbps(kbps: Long): String =
-    if (kbps >= 1000) tr("{rate} Mb/s", "rate" to "%.1f".format(kbps / 1000.0)) else tr("{rate} kb/s", "rate" to kbps)
+private fun mbps(kbps: Long): String = if (kbps >= 1000) tr("{rate} Mb/s", "rate" to "%.1f".format(kbps / 1000.0)) else tr("{rate} kb/s", "rate" to kbps)
 
 private fun pct(v: Double): String = "%.0f %%".format(v)
 

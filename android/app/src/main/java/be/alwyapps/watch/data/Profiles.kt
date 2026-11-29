@@ -57,9 +57,15 @@ class ProfileStore(
             // profile" until it has a login, and one renamed to nothing is "Profile".
             val name =
                 when {
-                    unnamed && id == DEFAULT -> be.alwyapps.watch.ui.tr("Me")
-                    unnamed -> be.alwyapps.watch.ui.tr("New profile")
-                    stored.isBlank() || stored == LEGACY_EMPTY -> be.alwyapps.watch.ui.tr("Profile")
+                    unnamed && id == DEFAULT ->
+                        be.alwyapps.watch.ui
+                            .tr("Me")
+                    unnamed ->
+                        be.alwyapps.watch.ui
+                            .tr("New profile")
+                    stored.isBlank() || stored == LEGACY_EMPTY ->
+                        be.alwyapps.watch.ui
+                            .tr("Profile")
                     else -> stored
                 }
             Profile(id, name, o.has("pin"), unnamed)
