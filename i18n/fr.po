@@ -435,6 +435,72 @@ msgid "Converted by the server: changing a track restarts the stream"
 msgstr "Converti par le serveur : changer de piste relance la lecture"
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: web/src/player.rs
+msgid "Subtitle look"
+msgstr "Apparence des sous-titres"
+
+#: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+msgid "Size"
+msgstr "Taille"
+
+#: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: desktop/src/app.rs
+msgid "Small"
+msgstr "Petite"
+
+#: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: desktop/src/app.rs
+msgid "Normal"
+msgstr "Normale"
+
+#: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: desktop/src/app.rs
+msgid "Large"
+msgstr "Grande"
+
+#: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: desktop/src/app.rs
+msgid "Huge"
+msgstr "Très grande"
+
+#: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: web/src/player.rs
+msgid "Colour"
+msgstr "Couleur"
+
+#: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: desktop/src/app.rs
+msgid "White"
+msgstr "Blanc"
+
+#: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: desktop/src/app.rs
+msgid "Yellow"
+msgstr "Jaune"
+
+#: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: web/src/player.rs
+msgid "Background box"
+msgstr "Fond derrière le texte"
+
+#: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: web/src/player.rs
+msgid "Raise subtitles"
+msgstr "Remonter les sous-titres"
+
+#: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
 #: web/src/player.rs
 #: desktop/ui/app.slint
 msgid "Quality"
@@ -2458,12 +2524,6 @@ msgstr "Fichier"
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
 msgid "Container"
 msgstr "Conteneur"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
-#: web/src/prefs.rs
-msgid "Size"
-msgstr "Taille"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
 msgid "Bitrate"
@@ -4928,68 +4988,8 @@ msgstr "Langue de l'appareil ({language})"
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: web/src/prefs.rs
 #: desktop/ui/app.slint
-msgid "Subtitle look"
-msgstr "Apparence des sous-titres"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
-#: desktop/src/app.rs
-#: web/src/prefs.rs
-msgid "Small"
-msgstr "Petite"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
-#: desktop/src/app.rs
-#: web/src/prefs.rs
-msgid "Normal"
-msgstr "Normale"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
-#: desktop/src/app.rs
-#: web/src/prefs.rs
-msgid "Large"
-msgstr "Grande"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
-#: desktop/src/app.rs
-#: web/src/prefs.rs
-msgid "Huge"
-msgstr "Très grande"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
-#: web/src/prefs.rs
-#: desktop/ui/app.slint
-msgid "Colour"
-msgstr "Couleur"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
-#: desktop/src/app.rs
-#: web/src/prefs.rs
-msgid "White"
-msgstr "Blanc"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
-#: desktop/src/app.rs
-#: web/src/prefs.rs
-msgid "Yellow"
-msgstr "Jaune"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
-#: web/src/prefs.rs
-#: desktop/ui/app.slint
-msgid "Background box"
-msgstr "Fond derrière le texte"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
-#: web/src/prefs.rs
-#: desktop/ui/app.slint
 msgid "Otherwise a dark outline keeps them readable."
 msgstr "Sinon, un contour sombre les garde lisibles."
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
-#: web/src/prefs.rs
-#: desktop/ui/app.slint
-msgid "Raise subtitles"
-msgstr "Remonter les sous-titres"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: desktop/ui/app.slint
