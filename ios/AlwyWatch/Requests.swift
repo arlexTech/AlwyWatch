@@ -303,11 +303,11 @@ struct RequestPanel: View {
                                         Button {
                                             if on { chosen.remove(s.number) } else { chosen.insert(s.number) }
                                         } label: {
-                                            Label(s.name, systemImage: on ? "checkmark" : "circle").labelStyle(.titleOnly)
+                                            Label(seasonLabel(s.number, s.name), systemImage: on ? "checkmark" : "circle").labelStyle(.titleOnly)
                                         }
                                         .buttonStyle(ActionButtonStyle(primary: on))
                                     } else {
-                                        Pill(text: "\(s.name) · \(s.label)")
+                                        Pill(text: "\(seasonLabel(s.number, s.name)) · \(s.label)")
                                     }
                                 }
                             }
