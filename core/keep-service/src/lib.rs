@@ -384,8 +384,44 @@ record! {
 pub const SEERR_BRIDGE_PATH: &str = "/v1/seerr";
 
 record! {
+    /// Body of every refusal from alwywatch-server. `error` is in the language the request's
+    /// `Accept-Language` asked for; `code` is set only when the sign-in itself is the problem:
+    /// [`CODE_SIGNED_OUT`] or [`CODE_NOT_ALLOWED`].
     pub struct ApiError {
         pub error: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub code: Option<String>,
+    }
+}
+
+/// [`ApiError::code`]: the sign-in sent is missing, wrong or ended (HTTP 401).
+pub const CODE_SIGNED_OUT: &str = "signed_out";
+/// [`ApiError::code`]: signed in, but not allowed to use this (an admin page, a server that is
+/// not served here; HTTP 403).
+pub const CODE_NOT_ALLOWED: &str = "not_allowed";
+
+/// A refusal from alwywatch-server as the apps handle it:
+/// - with a `code` (the sign-in is the problem), or any 401: [`net::Error::Unauthorized`], so
+///   the app signs in again (or tries another of its sign-ins);
+/// - a message with 400, 403, 409, 422, 429, 501 or 502: [`net::Error::Invalid`] with it, to
+///   show as it is;
+/// - anything else (no JSON, a proxy's page): by its status, as [`net::status_error`].
+pub fn said_error(status: u16, body: &[u8]) -> net::Error {
+    let said = serde_json::from_slice::<ApiError>(body).ok();
+    if status == 401 || said.as_ref().is_some_and(|e| e.code.is_some()) {
+        return net::Error::Unauthorized;
+    }
+    match said {
+        Some(e)
+            if matches!(status, 400 | 403 | 409 | 422 | 429 | 501 | 502)
+                && !e.error.trim().is_empty() =>
+        {
+            net::Error::invalid(e.error)
+        }
+        _ => net::status_error(
+            net::reqwest::StatusCode::from_u16(status)
+                .unwrap_or(net::reqwest::StatusCode::BAD_GATEWAY),
+        ),
     }
 }
 
@@ -423,11 +459,7 @@ impl KeepClient {
     }
 
     fn req(&self, method: Method, path: &str) -> RequestBuilder {
-        let r = self
-            .http
-            .request(method, format!("{}/v1{path}", self.base))
-            .bearer_auth(&self.token)
-            .header("Accept", "application/json");
+        let r = Self::public(&self.http, method, &self.base, path).bearer_auth(&self.token);
         if self.server_id.is_empty() {
             r
         } else {
@@ -435,17 +467,19 @@ impl KeepClient {
         }
     }
 
+    /// Every call: JSON, and the server's messages in the app's language.
     fn public(http: &Client, method: Method, base_url: &str, path: &str) -> RequestBuilder {
         http.request(
             method,
             format!("{}/v1{path}", base_url.trim_end_matches('/')),
         )
         .header("Accept", "application/json")
+        .header("Accept-Language", i18n::language())
     }
 
-    /// Like [`net::send_json`], but a refusal that explains itself (`{"error": "…"}` with 400,
-    /// 409, 501 or 502) comes back as [`net::Error::Invalid`] with that message, for the
-    /// settings pages to show as it is.
+    /// Like [`net::send_json`], but a refusal that explains itself comes back as
+    /// [`net::Error::Invalid`] with the server's message (in the app's language, from
+    /// `Accept-Language`), for the page to show as it is: see [`said_error`].
     async fn send_said<T: serde::de::DeserializeOwned>(req: RequestBuilder) -> Result<T> {
         let res = req.send().await?;
         let status = res.status();
@@ -453,14 +487,8 @@ impl KeepClient {
             let bytes = res.bytes().await?;
             return serde_json::from_slice(&bytes).map_err(|e| net::Error::decode(e.to_string()));
         }
-        if matches!(status.as_u16(), 400 | 409 | 501 | 502)
-            && let Ok(bytes) = res.bytes().await
-            && let Ok(e) = serde_json::from_slice::<ApiError>(&bytes)
-            && !e.error.trim().is_empty()
-        {
-            return Err(net::Error::invalid(e.error));
-        }
-        Err(net::status_error(status))
+        let bytes = res.bytes().await.unwrap_or_default();
+        Err(said_error(status.as_u16(), &bytes))
     }
 
     // ----- Server setup and settings (alwywatch-server: server_settings.rs) ----------------
@@ -851,7 +879,7 @@ impl KeepClient {
 
     /// Public: the allow-listed servers.
     pub async fn servers(http: &Client, base_url: &str) -> Result<Vec<ServerEntry>> {
-        net::send_json(http.get(format!("{}/v1/servers", base_url.trim_end_matches('/')))).await
+        net::send_json(Self::public(http, Method::GET, base_url, "/servers")).await
     }
 
     /// New device: registers its transfer key (no sign-in needed).
@@ -860,11 +888,7 @@ impl KeepClient {
         base_url: &str,
         start: &transfer::TransferStart,
     ) -> Result<transfer::TransferStarted> {
-        net::send_json(
-            http.post(format!("{}/v1/transfer", base_url.trim_end_matches('/')))
-                .json(start),
-        )
-        .await
+        net::send_json(Self::public(http, Method::POST, base_url, "/transfer").json(start)).await
     }
 
     /// New device: the sealed bundle once a signed-in device sent it (None while waiting).
@@ -873,11 +897,12 @@ impl KeepClient {
         base_url: &str,
         handle: &str,
     ) -> Result<Option<transfer::TransferSealed>> {
-        let res = net::send(http.get(format!(
-            "{}/v1/transfer/poll/{}",
-            base_url.trim_end_matches('/'),
-            net::percent_encode(handle)
-        )))
+        let res = net::send(Self::public(
+            http,
+            Method::GET,
+            base_url,
+            &format!("/transfer/poll/{}", net::percent_encode(handle)),
+        ))
         .await?;
         if res.status() == net::reqwest::StatusCode::ACCEPTED {
             return Ok(None);
@@ -1333,8 +1358,9 @@ impl KeepClient {
         net::send_json(self.req(Method::GET, &format!("/triage?limit={limit}"))).await
     }
 
+    /// A keep limit of my account (409) comes back as [`net::Error::Invalid`] saying it.
     pub async fn vote(&self, key: &str, vote: &VoteRequest) -> Result<LeavingItem> {
-        net::send_json(
+        Self::send_said(
             self.req(Method::PUT, &format!("/votes/{}", net::percent_encode(key)))
                 .json(vote),
         )
@@ -1343,11 +1369,11 @@ impl KeepClient {
 
     /// The keep entry of a title that is in no deletion list, to vote on it.
     pub async fn keep_entry(&self, title: &TitleLookup) -> Result<LeavingItem> {
-        net::send_json(self.req(Method::POST, "/keep-entry").json(title)).await
+        Self::send_said(self.req(Method::POST, "/keep-entry").json(title)).await
     }
 
     pub async fn unvote(&self, key: &str) -> Result<LeavingItem> {
-        net::send_json(self.req(
+        Self::send_said(self.req(
             Method::DELETE,
             &format!("/votes/{}", net::percent_encode(key)),
         ))
@@ -1582,5 +1608,78 @@ mod leaving_entry_tests {
         );
         assert!(leaving_entry(&list, "x", "movie", Some(""), None).is_none());
         assert!(leaving_entry(&list, "x", "movie", None, None).is_none());
+    }
+}
+
+#[cfg(test)]
+mod said_tests {
+    use super::*;
+
+    fn body(v: serde_json::Value) -> Vec<u8> {
+        v.to_string().into_bytes()
+    }
+
+    #[test]
+    fn a_refusal_that_explains_itself_is_shown_and_a_lost_sign_in_stays_one() {
+        let said = |status, v| said_error(status, &body(v));
+        // The server's own words, whatever the status the page could show them for.
+        for status in [400, 403, 409, 422, 429, 501, 502] {
+            assert_eq!(
+                said(
+                    status,
+                    serde_json::json!({"error": "vous pouvez garder 7 jours au plus"})
+                ),
+                net::Error::invalid("vous pouvez garder 7 jours au plus"),
+                "{status}"
+            );
+        }
+        // The sign-in itself: sign in again, or try another sign-in.
+        for (status, code) in [(401, CODE_SIGNED_OUT), (403, CODE_NOT_ALLOWED)] {
+            assert_eq!(
+                said(
+                    status,
+                    serde_json::json!({"error": "connexion terminée", "code": code})
+                ),
+                net::Error::Unauthorized
+            );
+        }
+        // Any 401, even without a code (an older server, a proxy).
+        assert_eq!(
+            said(401, serde_json::json!({"error": "x"})),
+            net::Error::Unauthorized
+        );
+        assert_eq!(said_error(401, b""), net::Error::Unauthorized);
+        // No message, or one the page has nothing to show for: by the status.
+        assert_eq!(
+            said_error(409, b"<html>"),
+            net::Error::Status { status: 409 }
+        );
+        assert_eq!(
+            said(409, serde_json::json!({"error": " "})),
+            net::Error::Status { status: 409 }
+        );
+        assert_eq!(
+            said(404, serde_json::json!({"error": "no such item"})),
+            net::Error::NotFound
+        );
+        assert_eq!(
+            said(500, serde_json::json!({"error": "x"})),
+            net::Error::Status { status: 500 }
+        );
+    }
+
+    #[test]
+    fn every_call_asks_for_the_apps_language() {
+        net::init_tls();
+        let http = Client::new();
+        let k = KeepClient::new(http.clone(), "https://watch.example.org/", "srv", "tok");
+        let r = k.req(Method::GET, "/me").build().unwrap();
+        assert_eq!(r.url().as_str(), "https://watch.example.org/v1/me");
+        assert_eq!(r.headers()["accept-language"], i18n::language());
+        assert_eq!(r.headers()[SERVER_HEADER], "srv");
+        let r = KeepClient::public(&http, Method::GET, "https://watch.example.org", "/servers")
+            .build()
+            .unwrap();
+        assert_eq!(r.headers()["accept-language"], i18n::language());
     }
 }

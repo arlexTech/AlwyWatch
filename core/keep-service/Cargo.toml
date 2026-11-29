@@ -12,8 +12,8 @@ publish.workspace = true
 uniffi = ["dep:uniffi"]
 
 [dependencies]
-# The client's error sentences (account::explain) in the app's language; the server sends no
-# translated text.
+# The client's error sentences (account::explain) and the profile rules in the app's language,
+# and that language sent as Accept-Language (the server answers in it).
 i18n = { workspace = true }
 net = { workspace = true }
 

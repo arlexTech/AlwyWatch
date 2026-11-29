@@ -728,19 +728,18 @@ async fn admin_rights_limit_keeps() {
     e.state.sync().await.unwrap();
     e.call("GET", "/v1/me", "jfsrv", "jf-bob", None).await; // register bob
     let deny = json!({"can_keep_forever": false, "max_forever": null, "max_keep_days": 7});
-    assert_eq!(
-        e.call(
+    let (s, err) = e
+        .call(
             "PUT",
             "/v1/admin/users/jellyfin:jfsrv:jb/rights",
             "jfsrv",
             "jf-bob",
-            Some(deny.clone())
+            Some(deny.clone()),
         )
-        .await
-        .0,
-        StatusCode::FORBIDDEN,
-        "not an admin"
-    );
+        .await;
+    assert_eq!(s, StatusCode::FORBIDDEN, "not an admin");
+    // Clients read this one as "this sign-in may not": it says so.
+    assert_eq!(err["code"], keep_service::CODE_NOT_ALLOWED);
     let (s, u) = e
         .call(
             "PUT",
@@ -761,20 +760,21 @@ async fn admin_rights_limit_keeps() {
             Some(json!({"kind": "keep_forever"})),
         )
         .await;
-    assert_eq!(s, StatusCode::FORBIDDEN);
+    // A limit, not a lost sign-in (403 reads as one): 409 with the reason, no code.
+    assert_eq!(s, StatusCode::CONFLICT);
     assert!(err["error"].as_str().unwrap().contains("disabled"));
-    assert_eq!(
-        e.call(
+    assert!(err.get("code").is_none(), "{err}");
+    let (s, err) = e
+        .call(
             "PUT",
             "/v1/votes/100",
             "jfsrv",
             "jf-bob",
-            Some(json!({"kind": "keep_days", "days": 30}))
+            Some(json!({"kind": "keep_days", "days": 30})),
         )
-        .await
-        .0,
-        StatusCode::FORBIDDEN
-    );
+        .await;
+    assert_eq!(s, StatusCode::CONFLICT);
+    assert_eq!(err["error"], "you can keep for at most 7 days");
     assert_eq!(
         e.call(
             "PUT",
@@ -4562,6 +4562,45 @@ async fn a_wrong_setup_code_is_refused_and_setup_ends_once_done() {
     assert_eq!(st, StatusCode::FORBIDDEN);
     let (_, _, v) = e.anon("GET", "/v1/setup", None, None).await;
     assert_eq!(v["needed"], true);
+}
+
+#[tokio::test]
+async fn refusals_are_in_the_language_the_request_asks_for() {
+    let mut e = env().await;
+    let st = std::sync::Arc::get_mut(&mut e.state).expect("only owner");
+    st.setup_code = Some("ABCD-EFGH-JKMN".into());
+    let setup = async |lang: Option<&str>| {
+        let mut req = Request::builder()
+            .method("POST")
+            .uri("/v1/setup/jellyfin")
+            .header("content-type", "application/json");
+        if let Some(l) = lang {
+            req = req.header("accept-language", l);
+        }
+        let body = json!({"code": "ABCD-EFGH-JKMN", "url": " ", "username": "a", "password": "b"});
+        let res = crate::api::router(e.state.clone())
+            .oneshot(req.body(Body::from(body.to_string())).unwrap())
+            .await
+            .unwrap();
+        let status = res.status();
+        let bytes = axum::body::to_bytes(res.into_body(), 1 << 20)
+            .await
+            .unwrap();
+        (status, serde_json::from_slice::<Value>(&bytes).unwrap())
+    };
+    let (s, v) = setup(Some("fr-BE,fr;q=0.9,en;q=0.8")).await;
+    assert_eq!(s, StatusCode::BAD_REQUEST);
+    assert_eq!(v["error"], "adresse du serveur vide");
+    assert!(v.get("code").is_none(), "{v}");
+    assert_eq!(setup(None).await.1["error"], "empty server address");
+    assert_eq!(
+        setup(Some("de, en;q=0.5")).await.1["error"],
+        "empty server address"
+    );
+    // A sign-in that has ended says so in a way apps can tell from any other refusal.
+    let (s, v) = e.call("GET", "/v1/me", "jfsrv", "aws_secret", None).await;
+    assert_eq!(s, StatusCode::UNAUTHORIZED);
+    assert_eq!(v["code"], keep_service::CODE_SIGNED_OUT);
 }
 
 #[tokio::test]

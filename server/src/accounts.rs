@@ -50,7 +50,7 @@ pub fn hash_password(password: &str) -> Result<String, AccountError> {
     argon2::Argon2::default()
         .hash_password(password.as_bytes(), &SaltString::generate(&mut OsRng))
         .map(|h| h.to_string())
-        .map_err(|_| AccountError::Invalid("could not store this password"))
+        .map_err(|_| AccountError::CantStorePassword)
 }
 
 pub fn verify_password(hash: &str, password: &str) -> bool {
@@ -72,12 +72,10 @@ pub fn verify_nothing(password: &str) {
 
 pub fn check_password(p: &str) -> Result<(), AccountError> {
     if p.chars().count() < MIN_PASSWORD {
-        return Err(AccountError::Invalid(
-            "the password needs at least 8 characters",
-        ));
+        return Err(AccountError::PasswordTooShort);
     }
     if p.len() > MAX_PASSWORD {
-        return Err(AccountError::Invalid("this password is too long"));
+        return Err(AccountError::PasswordTooLong);
     }
     Ok(())
 }
@@ -90,25 +88,32 @@ pub fn check_username(u: &str) -> Result<(), AccountError> {
     if ok {
         Ok(())
     } else {
-        Err(AccountError::Invalid(
-            "a username has 3 to 32 letters, digits, dots, dashes or underscores",
-        ))
+        Err(AccountError::BadUsername)
     }
 }
 
+/// The device name as stored; unnamed, "Unknown device" in the language of the request that
+/// signs it in (the list of devices shows it as it is).
 fn clean_device(d: &str) -> String {
     let d: String = d.chars().filter(|c| !c.is_control()).take(64).collect();
     let d = d.trim();
     if d.is_empty() {
-        "Unknown device".into()
+        let lang = crate::lang::current();
+        i18n::tr_in!(lang, "Unknown device")
     } else {
         d.to_owned()
     }
 }
 
+/// Translated where it becomes a response (`account_api::account_err`).
 #[derive(Debug, PartialEq)]
 pub enum AccountError {
-    Invalid(&'static str),
+    /// Fewer than [`MIN_PASSWORD`] characters.
+    PasswordTooShort,
+    PasswordTooLong,
+    /// Not 3 to 32 letters, digits, dots, dashes or underscores.
+    BadUsername,
+    CantStorePassword,
     UsernameTaken,
     Db(String),
 }

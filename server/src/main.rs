@@ -16,6 +16,7 @@ mod db;
 mod invites;
 mod jellyfin_admin;
 mod keep;
+mod lang;
 mod limit;
 mod mail;
 mod oidc;
