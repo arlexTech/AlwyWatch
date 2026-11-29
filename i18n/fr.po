@@ -1029,12 +1029,6 @@ msgid "Use another profile"
 msgstr "Utiliser un autre profil"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
-#: web/src/account.rs
-#: web/src/signin.rs
-msgid "Create an AlwyWatch account"
-msgstr "Créer un compte AlwyWatch"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
 #: web/src/signin.rs
 #: desktop/ui/app.slint
 msgid "Sign in to AlwyWatch"
@@ -1254,11 +1248,6 @@ msgstr "Partagé avec vous"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
 #: ios/AlwyWatch/SignInView.swift
-msgid "Type the AlwyWatch address the person who runs your server gave you with your invitation."
-msgstr "Saisissez l'adresse AlwyWatch que vous a donnée la personne qui gère votre serveur avec votre invitation."
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
-#: ios/AlwyWatch/SignInView.swift
 msgid "Type the AlwyWatch address the person who runs your server gave you."
 msgstr "Saisissez l'adresse AlwyWatch que vous a donnée la personne qui gère votre serveur."
 
@@ -1305,62 +1294,6 @@ msgstr "Clé d'accès ou Pocket ID ? Choisissez “Se connecter avec un code”
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
 #: ios/AlwyWatch/SignInView.swift
-msgid "This AlwyWatch server doesn't take new accounts. Ask the person who runs it."
-msgstr "Ce serveur AlwyWatch n'accepte pas de nouveaux comptes. Demandez à la personne qui le gère."
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
-#: web/src/account.rs
-#: ios/AlwyWatch/SignInView.swift
-msgid "{name} invited you"
-msgstr "{name} vous invite"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
-#: desktop/src/app/invites.rs
-#: web/src/account.rs
-msgid "This username and password will also be your {server} (Jellyfin) login."
-msgstr "Ce nom d'utilisateur et ce mot de passe serviront aussi à vous connecter à {server} (Jellyfin)."
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
-#: ios/AlwyWatch/SignInView.swift
-msgid "Your AlwyWatch account keeps your name, settings and server list. To watch, you then add your Jellyfin or Plex login."
-msgstr "Votre compte AlwyWatch garde votre nom, vos paramètres et votre liste de serveurs. Pour regarder, ajoutez ensuite vos identifiants Jellyfin ou Plex."
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
-#: web/src/account.rs
-msgid "Invitation code"
-msgstr "Code d'invitation"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
-#: ios/AlwyWatch/SignInView.swift
-msgid "{problem} Ask the person who invited you for a new one."
-msgstr "{problem} Demandez-en une nouvelle à la personne qui vous a invité."
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
-#: web/src/account.rs
-#: desktop/ui/app.slint
-msgid "Email (to reset a forgotten password)"
-msgstr "E-mail (pour réinitialiser un mot de passe oublié)"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
-#: desktop/ui/app.slint
-msgid "Creating…"
-msgstr "Création…"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
-#: web/src/account.rs
-#: desktop/ui/app.slint
-msgid "Create the account"
-msgstr "Créer le compte"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
-#: ios/AlwyWatch/SignInView.swift
-msgid "Prefer a passkey or Pocket ID? Create the account on {address}, then come back and choose “Sign in with a code”."
-msgstr "Vous préférez une clé d'accès ou Pocket ID ? Créez le compte sur {address}, puis revenez et choisissez “Se connecter avec un code”."
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
-#: ios/AlwyWatch/SignInView.swift
 msgid "Use your login {name}"
 msgstr "Utiliser votre connexion {name}"
 
@@ -1382,15 +1315,15 @@ msgid "Your name, settings and servers come with you"
 msgstr "Votre nom, vos paramètres et vos serveurs vous suivent"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
-#: web/src/signin.rs
-msgid "If someone invited you"
-msgstr "Si quelqu'un vous a invité"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
 #: ios/AlwyWatch/SignInView.swift
 msgid "No account: nothing synced, no Leaving soon or watch together"
 msgstr "Sans compte : rien n'est synchronisé, ni Bientôt supprimés ni Regarder ensemble"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
+#: desktop/ui/app.slint
+#: ios/AlwyWatch/SignInView.swift
+msgid "New here? Accounts are created from an invitation link."
+msgstr "Nouveau ici ? Les comptes se créent depuis un lien d'invitation."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
 #: ios/AlwyWatch/SignInView.swift
@@ -1498,10 +1431,10 @@ msgstr[1] "Maintainerr {version} · lu il y a {time} · {n} titres bientôt supp
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: desktop/src/app/invites.rs
 #: ios/AlwyWatch/Admin.swift
-msgid "Valid {n} day, for {count}. In AlwyWatch: Add a profile → Create an AlwyWatch account."
-msgid_plural "Valid {n} days, for {count}. In AlwyWatch: Add a profile → Create an AlwyWatch account."
-msgstr[0] "Valable {n} jour, pour {count}. Dans AlwyWatch : Ajouter un profil → Créer un compte AlwyWatch."
-msgstr[1] "Valable {n} jours, pour {count}. Dans AlwyWatch : Ajouter un profil → Créer un compte AlwyWatch."
+msgid "Valid {n} day, for {count}. They open the link to create their account."
+msgid_plural "Valid {n} days, for {count}. They open the link to create their account."
+msgstr[0] "Valable {n} jour, pour {count}. La personne ouvre le lien pour créer son compte."
+msgstr[1] "Valable {n} jours, pour {count}. La personne ouvre le lien pour créer son compte."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DashboardScreen.kt
@@ -1874,6 +1807,12 @@ msgid "Sending…"
 msgstr "Envoi…"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
+#: desktop/ui/app.slint
+#: ios/AlwyWatch/Admin.swift
+msgid "Creating…"
+msgstr "Création…"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: web/src/admin.rs
 #: desktop/ui/app.slint
 msgid "Send invitation"
@@ -1890,6 +1829,12 @@ msgstr "Créer un lien"
 #: ios/AlwyWatch/Admin.swift
 msgid "Sent to {email}"
 msgstr "Envoyé à {email}"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
+#: web/src/account.rs
+#: desktop/ui/app.slint
+msgid "Invitation code"
+msgstr "Code d'invitation"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: desktop/ui/app.slint
@@ -2094,12 +2039,6 @@ msgstr "Votre nom, vos paramètres et vos serveurs sur tous vos appareils, plus 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
 msgid "With your AlwyWatch account, a code, or your Jellyfin or Plex login"
 msgstr "Avec votre compte AlwyWatch, un code, ou vos identifiants Jellyfin ou Plex"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
-#: web/src/account.rs
-#: desktop/ui/app.slint
-msgid "Create an account"
-msgstr "Créer un compte"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
@@ -5868,10 +5807,6 @@ msgstr "La copie s'est arrêtée : {error}"
 msgid "Ends in {time}"
 msgstr "Se termine dans {time}"
 
-#: desktop/src/app/invites.rs
-msgid "{inviter} invited you"
-msgstr "{inviter} vous invite"
-
 #: desktop/src/app/links.rs
 #: web/src/links.rs
 msgid "{name} on {server} becomes a separate, new AlwyWatch account with no keep choices, name, avatar or history. Continue?"
@@ -6340,16 +6275,6 @@ msgid "unreadable transfer"
 msgstr "transfert illisible"
 
 #: desktop/src/app.rs
-#: web/src/account.rs
-msgid "This server doesn't accept new accounts without an invitation. Ask its owner for one, or sign in with your Jellyfin or Plex login."
-msgstr "Ce serveur n'accepte pas de nouveaux comptes sans invitation. Demandez-en une à la personne qui gère votre serveur, ou connectez-vous avec vos identifiants Jellyfin ou Plex."
-
-#: desktop/src/app.rs
-#: web/src/account.rs
-msgid "The two passwords differ."
-msgstr "Les deux mots de passe sont différents."
-
-#: desktop/src/app.rs
 msgid "Type the 6 digits the new device shows."
 msgstr "Saisissez les 6 chiffres affichés par le nouvel appareil."
 
@@ -6680,6 +6605,15 @@ msgid "It was already used, ended or expired. Ask the person who invited you for
 msgstr "Elle a déjà été utilisée, terminée ou a expiré. Demandez-en une nouvelle à la personne qui vous a invité."
 
 #: web/src/account.rs
+#: web/src/signin.rs
+msgid "Create an AlwyWatch account"
+msgstr "Créer un compte AlwyWatch"
+
+#: web/src/account.rs
+msgid "The two passwords differ."
+msgstr "Les deux mots de passe sont différents."
+
+#: web/src/account.rs
 msgid "This invitation can't be used any more. Ask {name} for a new one."
 msgstr "Cette invitation n'est plus utilisable. Demandez-en une nouvelle à {name}."
 
@@ -6696,13 +6630,28 @@ msgid "Invitation code (if you have one)"
 msgstr "Code d'invitation (si vous en avez un)"
 
 #: web/src/account.rs
-#: desktop/ui/app.slint
 msgid "Password again"
 msgstr "Confirmer le mot de passe"
 
 #: web/src/account.rs
+msgid "Email (to reset a forgotten password)"
+msgstr "E-mail (pour réinitialiser un mot de passe oublié)"
+
+#: web/src/account.rs
+msgid "This username and password will also be your {server} (Jellyfin) login."
+msgstr "Ce nom d'utilisateur et ce mot de passe serviront aussi à vous connecter à {server} (Jellyfin)."
+
+#: web/src/account.rs
+msgid "Create the account"
+msgstr "Créer le compte"
+
+#: web/src/account.rs
 msgid "You can add a passkey once signed in."
 msgstr "Vous pourrez ajouter une clé d'accès une fois connecté."
+
+#: web/src/account.rs
+msgid "{name} invited you"
+msgstr "{name} vous invite"
 
 #: web/src/account.rs
 msgid "Create your AlwyWatch account: it comes with a login on {server}, to watch right away."
@@ -6713,7 +6662,6 @@ msgid "Create your AlwyWatch account. It keeps your profile, settings and server
 msgstr "Créez votre compte AlwyWatch. Il conserve votre profil, vos paramètres et votre liste de serveurs, et connecte vos appareils."
 
 #: web/src/account.rs
-#: desktop/ui/app.slint
 msgid "An account keeps your profile, settings and server list, and signs your devices in. To watch, add your Jellyfin or Plex server afterwards."
 msgstr "Un compte garde votre profil, vos paramètres et votre liste de serveurs, et connecte vos appareils. Pour regarder, ajoutez ensuite votre serveur Jellyfin ou Plex."
 
@@ -6724,6 +6672,10 @@ msgstr "Continuer avec Pocket ID"
 #: web/src/account.rs
 msgid "No invitation needed."
 msgstr "Pas besoin d'invitation."
+
+#: web/src/account.rs
+msgid "This server doesn't accept new accounts without an invitation. Ask its owner for one, or sign in with your Jellyfin or Plex login."
+msgstr "Ce serveur n'accepte pas de nouveaux comptes sans invitation. Demandez-en une à la personne qui gère votre serveur, ou connectez-vous avec vos identifiants Jellyfin ou Plex."
 
 #: web/src/account.rs
 msgid "This sign-in link wasn't started here: sign in again."
@@ -7080,6 +7032,10 @@ msgstr "Modes de connexion, appareils connectés, suppression du compte"
 #: web/src/account.rs
 msgid "Your name and picture come with you, and you get Leaving soon and watch together. Settings stay in this browser."
 msgstr "Votre nom et votre photo vous suivent, et vous avez Bientôt supprimés et le visionnage ensemble. Les réglages restent dans ce navigateur."
+
+#: web/src/account.rs
+msgid "Create an account"
+msgstr "Créer un compte"
 
 #: web/src/account.rs
 msgid "Plex account: sign out and sign in again to use requests, Leaving soon and watch together."
@@ -8353,6 +8309,10 @@ msgid "Your name and picture, Leaving soon and watch together"
 msgstr "Votre nom et votre photo, Bientôt supprimés et le visionnage ensemble"
 
 #: web/src/signin.rs
+msgid "If someone invited you"
+msgstr "Si quelqu'un vous a invité"
+
+#: web/src/signin.rs
 msgid "No AlwyWatch account: your logins and settings stay in this browser"
 msgstr "Sans compte AlwyWatch : vos identifiants et réglages restent dans ce navigateur"
 
@@ -8783,18 +8743,6 @@ msgstr "Votre nom, vos paramètres et vos serveurs vous suivent."
 #: desktop/ui/app.slint
 msgid "No account: nothing synced, no Leaving soon or watch together."
 msgstr "Sans compte : rien n'est synchronisé, ni Bientôt supprimés ni Regarder ensemble."
-
-#: desktop/ui/app.slint
-msgid "Type the address of the AlwyWatch server you were invited to, something like watch.example.org."
-msgstr "Saisissez l'adresse du serveur AlwyWatch auquel vous avez été invité, du type watch.example.org."
-
-#: desktop/ui/app.slint
-msgid "Invitation code (not needed)"
-msgstr "Code d'invitation (facultatif)"
-
-#: desktop/ui/app.slint
-msgid "You can add a passkey once signed in, on the AlwyWatch website."
-msgstr "Une fois connecté, vous pouvez ajouter une clé d'accès sur le site AlwyWatch."
 
 #: desktop/ui/app.slint
 msgid "Type the AlwyWatch address the person who runs your server gave you. You then sign in with your Jellyfin or Plex login, or with a code from a device where you already use AlwyWatch."
@@ -9242,6 +9190,38 @@ msgstr "Met en pause quand l'écran n'a pas été touché pendant cette durée."
 #: ios/AlwyWatch/Sync.swift
 msgid "Keep AlwyWatch open until it ends: iOS pauses it shortly after you leave the app."
 msgstr "Gardez AlwyWatch ouvert jusqu'à la fin : iOS le met en pause peu après que vous quittez l'app."
+
+#~ msgid "Type the AlwyWatch address the person who runs your server gave you with your invitation."
+#~ msgstr "Saisissez l'adresse AlwyWatch que vous a donnée la personne qui gère votre serveur avec votre invitation."
+
+#~ msgid "This AlwyWatch server doesn't take new accounts. Ask the person who runs it."
+#~ msgstr "Ce serveur AlwyWatch n'accepte pas de nouveaux comptes. Demandez à la personne qui le gère."
+
+#~ msgid "Your AlwyWatch account keeps your name, settings and server list. To watch, you then add your Jellyfin or Plex login."
+#~ msgstr "Votre compte AlwyWatch garde votre nom, vos paramètres et votre liste de serveurs. Pour regarder, ajoutez ensuite vos identifiants Jellyfin ou Plex."
+
+#~ msgid "{problem} Ask the person who invited you for a new one."
+#~ msgstr "{problem} Demandez-en une nouvelle à la personne qui vous a invité."
+
+#~ msgid "Prefer a passkey or Pocket ID? Create the account on {address}, then come back and choose “Sign in with a code”."
+#~ msgstr "Vous préférez une clé d'accès ou Pocket ID ? Créez le compte sur {address}, puis revenez et choisissez “Se connecter avec un code”."
+
+#~ msgid "Valid {n} day, for {count}. In AlwyWatch: Add a profile → Create an AlwyWatch account."
+#~ msgid_plural "Valid {n} days, for {count}. In AlwyWatch: Add a profile → Create an AlwyWatch account."
+#~ msgstr[0] "Valable {n} jour, pour {count}. Dans AlwyWatch : Ajouter un profil → Créer un compte AlwyWatch."
+#~ msgstr[1] "Valable {n} jours, pour {count}. Dans AlwyWatch : Ajouter un profil → Créer un compte AlwyWatch."
+
+#~ msgid "{inviter} invited you"
+#~ msgstr "{inviter} vous invite"
+
+#~ msgid "Type the address of the AlwyWatch server you were invited to, something like watch.example.org."
+#~ msgstr "Saisissez l'adresse du serveur AlwyWatch auquel vous avez été invité, du type watch.example.org."
+
+#~ msgid "Invitation code (not needed)"
+#~ msgstr "Code d'invitation (facultatif)"
+
+#~ msgid "You can add a passkey once signed in, on the AlwyWatch website."
+#~ msgstr "Une fois connecté, vous pouvez ajouter une clé d'accès sur le site AlwyWatch."
 
 #~ msgid "{n} keeps it"
 #~ msgid_plural "{n} keep it"

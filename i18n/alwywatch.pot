@@ -1024,12 +1024,6 @@ msgid "Use another profile"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
-#: web/src/account.rs
-#: web/src/signin.rs
-msgid "Create an AlwyWatch account"
-msgstr ""
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
 #: web/src/signin.rs
 #: desktop/ui/app.slint
 msgid "Sign in to AlwyWatch"
@@ -1249,11 +1243,6 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
 #: ios/AlwyWatch/SignInView.swift
-msgid "Type the AlwyWatch address the person who runs your server gave you with your invitation."
-msgstr ""
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
-#: ios/AlwyWatch/SignInView.swift
 msgid "Type the AlwyWatch address the person who runs your server gave you."
 msgstr ""
 
@@ -1300,62 +1289,6 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
 #: ios/AlwyWatch/SignInView.swift
-msgid "This AlwyWatch server doesn't take new accounts. Ask the person who runs it."
-msgstr ""
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
-#: web/src/account.rs
-#: ios/AlwyWatch/SignInView.swift
-msgid "{name} invited you"
-msgstr ""
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
-#: desktop/src/app/invites.rs
-#: web/src/account.rs
-msgid "This username and password will also be your {server} (Jellyfin) login."
-msgstr ""
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
-#: ios/AlwyWatch/SignInView.swift
-msgid "Your AlwyWatch account keeps your name, settings and server list. To watch, you then add your Jellyfin or Plex login."
-msgstr ""
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
-#: web/src/account.rs
-msgid "Invitation code"
-msgstr ""
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
-#: ios/AlwyWatch/SignInView.swift
-msgid "{problem} Ask the person who invited you for a new one."
-msgstr ""
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
-#: web/src/account.rs
-#: desktop/ui/app.slint
-msgid "Email (to reset a forgotten password)"
-msgstr ""
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
-#: desktop/ui/app.slint
-msgid "Creating…"
-msgstr ""
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
-#: web/src/account.rs
-#: desktop/ui/app.slint
-msgid "Create the account"
-msgstr ""
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
-#: ios/AlwyWatch/SignInView.swift
-msgid "Prefer a passkey or Pocket ID? Create the account on {address}, then come back and choose “Sign in with a code”."
-msgstr ""
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
-#: ios/AlwyWatch/SignInView.swift
 msgid "Use your login {name}"
 msgstr ""
 
@@ -1377,14 +1310,14 @@ msgid "Your name, settings and servers come with you"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
-#: web/src/signin.rs
-msgid "If someone invited you"
+#: ios/AlwyWatch/SignInView.swift
+msgid "No account: nothing synced, no Leaving soon or watch together"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
+#: desktop/ui/app.slint
 #: ios/AlwyWatch/SignInView.swift
-msgid "No account: nothing synced, no Leaving soon or watch together"
+msgid "New here? Accounts are created from an invitation link."
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
@@ -1493,8 +1426,8 @@ msgstr[1] ""
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: desktop/src/app/invites.rs
 #: ios/AlwyWatch/Admin.swift
-msgid "Valid {n} day, for {count}. In AlwyWatch: Add a profile → Create an AlwyWatch account."
-msgid_plural "Valid {n} days, for {count}. In AlwyWatch: Add a profile → Create an AlwyWatch account."
+msgid "Valid {n} day, for {count}. They open the link to create their account."
+msgid_plural "Valid {n} days, for {count}. They open the link to create their account."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -1869,6 +1802,12 @@ msgid "Sending…"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
+#: desktop/ui/app.slint
+#: ios/AlwyWatch/Admin.swift
+msgid "Creating…"
+msgstr ""
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: web/src/admin.rs
 #: desktop/ui/app.slint
 msgid "Send invitation"
@@ -1884,6 +1823,12 @@ msgstr ""
 #: web/src/admin.rs
 #: ios/AlwyWatch/Admin.swift
 msgid "Sent to {email}"
+msgstr ""
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
+#: web/src/account.rs
+#: desktop/ui/app.slint
+msgid "Invitation code"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
@@ -2088,12 +2033,6 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
 msgid "With your AlwyWatch account, a code, or your Jellyfin or Plex login"
-msgstr ""
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
-#: web/src/account.rs
-#: desktop/ui/app.slint
-msgid "Create an account"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
@@ -5863,10 +5802,6 @@ msgstr ""
 msgid "Ends in {time}"
 msgstr ""
 
-#: desktop/src/app/invites.rs
-msgid "{inviter} invited you"
-msgstr ""
-
 #: desktop/src/app/links.rs
 #: web/src/links.rs
 msgid "{name} on {server} becomes a separate, new AlwyWatch account with no keep choices, name, avatar or history. Continue?"
@@ -6335,16 +6270,6 @@ msgid "unreadable transfer"
 msgstr ""
 
 #: desktop/src/app.rs
-#: web/src/account.rs
-msgid "This server doesn't accept new accounts without an invitation. Ask its owner for one, or sign in with your Jellyfin or Plex login."
-msgstr ""
-
-#: desktop/src/app.rs
-#: web/src/account.rs
-msgid "The two passwords differ."
-msgstr ""
-
-#: desktop/src/app.rs
 msgid "Type the 6 digits the new device shows."
 msgstr ""
 
@@ -6675,6 +6600,15 @@ msgid "It was already used, ended or expired. Ask the person who invited you for
 msgstr ""
 
 #: web/src/account.rs
+#: web/src/signin.rs
+msgid "Create an AlwyWatch account"
+msgstr ""
+
+#: web/src/account.rs
+msgid "The two passwords differ."
+msgstr ""
+
+#: web/src/account.rs
 msgid "This invitation can't be used any more. Ask {name} for a new one."
 msgstr ""
 
@@ -6691,12 +6625,27 @@ msgid "Invitation code (if you have one)"
 msgstr ""
 
 #: web/src/account.rs
-#: desktop/ui/app.slint
 msgid "Password again"
 msgstr ""
 
 #: web/src/account.rs
+msgid "Email (to reset a forgotten password)"
+msgstr ""
+
+#: web/src/account.rs
+msgid "This username and password will also be your {server} (Jellyfin) login."
+msgstr ""
+
+#: web/src/account.rs
+msgid "Create the account"
+msgstr ""
+
+#: web/src/account.rs
 msgid "You can add a passkey once signed in."
+msgstr ""
+
+#: web/src/account.rs
+msgid "{name} invited you"
 msgstr ""
 
 #: web/src/account.rs
@@ -6708,7 +6657,6 @@ msgid "Create your AlwyWatch account. It keeps your profile, settings and server
 msgstr ""
 
 #: web/src/account.rs
-#: desktop/ui/app.slint
 msgid "An account keeps your profile, settings and server list, and signs your devices in. To watch, add your Jellyfin or Plex server afterwards."
 msgstr ""
 
@@ -6718,6 +6666,10 @@ msgstr ""
 
 #: web/src/account.rs
 msgid "No invitation needed."
+msgstr ""
+
+#: web/src/account.rs
+msgid "This server doesn't accept new accounts without an invitation. Ask its owner for one, or sign in with your Jellyfin or Plex login."
 msgstr ""
 
 #: web/src/account.rs
@@ -7074,6 +7026,10 @@ msgstr ""
 
 #: web/src/account.rs
 msgid "Your name and picture come with you, and you get Leaving soon and watch together. Settings stay in this browser."
+msgstr ""
+
+#: web/src/account.rs
+msgid "Create an account"
 msgstr ""
 
 #: web/src/account.rs
@@ -8348,6 +8304,10 @@ msgid "Your name and picture, Leaving soon and watch together"
 msgstr ""
 
 #: web/src/signin.rs
+msgid "If someone invited you"
+msgstr ""
+
+#: web/src/signin.rs
 msgid "No AlwyWatch account: your logins and settings stay in this browser"
 msgstr ""
 
@@ -8777,18 +8737,6 @@ msgstr ""
 
 #: desktop/ui/app.slint
 msgid "No account: nothing synced, no Leaving soon or watch together."
-msgstr ""
-
-#: desktop/ui/app.slint
-msgid "Type the address of the AlwyWatch server you were invited to, something like watch.example.org."
-msgstr ""
-
-#: desktop/ui/app.slint
-msgid "Invitation code (not needed)"
-msgstr ""
-
-#: desktop/ui/app.slint
-msgid "You can add a passkey once signed in, on the AlwyWatch website."
 msgstr ""
 
 #: desktop/ui/app.slint
