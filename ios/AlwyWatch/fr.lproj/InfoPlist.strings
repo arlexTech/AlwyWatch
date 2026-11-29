@@ -1,0 +1,4 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* French texts of the permission prompts in Info.plist (iOS reads them from here, not from /i18n). */
+"NSCameraUsageDescription" = "Pour lire le code QR de connexion affiché par un autre appareil.";
+"NSLocalNetworkUsageDescription" = "Pour joindre votre serveur Jellyfin ou Plex sur votre réseau domestique.";

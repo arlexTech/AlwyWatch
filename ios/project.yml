@@ -8,6 +8,7 @@ options:
   deploymentTarget:
     iOS: "16.0"
   createIntermediateGroups: true
+  developmentLanguage: en
 settings:
   base:
     SWIFT_VERSION: "5.0"
@@ -18,6 +19,8 @@ targets:
     type: application
     platform: iOS
     sources:
+      # Includes fr.lproj/InfoPlist.strings (French permission prompts) as a localized
+      # resource; Info.plist lists fr in CFBundleLocalizations.
       - path: AlwyWatch
       - path: Generated/swift
         group: Generated
