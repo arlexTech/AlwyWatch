@@ -93,7 +93,7 @@ pub fn Setup() -> impl IntoView {
         let v = internal.get_untracked().trim().to_owned();
         (!v.is_empty()).then_some(v)
     };
-    let base = move || net::normalize_base_url(&url.get_untracked()).map_err(|e| e.to_string());
+    let base = move || net::normalize_base_url(&url.get_untracked()).map_err(|e| state::plain(&e));
     let started = move |c: Ctx,
                         jellyfin: Option<(String, String, String)>,
                         plex: Option<(String, String)>| {
