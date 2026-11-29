@@ -444,6 +444,7 @@ async fn show_subtitle(
     video: &web_sys::HtmlVideoElement,
     index: i64,
     want: RwSignal<i64>,
+    offset: RwSignal<i32>,
 ) {
     clear_tracks(video);
     let Some(src) = l.info.sources.first() else {
@@ -501,6 +502,12 @@ async fn show_subtitle(
     );
     let _ = track.set_attribute("src", &blob_url);
     let _ = track.set_attribute("default", "");
+    // Its cues exist once it has loaded: then they take the title's subtitle offset.
+    let shift = video.clone();
+    let on_load = Closure::once_into_js(move || {
+        shift_cues(&shift, offset.try_get_untracked().unwrap_or(0));
+    });
+    let _ = track.add_event_listener_with_callback("load", on_load.unchecked_ref());
     let _ = video.append_child(&track);
     // "default" only applies to tracks present at load: show this one explicitly.
     if let Ok(tracks) = js_sys::Reflect::get(video, &"textTracks".into()) {
@@ -513,6 +520,45 @@ async fn show_subtitle(
                 let mode = if i + 1 == n { "showing" } else { "disabled" };
                 let _ = js_sys::Reflect::set(&t, &"mode".into(), &mode.into());
             }
+        }
+    }
+}
+
+/// Moves every cue of the video's subtitle tracks `ms` later (earlier when negative) than in
+/// the file: the file's times are kept on each cue the first time, so a new offset replaces the
+/// old one instead of adding to it.
+fn shift_cues(video: &web_sys::HtmlVideoElement, ms: i32) {
+    const START: &str = "awStart";
+    const END: &str = "awEnd";
+    let get = |o: &JsValue, k: &str| js_sys::Reflect::get(o, &k.into()).ok();
+    let Some(tracks) = get(video, "textTracks") else {
+        return;
+    };
+    let count = |o: &JsValue| get(o, "length").and_then(|v| v.as_f64()).unwrap_or(0.0) as u32;
+    let by = f64::from(ms) / 1000.0;
+    for i in 0..count(&tracks) {
+        let Ok(track) = js_sys::Reflect::get_u32(&tracks, i) else {
+            continue;
+        };
+        // Null while a track is off (and not loaded).
+        let Some(cues) = get(&track, "cues").filter(|c| c.is_object()) else {
+            continue;
+        };
+        for j in 0..count(&cues) {
+            let Ok(cue) = js_sys::Reflect::get_u32(&cues, j) else {
+                continue;
+            };
+            let time = |own: &str, now: &str| {
+                if let Some(t) = get(&cue, own).and_then(|v| v.as_f64()) {
+                    return t;
+                }
+                let t = get(&cue, now).and_then(|v| v.as_f64()).unwrap_or(0.0);
+                let _ = js_sys::Reflect::set(&cue, &own.into(), &t.into());
+                t
+            };
+            let (start, end) = (time(START, "startTime"), time(END, "endTime"));
+            let _ = js_sys::Reflect::set(&cue, &"startTime".into(), &(start + by).max(0.0).into());
+            let _ = js_sys::Reflect::set(&cue, &"endTime".into(), &(end + by).max(0.0).into());
         }
     }
 }
@@ -706,6 +752,8 @@ fn PlayerView(
     let alive = move || alive.try_get_value().is_some();
     // Shown subtitle stream (-1: none), picked from the settings at start.
     let sub_pick = RwSignal::new(-1i64);
+    // Its offset (ms, > 0: later), the title's own (as in the apps), set when it has loaded.
+    let sub_offset = RwSignal::new(0i32);
     // Next episode countdown: where the credits started showing, and whether it was cancelled.
     let credits_from = RwSignal::new(None::<u64>);
     let cancelled = RwSignal::new(false);
@@ -1088,7 +1136,7 @@ fn PlayerView(
                     if pick >= 0
                         && burned.get_value() != (SubtitleSelection::Stream { index: pick }) =>
                 {
-                    show_subtitle(&l, &v, pick, sub_pick).await
+                    show_subtitle(&l, &v, pick, sub_pick, sub_offset).await
                 }
                 _ => clear_tracks(&v),
             }
@@ -1184,7 +1232,7 @@ fn PlayerView(
             watch_direct(v.clone());
             let pick = sub_pick.get_untracked();
             if pick >= 0 {
-                spawn_local(async move { show_subtitle(&l, &v, pick, sub_pick).await });
+                spawn_local(async move { show_subtitle(&l, &v, pick, sub_pick, sub_offset).await });
             }
         } else {
             convert(v, sub_pick.get_untracked(), true);
@@ -1206,6 +1254,7 @@ fn PlayerView(
         };
         original.set(Some(l.info.clone()));
         let session = l.srv.session().clone();
+        sub_offset.set(crate::offsets::get(&session, &l.item.id));
         // The title's choice (or the settings'), once per title.
         let (audio, sub) = if sub_pick.get_untracked() < 0 && audio_pick.get_untracked().is_none() {
             start_tracks(&l, &prefs)
@@ -1224,7 +1273,7 @@ fn PlayerView(
             watch_direct(v.clone());
             if let Some(i) = sub {
                 sub_pick.set(i);
-                spawn_local(async move { show_subtitle(&l, &v, i, sub_pick).await });
+                spawn_local(async move { show_subtitle(&l, &v, i, sub_pick, sub_offset).await });
             }
         } else {
             // Converted: the server must know the tracks before it starts (it would add its
@@ -1931,8 +1980,20 @@ fn PlayerView(
         {
             return convert(v, pick, true);
         }
-        spawn_local(async move { show_subtitle(&l, &v, pick, sub_pick).await });
+        spawn_local(async move { show_subtitle(&l, &v, pick, sub_pick, sub_offset).await });
     };
+    // The subtitle offset, from the panel: applied at once, kept for this title (and shared).
+    let set_offset = move |ms: i32| {
+        let Some(Ok(l)) = loaded.get_untracked() else {
+            return;
+        };
+        let ms = crate::offsets::set(l.srv.session(), &l.item.id, ms);
+        sub_offset.set(ms);
+        if let Some(v) = video.get_untracked() {
+            shift_cues(&v, ms);
+        }
+    };
+    let step_offset = move |by: i32| set_offset(sub_offset.get_untracked() + by);
     let start_together = move |_| {
         let Some(Ok(l)) = loaded.get_untracked() else {
             return;
@@ -2225,6 +2286,15 @@ fn PlayerView(
             </div>
             // Audio, subtitles & quality: a panel on the right, like the apps'.
             {move || panel.get().then(|| {
+                // The offset only for subtitles the page draws (not those burned in the picture).
+                let drawn = loaded.with(|l| match l {
+                    Some(Ok(l)) => {
+                        let now = sub_pick.get_untracked();
+                        now >= 0 && text_subtitles(l).iter().any(|(i, _)| *i == now)
+                    }
+                    _ => false,
+                });
+                let minus = NodeRef::<leptos::html::Button>::new();
                 let (audio, default, subs) = loaded.with(|l| match l {
                     Some(Ok(l)) => {
                         let src = l.info.sources.first();
@@ -2271,6 +2341,39 @@ fn PlayerView(
                                 }).collect_view()}
                             }
                         }
+                        // Subtitles out of step with the voices: − earlier, + later (← and → too).
+                        {drawn.then(|| view! {
+                            <div class="sub-look">
+                                <div class="prow plook" role="group" aria-label=tr!("Subtitle offset")
+                                    on:keydown=move |ev| {
+                                        let by = match ev.key().as_str() {
+                                            "ArrowLeft" => -crate::offsets::STEP_MS,
+                                            "ArrowRight" => crate::offsets::STEP_MS,
+                                            _ => return,
+                                        };
+                                        ev.prevent_default();
+                                        step_offset(by);
+                                    }>
+                                    <span>{tr!("Subtitle offset")}</span>
+                                    <span class="pstep">
+                                        <button node_ref=minus aria-label=tr!("Subtitles earlier") title=tr!("Subtitles earlier")
+                                            disabled=move || sub_offset.get() <= -crate::offsets::MAX_MS
+                                            on:click=move |_| step_offset(-crate::offsets::STEP_MS)>"\u{2212}"</button>
+                                        <output aria-live="polite">{move || crate::offsets::label(sub_offset.get())}</output>
+                                        <button aria-label=tr!("Subtitles later") title=tr!("Subtitles later")
+                                            disabled=move || sub_offset.get() >= crate::offsets::MAX_MS
+                                            on:click=move |_| step_offset(crate::offsets::STEP_MS)>"+"</button>
+                                    </span>
+                                    {move || (sub_offset.get() != 0).then(|| view! {
+                                        <button class="preset" on:click=move |_| {
+                                            set_offset(0);
+                                            // This button goes: the focus stays in the row.
+                                            if let Some(b) = minus.get_untracked() { let _ = b.focus(); }
+                                        }>{tr!("Reset")}</button>
+                                    })}
+                                </div>
+                            </div>
+                        })}
                         // The subtitle look, as in Settings: one row each.
                         <h3>{tr!("Subtitle look")}</h3>
                         <div class="sub-look">
