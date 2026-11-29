@@ -6564,6 +6564,14 @@ msgid "This passkey isn't known here."
 msgstr "Cette clé d'accès n'est pas connue ici."
 
 #: web/src/account.rs
+msgid "Signing in with your Jellyfin login?"
+msgstr "Vous vous connectez avec votre identifiant Jellyfin ?"
+
+#: web/src/account.rs
+msgid "Use it here"
+msgstr "Utilisez-le ici"
+
+#: web/src/account.rs
 msgid "Use a passkey"
 msgstr "Utiliser une clé d'accès"
 
@@ -6573,12 +6581,12 @@ msgid "Sign in with Pocket ID"
 msgstr "Se connecter avec Pocket ID"
 
 #: web/src/account.rs
-msgid "No account yet?"
-msgstr "Pas encore de compte ?"
+msgid "Sign in with a code from another device"
+msgstr "Se connecter avec un code d'un autre appareil"
 
 #: web/src/account.rs
-msgid "Create one with an invitation"
-msgstr "Créez-en un avec une invitation"
+msgid "I only have a Jellyfin or Plex login"
+msgstr "J'ai seulement un identifiant Jellyfin ou Plex"
 
 #: web/src/account.rs
 msgid "This browser can't do this. Use your password."
@@ -6605,7 +6613,6 @@ msgid "It was already used, ended or expired. Ask the person who invited you for
 msgstr "Elle a déjà été utilisée, terminée ou a expiré. Demandez-en une nouvelle à la personne qui vous a invité."
 
 #: web/src/account.rs
-#: web/src/signin.rs
 msgid "Create an AlwyWatch account"
 msgstr "Créer un compte AlwyWatch"
 
@@ -6674,8 +6681,16 @@ msgid "No invitation needed."
 msgstr "Pas besoin d'invitation."
 
 #: web/src/account.rs
-msgid "This server doesn't accept new accounts without an invitation. Ask its owner for one, or sign in with your Jellyfin or Plex login."
-msgstr "Ce serveur n'accepte pas de nouveaux comptes sans invitation. Demandez-en une à la personne qui gère votre serveur, ou connectez-vous avec vos identifiants Jellyfin ou Plex."
+msgid "You need an invitation"
+msgstr "Il vous faut une invitation"
+
+#: web/src/account.rs
+msgid "Accounts are created from an invitation link. Ask the person who runs this server for one."
+msgstr "Les comptes se créent à partir d'un lien d'invitation. Demandez-en un à la personne qui gère ce serveur."
+
+#: web/src/account.rs
+msgid "Got a code instead of a link?"
+msgstr "Vous avez un code plutôt qu'un lien ?"
 
 #: web/src/account.rs
 msgid "This sign-in link wasn't started here: sign in again."
@@ -7032,10 +7047,6 @@ msgstr "Modes de connexion, appareils connectés, suppression du compte"
 #: web/src/account.rs
 msgid "Your name and picture come with you, and you get Leaving soon and watch together. Settings stay in this browser."
 msgstr "Votre nom et votre photo vous suivent, et vous avez Bientôt supprimés et le visionnage ensemble. Les réglages restent dans ce navigateur."
-
-#: web/src/account.rs
-msgid "Create an account"
-msgstr "Créer un compte"
 
 #: web/src/account.rs
 msgid "Plex account: sign out and sign in again to use requests, Leaving soon and watch together."
@@ -8309,12 +8320,12 @@ msgid "Your name and picture, Leaving soon and watch together"
 msgstr "Votre nom et votre photo, Bientôt supprimés et le visionnage ensemble"
 
 #: web/src/signin.rs
-msgid "If someone invited you"
-msgstr "Si quelqu'un vous a invité"
-
-#: web/src/signin.rs
 msgid "No AlwyWatch account: your logins and settings stay in this browser"
 msgstr "Sans compte AlwyWatch : vos identifiants et réglages restent dans ce navigateur"
+
+#: web/src/signin.rs
+msgid "Use the username and password you chose from your invitation."
+msgstr "Utilisez le nom d'utilisateur et le mot de passe choisis avec votre invitation."
 
 #: web/src/signin.rs
 msgid "With your Jellyfin or Plex login, or below with your AlwyWatch account."
@@ -9190,6 +9201,21 @@ msgstr "Met en pause quand l'écran n'a pas été touché pendant cette durée."
 #: ios/AlwyWatch/Sync.swift
 msgid "Keep AlwyWatch open until it ends: iOS pauses it shortly after you leave the app."
 msgstr "Gardez AlwyWatch ouvert jusqu'à la fin : iOS le met en pause peu après que vous quittez l'app."
+
+#~ msgid "No account yet?"
+#~ msgstr "Pas encore de compte ?"
+
+#~ msgid "Create one with an invitation"
+#~ msgstr "Créez-en un avec une invitation"
+
+#~ msgid "This server doesn't accept new accounts without an invitation. Ask its owner for one, or sign in with your Jellyfin or Plex login."
+#~ msgstr "Ce serveur n'accepte pas de nouveaux comptes sans invitation. Demandez-en une à la personne qui gère votre serveur, ou connectez-vous avec vos identifiants Jellyfin ou Plex."
+
+#~ msgid "Create an account"
+#~ msgstr "Créer un compte"
+
+#~ msgid "If someone invited you"
+#~ msgstr "Si quelqu'un vous a invité"
 
 #~ msgid "Type the AlwyWatch address the person who runs your server gave you with your invitation."
 #~ msgstr "Saisissez l'adresse AlwyWatch que vous a donnée la personne qui gère votre serveur avec votre invitation."
