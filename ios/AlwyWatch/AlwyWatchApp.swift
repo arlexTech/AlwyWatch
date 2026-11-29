@@ -23,6 +23,8 @@ struct AlwyWatchApp: App {
                     WhoIsWatchingView()
                 }
             }
+            // Every screen again in a newly chosen language (tr() is read while building them).
+            .id(host.language)
             .environmentObject(host.model)
             .environmentObject(host)
             .preferredColorScheme(.dark)

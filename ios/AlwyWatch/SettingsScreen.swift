@@ -498,6 +498,7 @@ private struct AudioSettings: View {
 
 private struct DeviceSettings: View {
     @EnvironmentObject var model: AppModel
+    @EnvironmentObject var host: ProfileHost
     @State private var language = I18n.choice
     @State private var cacheBytes: UInt64 = 0
 
@@ -510,6 +511,7 @@ private struct DeviceSettings: View {
             .onChange(of: language) { code in
                 I18n.choose(code)
                 model.reload()
+                host.language = I18n.language
             }
         }
         Section {

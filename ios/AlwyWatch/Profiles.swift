@@ -164,6 +164,8 @@ final class ProfileHost: ObservableObject {
     @Published private(set) var model: AppModel
     /// The profile was picked (and its PIN checked): the app shows.
     @Published var open: Bool
+    /// The app's language: a change builds every screen again in it (AlwyWatchApp).
+    @Published var language = I18n.language
 
     init() {
         let current = ProfileStore.current
