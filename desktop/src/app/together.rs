@@ -87,7 +87,14 @@ pub(super) fn media_title(m: &TogetherMedia) -> String {
         return tr!("Nothing chosen yet");
     }
     match (&m.series_title, m.season, m.episode) {
-        (Some(s), Some(se), Some(ep)) => format!("{s} S{se} · E{ep}"),
+        (Some(s), Some(se), Some(ep)) => {
+            tr!(
+                "{show} S{season} · E{episode}",
+                show = s,
+                season = se,
+                episode = ep
+            )
+        }
         _ => m.title.clone(),
     }
 }
