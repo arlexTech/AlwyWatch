@@ -40,7 +40,7 @@ struct DashboardView: View {
                         TimeChart(title: tr("CPU"), samples: l.samples, series: [
                             .init(name: tr("Server"), color: DashColors.local) { $0.cpu.map(Double.init) },
                         ], top: 100, format: pct)
-                        TimeChart(title: l.ramTotalMb > 0 ? "\(tr("RAM")) · \(Int((Double(l.ramTotalMb) / 1024).rounded())) GB" : tr("RAM"), samples: l.samples, series: [
+                        TimeChart(title: l.ramTotalMb > 0 ? "\(tr("RAM")) · \(tr("{size} GB", ["size": Int((Double(l.ramTotalMb) / 1024).rounded())]))" : tr("RAM"), samples: l.samples, series: [
                             .init(name: tr("Server"), color: DashColors.remote) { $0.ram.map(Double.init) },
                         ], top: 100, format: pct)
                     } else if liveError == nil {
@@ -75,7 +75,7 @@ struct DashboardView: View {
                     live = l
                     liveError = nil
                 } catch {
-                    liveError = error.localizedDescription
+                    liveError = message(error)
                 }
                 try? await Task.sleep(nanoseconds: 5_000_000_000)
             }
@@ -87,7 +87,7 @@ struct DashboardView: View {
             do {
                 stats = try await model.core.keepAdminDashboardStats(server: server, days: UInt32(days), tz: tz)
             } catch {
-                statsError = error.localizedDescription
+                statsError = message(error)
             }
         }
     }
@@ -127,7 +127,7 @@ struct DashboardView: View {
         if !st.since.isEmpty {
             let names = Dictionary((live?.servers ?? []).map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
             Text(st.since.map {
-                tr("{server}: history since {date}", ["server": names[$0.serverId] ?? "", "date": Date(timeIntervalSince1970: TimeInterval($0.since)).formatted(date: .abbreviated, time: .omitted)])
+                tr("{server}: history since {date}", ["server": names[$0.serverId] ?? "", "date": Date(timeIntervalSince1970: TimeInterval($0.since)).formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(I18n.locale))])
             }.joined(separator: " · ")).font(.footnote).foregroundStyle(Palette.muted)
         }
         Panel(title: tr("Top users"), note: nil) {
@@ -170,7 +170,7 @@ private func problemText(_ p: String) -> String {
 }
 
 private func mbps(_ kbps: UInt64) -> String {
-    kbps >= 1000 ? String(format: "%.1f Mbps", Double(kbps) / 1000) : "\(kbps) kbps"
+    kbps >= 1000 ? tr("{rate} Mb/s", ["rate": formatDecimal(Double(kbps) / 1000)]) : tr("{rate} kb/s", ["rate": kbps])
 }
 
 private func pct(_ v: Double) -> String { String(format: "%.0f %%", v) }

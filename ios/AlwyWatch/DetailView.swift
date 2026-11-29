@@ -163,7 +163,7 @@ struct DetailView: View {
         if let r = item.officialRating { parts.append(r) }
         if let r = item.runtimeMs, r > 0, item.kind != .series { parts.append(formatRuntime(Int64(r))) }
         if item.kind == .series, let c = item.childCount { parts.append(trn("{n} season", "{n} seasons", Int(c))) }
-        if let c = item.communityRating { parts.append(String(format: "★ %.1f", c)) }
+        if let c = item.communityRating { parts.append("★ " + formatDecimal(Double(c))) }
         return parts.joined(separator: " · ")
     }
 
