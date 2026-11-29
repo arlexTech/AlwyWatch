@@ -102,6 +102,8 @@ async fn search_encodes_query_and_maps_results() {
     let s = MockServer::start().await;
     Mock::given(path("/api/v1/search"))
         .and(query_param("query", "the bear"))
+        // TMDB text in the app's language.
+        .and(query_param("language", "en"))
         .and(header("cookie", "connect.sid=x"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({"page": 1, "results": [
             {"id": 136315, "mediaType": "tv", "name": "The Bear", "firstAirDate": "2022-06-23",
@@ -275,6 +277,7 @@ async fn expired_session_is_unauthorized() {
 async fn title_page_and_saga() {
     let s = MockServer::start().await;
     Mock::given(path("/api/v1/movie/940721"))
+        .and(query_param("language", "en"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({
             "id": 940721, "title": "Godzilla Minus One", "releaseDate": "2023-11-03", "runtime": 125,
             "tagline": "Postwar Japan.", "overview": "...", "genres": [{"name": "Action"}], "voteAverage": 7.7,
@@ -285,6 +288,7 @@ async fn title_page_and_saga() {
         .mount(&s)
         .await;
     Mock::given(path("/api/v1/collection/1268"))
+        .and(query_param("language", "en"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({
             "id": 1268, "name": "Godzilla (Reiwa)", "parts": [
                 {"id": 2, "title": "Later", "releaseDate": "2026-01-01"},
