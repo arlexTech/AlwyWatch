@@ -779,8 +779,20 @@ fn PlayerView(
     // The side panels: audio, subtitles & quality; who watches together.
     let panel = RwSignal::new(false);
     let room_panel = RwSignal::new(false);
+    // The last way the focus moved: a pointer (click, tap) or Tab. Chrome shows a button
+    // clicked with the mouse as keyboard-focused (`:focus-visible`) once any key is pressed,
+    // and a panel closed with Escape gives its button the focus back: neither was reached with
+    // the keyboard, so Space still pauses there.
+    let by_pointer = StoredValue::new(false);
+    let pointer = window_event_listener(leptos::ev::pointerdown, move |_| {
+        by_pointer.set_value(true);
+    });
+    on_cleanup(move || pointer.remove());
     let keys = window_event_listener(leptos::ev::keydown, move |ev| {
         pressed();
+        if ev.key() == "Tab" {
+            by_pointer.set_value(false);
+        }
         // Text fields only: the seek bar and the volume keep the player's keys.
         let typing = ev
             .target()
@@ -832,15 +844,18 @@ fn PlayerView(
                 let Some(v) = video.get_untracked() else {
                     return;
                 };
-                // A button reached with the keyboard, or the video itself, already answers
-                // Space. One last clicked with the mouse does not: Space still pauses (not
-                // full screen or Close again).
+                // A button reached with the keyboard (Tab), or the video itself, already
+                // answers Space. One clicked with the mouse (or given the focus back after a
+                // panel opened with it) does not: Space still pauses (not Mute, full screen or
+                // Close again).
                 let on_control = ev
                     .target()
                     .and_then(|t| t.dyn_into::<web_sys::HtmlElement>().ok())
                     .is_some_and(|e| match e.tag_name().as_str() {
                         "VIDEO" => true,
-                        "BUTTON" | "A" => e.matches(":focus-visible").unwrap_or(true),
+                        "BUTTON" | "A" => {
+                            !by_pointer.get_value() && e.matches(":focus-visible").unwrap_or(true)
+                        }
                         _ => false,
                     });
                 if k == " " && on_control {
