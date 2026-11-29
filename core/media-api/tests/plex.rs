@@ -133,6 +133,8 @@ async fn library_items_and_guid_mapping() {
         .and(query_param("X-Plex-Container-Start", "0"))
         .and(query_param("sort", "addedAt:desc"))
         .and(header("X-Plex-Token", "server-token"))
+        // Track titles and the like in the app's language.
+        .and(header("X-Plex-Language", "en"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({"MediaContainer": {
             "totalSize": 776, "offset": 0,
             "Metadata": [{

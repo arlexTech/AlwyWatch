@@ -32,6 +32,9 @@ fn apply(mut req: RequestBuilder, headers: &[Header]) -> RequestBuilder {
         req = req.header(&h.name, &h.value);
     }
     req.header("Accept", "application/json")
+        // Plex words its own text (stream titles such as "Français (AAC Stereo)", library
+        // names it generates) in this language. Read per request: the language can change.
+        .header("X-Plex-Language", i18n::language())
 }
 
 // ---------------------------------------------------------------------------------------------
