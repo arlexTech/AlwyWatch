@@ -1132,12 +1132,26 @@ private fun ThemeMusic(
     LaunchedEffect(itemId, enabled) {
         if (enabled) request = runCatching { core.themeSong(account, itemId) }.getOrNull()
     }
-    val req = request ?: return
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     // Stopped (the video player on top, the app in the background): released, not only
     // paused, or its buffers and audio output stayed for the whole film.
-    val started by lifecycle.currentStateFlow.collectAsState()
-    if (!started.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) return
+    val state by lifecycle.currentStateFlow.collectAsState()
+    val started = state.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+    // Once the page was left for the player (or the app hidden), the theme is over for this
+    // visit: coming back after an episode does not play it from the start again.
+    var shown by remember(itemId) { mutableStateOf(false) }
+    var over by androidx.compose.runtime.saveable
+        .rememberSaveable(itemId) { mutableStateOf(false) }
+    LaunchedEffect(started) {
+        if (started) {
+            shown = true
+        } else if (shown) {
+            over = true
+        }
+    }
+    val req = request ?: return
+    // Never over a video (one in picture-in-picture while the app is reopened).
+    if (!started || over || be.alwyapps.watch.player.PlayerActivity.alive) return
     androidx.compose.runtime.DisposableEffect(req) {
         val http =
             androidx.media3.datasource.DefaultHttpDataSource

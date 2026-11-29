@@ -175,6 +175,7 @@ class PlayerActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        open.intValue++
         account = intent.getStringExtra(EXTRA_ACCOUNT) ?: return finish()
         itemId = intent.getStringExtra(EXTRA_ITEM) ?: return finish()
         val roomCode = intent.getStringExtra(EXTRA_ROOM)
@@ -2109,6 +2110,7 @@ class PlayerActivity : ComponentActivity() {
         if (::view.isInitialized) view.player = null
         player?.release()
         player = null
+        open.intValue--
         super.onDestroy()
     }
 
@@ -2176,6 +2178,11 @@ class PlayerActivity : ComponentActivity() {
     }
 
     companion object {
+        private val open = androidx.compose.runtime.mutableIntStateOf(0)
+
+        /** A player is open (full screen, behind the app or in picture-in-picture); observable. */
+        val alive: Boolean get() = open.intValue > 0
+
         private const val PIP_ACTION = "be.alwyapps.watch.player.PIP"
         private const val PIP_EXTRA = "do"
         private const val PIP_PLAY = 1
