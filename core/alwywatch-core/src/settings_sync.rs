@@ -4,9 +4,10 @@
 //! per-app `DisplayPreferences`, free key/values: nothing to deploy). Per setting, the newer
 //! change wins (each carries its time).
 //!
-//! Only what is about the viewer travels (languages, subtitle mode, skip choices, per-title
-//! tracks, titles taken out of Continue watching, which servers the home shows); what depends on the screen or the hardware stays on
-//! the device (refresh rate, passthrough, subtitle size, clock, scroll positions…).
+//! Only what is about the viewer travels (audio and subtitle languages, subtitle mode and look,
+//! skip choices, per-title tracks, titles taken out of Continue watching, which servers the
+//! home shows); what depends on the hardware stays on the device (refresh rate, passthrough,
+//! sound output, volume, clock, scroll positions…).
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -37,6 +38,8 @@ pub(crate) fn synced(key: &str) -> bool {
         "player.sub_mode",
         "player.sub_color",
         "player.sub_bg",
+        "player.sub_size",
+        "player.sub_raised",
         "ui.combined",
         "ui.preferred_account",
         "ui.theme_music",
@@ -278,7 +281,13 @@ mod tests {
         assert!(synced("hidden.jellyfin:1:2.345"));
         assert!(synced("ui.combined"));
         assert!(!synced("player.match_rate"));
-        assert!(!synced("player.sub_size"));
+        // Audio and subtitles follow the viewer; the sound hardware doesn't.
+        assert!(synced("player.audio_lang"));
+        assert!(synced("player.sub_size"));
+        assert!(synced("player.sub_raised"));
+        assert!(!synced("player.spdif"));
+        assert!(!synced("player.audio_device"));
+        assert!(!synced("player.volume"));
         assert!(!synced("ui.clock"));
         assert!(!synced("ui.scroll.home"));
         assert!(!synced("settings_sync.meta"));

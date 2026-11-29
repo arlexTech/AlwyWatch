@@ -2456,7 +2456,7 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
-#: desktop/ui/app.slint
+#: web/src/prefs.rs
 msgid "Size"
 msgstr ""
 
@@ -4928,25 +4928,25 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: desktop/src/app.rs
-#: ios/AlwyWatch/SettingsScreen.swift
+#: web/src/prefs.rs
 msgid "Small"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: desktop/src/app.rs
-#: ios/AlwyWatch/SettingsScreen.swift
+#: web/src/prefs.rs
 msgid "Normal"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: desktop/src/app.rs
-#: ios/AlwyWatch/SettingsScreen.swift
+#: web/src/prefs.rs
 msgid "Large"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: desktop/src/app.rs
-#: ios/AlwyWatch/SettingsScreen.swift
+#: web/src/prefs.rs
 msgid "Huge"
 msgstr ""
 
@@ -4981,8 +4981,8 @@ msgid "Otherwise a dark outline keeps them readable."
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: web/src/prefs.rs
 #: desktop/ui/app.slint
-#: ios/AlwyWatch/SettingsScreen.swift
 msgid "Raise subtitles"
 msgstr ""
 
@@ -8082,10 +8082,6 @@ msgstr ""
 
 #: web/src/prefs.rs
 msgid "Subtitles the browser can't draw (styled or image ones) are added to the picture by the server. A movie's or show's own choice, made here or in the apps, comes first."
-msgstr ""
-
-#: web/src/prefs.rs
-msgid "The size follows the browser's own caption settings."
 msgstr ""
 
 #: web/src/profile.rs

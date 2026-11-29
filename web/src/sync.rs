@@ -44,6 +44,8 @@ fn local_values(p: &PlayerPrefs) -> Vec<(&'static str, String)> {
         ("player.still_watching", p.still_watching_h.to_string()),
         ("player.sub_color", p.sub_color.clone()),
         ("player.sub_bg", flag(p.sub_bg)),
+        ("player.sub_size", p.sub_size.clone()),
+        ("player.sub_raised", flag(p.sub_raised)),
         ("ui.menu_libs", p.menu_libs.join(",")),
         ("ui.menu_hidden", p.menu_hidden.join(",")),
         ("together.others_title", flag(p.together.change_title)),
@@ -79,6 +81,11 @@ fn apply(p: &mut PlayerPrefs, key: &str, v: &str) -> bool {
         }
         "player.sub_color" => p.sub_color = v.to_owned(),
         "player.sub_bg" => p.sub_bg = v == "1",
+        "player.sub_size" => match v {
+            "small" | "normal" | "large" | "huge" => p.sub_size = v.to_owned(),
+            _ => return false,
+        },
+        "player.sub_raised" => p.sub_raised = v == "1",
         "ui.menu_libs" | "ui.menu_hidden" => {
             let ids = v
                 .split(',')

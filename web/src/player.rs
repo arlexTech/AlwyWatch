@@ -614,6 +614,7 @@ fn PlayerView(
         (prefs.auto_skip_intro, prefs.auto_next, prefs.countdown_s);
     let (seek_back_s, seek_forward_s) = (prefs.seek_back_s.max(1), prefs.seek_forward_s.max(1));
     let (sub_yellow, sub_box) = (prefs.sub_color == "yellow", prefs.sub_bg);
+    let (sub_size, sub_raised) = (prefs.sub_size.clone(), prefs.sub_raised);
     let still_h = prefs.still_watching_h;
     // Opened by hand: that's a press. Opened by the countdown: the time keeps counting.
     if !CHAINED.with(|c| c.replace(false)) || LAST_INPUT.with(|l| l.get()) == 0.0 {
@@ -1903,8 +1904,8 @@ fn PlayerView(
         idle.get() && countdown.get().is_none() && now - at > 10_000.0
     });
     view! {
-        <div class="player" node_ref=shell class:idle=move || idle.get()
-            class:sub-yellow=sub_yellow class:sub-box=sub_box
+        <div class=format!("player sub-{sub_size}") node_ref=shell class:idle=move || idle.get()
+            class:sub-yellow=sub_yellow class:sub-box=sub_box class:sub-raised=sub_raised
             on:mousemove=move |_| wake() on:touchstart=move |_| { pressed(); wake() } on:keydown=move |_| { pressed(); wake() }
             on:pointerdown=move |_| pressed()
             on:focusin=move |_| wake()>

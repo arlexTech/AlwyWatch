@@ -123,6 +123,11 @@ AlwyWatch") opens on three cards:
    On the web too: "No AlwyWatch account: your logins and settings stay in this browser" (the
    profile is never linked to the AlwyWatch server by itself; "Connect to AlwyWatch" does it).
 
+Synced settings (`core/alwywatch-core/src/settings_sync.rs`): audio and subtitle languages,
+subtitle mode, colour, background, size and raising, the tracks picked per title, skipping and
+resuming, the menu's libraries and watch together rights. The sound hardware stays per device
+(passthrough, sound output, volume), as do the refresh rate and the clock.
+
 The web syncs fewer settings than the apps (playback preferences and the server list, through
 the AlwyWatch account only), so its first card reads "Your name and picture, Leaving soon and
 watch together".
