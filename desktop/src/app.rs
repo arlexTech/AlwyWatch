@@ -494,7 +494,12 @@ impl App {
     }
 
     fn refresh_downloads(&self) {
-        let gb = |b: u64| tr!("{size} GB", size = format!("{:.1}", b as f64 / 1e9));
+        let gb = |b: u64| {
+            tr!(
+                "{size} GB",
+                size = crate::localtime::decimal(b as f64 / 1e9, 1)
+            )
+        };
         let rows: Vec<DownloadRow> = self
             .core
             .downloads()
@@ -1673,7 +1678,10 @@ impl App {
                     tr!("{minutes} min", minutes = m)
                 }
             }));
-            meta.extend(t.rating.map(|r| format!("★ {r:.1}")));
+            meta.extend(
+                t.rating
+                    .map(|r| format!("★ {}", crate::localtime::decimal(f64::from(r), 1))),
+            );
             let prev = ui.get_seerr_title();
             ui.set_seerr_title(SeerrPage {
                 key: sstr(&key),
@@ -3066,7 +3074,10 @@ impl App {
         let episode = i.kind == ItemKind::Episode;
         let mut meta = vec![item_subtitle(i)];
         meta.extend(i.official_rating.clone());
-        meta.extend(i.community_rating.map(|r| format!("★ {r:.1}")));
+        meta.extend(
+            i.community_rating
+                .map(|r| format!("★ {}", crate::localtime::decimal(f64::from(r), 1))),
+        );
         meta.extend(i.genres.first().cloned());
         meta.retain(|m| !m.is_empty());
         Detail {
@@ -6039,7 +6050,7 @@ impl App {
             error: SharedString::new(),
             key: sstr("t"),
             title: sstr("Kept until 2 people have watched it"),
-            detail: sstr("In “Old movies” · date 23 Nov 2026 · kept by 2 until watched"),
+            detail: sstr("In “Old movies” · date 23 Nov 2026 · kept until watched by 2 people"),
             choice: sstr("You haven't chosen anything"),
             voted: false,
         });
@@ -6841,22 +6852,27 @@ fn keep_detail(e: &LeavingItem) -> String {
         parts.push(tr!("date {date}", date = medium_date(d)));
     }
     let c = &e.counts;
-    let mut keepers: Vec<String> = vec![];
+    // One whole phrase per kind of keep (no sentence built from pieces).
     if c.forever > 0 {
-        keepers.push(trn!("{n} forever", "{n} forever", c.forever));
+        parts.push(trn!(
+            "kept forever by {n} person",
+            "kept forever by {n} people",
+            c.forever
+        ));
     }
     if c.until_watched > 0 {
-        keepers.push(trn!(
-            "{n} until watched",
-            "{n} until watched",
+        parts.push(trn!(
+            "kept until watched by {n} person",
+            "kept until watched by {n} people",
             c.until_watched
         ));
     }
     if c.days > 0 {
-        keepers.push(trn!("{n} for a while", "{n} for a while", c.days));
-    }
-    if !keepers.is_empty() {
-        parts.push(tr!("kept by {people}", people = keepers.join(", ")));
+        parts.push(trn!(
+            "kept for a while by {n} person",
+            "kept for a while by {n} people",
+            c.days
+        ));
     }
     let s = parts.join(" · ");
     let mut chars = s.chars();
@@ -6866,38 +6882,9 @@ fn keep_detail(e: &LeavingItem) -> String {
     }
 }
 
-/// "22 Nov 2026" (UTC; the day is what matters).
+/// "22 Nov 2026", the local day.
 fn medium_date(ts: i64) -> String {
-    // Civil from days (Howard Hinnant's algorithm).
-    let z = ts.div_euclid(86_400) + 719_468;
-    let era = z.div_euclid(146_097);
-    let doe = z - era * 146_097;
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let day = doy - (153 * mp + 2) / 5 + 1;
-    let month = if mp < 10 { mp + 3 } else { mp - 9 };
-    let year = yoe + era * 400 + i64::from(month <= 2);
-    let month = match month {
-        1 => tr!("Jan"),
-        2 => tr!("Feb"),
-        3 => tr!("Mar"),
-        4 => tr!("Apr"),
-        5 => tr!("May"),
-        6 => tr!("Jun"),
-        7 => tr!("Jul"),
-        8 => tr!("Aug"),
-        9 => tr!("Sep"),
-        10 => tr!("Oct"),
-        11 => tr!("Nov"),
-        _ => tr!("Dec"),
-    };
-    tr!(
-        "{day} {month} {year}",
-        day = day,
-        month = month,
-        year = year
-    )
+    crate::localtime::medium(ts)
 }
 
 async fn async_sleep(d: Duration) {
@@ -7146,8 +7133,10 @@ mod keep_panel_tests {
 
     #[test]
     fn dates_and_saga_labels() {
-        assert_eq!(medium_date(0), "1 Jan 1970");
-        assert_eq!(medium_date(1_795_392_000), "23 Nov 2026");
+        assert_eq!(crate::localtime::civil_medium(1970, 1, 1), "1 Jan 1970");
+        assert_eq!(crate::localtime::civil_medium(2026, 11, 23), "23 Nov 2026");
+        // Noon UTC: the same day in nearly every time zone.
+        assert!(medium_date(1_795_392_000 + 43_200).ends_with(" 2026"));
         assert_eq!(saga_label("Alien"), "Saga · Alien");
         assert_eq!(saga_label("Very Bad Trip - Saga"), "Very Bad Trip - Saga");
         assert_eq!(saga_label("Star Wars Collection"), "Star Wars Collection");
@@ -7164,7 +7153,10 @@ mod keep_panel_tests {
         e.counts.forever = 1;
         assert_eq!(keep_policy(&e, "x"), "Kept until 2 people have watched it");
         assert!(keep_detail(&e).starts_with("In “Old movies” · date "));
-        assert!(keep_detail(&e).ends_with(" · kept by 1 forever, 2 until watched"));
+        assert!(
+            keep_detail(&e)
+                .ends_with(" · kept forever by 1 person · kept until watched by 2 people")
+        );
         let paused = entry(Protection::None, false, Some(10));
         assert_eq!(keep_policy(&paused, "x"), "On the deletion list");
         assert_eq!(

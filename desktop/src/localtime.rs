@@ -67,11 +67,62 @@ pub fn utc_offset_minutes() -> i32 {
     ((local - now) / 60) as i32
 }
 
-/// The local date of unix time `t`, `YYYY-MM-DD`.
-pub fn date(t: i64) -> String {
+/// "22 Nov 2026" in the app's language, the local day of unix time `t`.
+pub fn medium(t: i64) -> String {
     match fields(t) {
-        Some(tm) => format!("{:04}-{:02}-{:02}", tm[5] + 1900, tm[4] + 1, tm[3]),
+        Some(tm) => civil_medium(i64::from(tm[5]) + 1900, (tm[4] + 1) as u32, tm[3] as u32),
         None => String::new(),
+    }
+}
+
+/// "3 Nov 2026" for a `YYYY-MM-DD` day (as the server sends history days), or it unchanged.
+pub fn medium_iso(iso: &str) -> String {
+    let mut p = iso.splitn(3, '-');
+    match (
+        p.next().and_then(|y| y.parse().ok()),
+        p.next().and_then(|m| m.parse().ok()),
+        p.next().and_then(|d| d.parse().ok()),
+    ) {
+        (Some(y), Some(m @ 1..=12), Some(d)) => civil_medium(y, m, d),
+        _ => iso.to_owned(),
+    }
+}
+
+/// "22 Nov 2026" in the app's language.
+pub fn civil_medium(year: i64, month: u32, day: u32) -> String {
+    let month = match month {
+        1 => i18n::tr!("Jan"),
+        2 => i18n::tr!("Feb"),
+        3 => i18n::tr!("Mar"),
+        4 => i18n::tr!("Apr"),
+        5 => i18n::tr!("May"),
+        6 => i18n::tr!("Jun"),
+        7 => i18n::tr!("Jul"),
+        8 => i18n::tr!("Aug"),
+        9 => i18n::tr!("Sep"),
+        10 => i18n::tr!("Oct"),
+        11 => i18n::tr!("Nov"),
+        _ => i18n::tr!("Dec"),
+    };
+    i18n::tr!(
+        "{day} {month} {year}",
+        day = day,
+        month = month,
+        year = year
+    )
+}
+
+/// `v` with `places` decimals, with the app language's decimal mark ("1,5" in French).
+pub fn decimal(v: f64, places: usize) -> String {
+    let s = format!("{v:.places$}");
+    // Languages writing a decimal point; the others (French, German…) a comma.
+    if matches!(
+        i18n::language(),
+        "en" | "ja" | "zh" | "ko" | "he" | "th" | "hi"
+    ) {
+        s
+    } else {
+        s.replace('.', ",")
     }
 }
 
@@ -89,6 +140,8 @@ mod tests {
         assert!(h < 24 && m < 60);
         assert!(super::clock_in(0).len() >= 4);
         assert!(super::utc_offset_minutes().abs() <= 14 * 60);
-        assert_eq!(super::date(0).len(), 10);
+        assert_eq!(super::medium_iso("2026-11-03"), "3 Nov 2026");
+        assert_eq!(super::medium_iso("soon"), "soon");
+        assert!(!super::medium(0).is_empty());
     }
 }
