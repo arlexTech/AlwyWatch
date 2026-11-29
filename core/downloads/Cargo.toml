@@ -12,6 +12,8 @@ publish.workspace = true
 uniffi = ["dep:uniffi"]
 
 [dependencies]
+# Reasons a download stopped, worded for the person.
+i18n = { workspace = true }
 net = { workspace = true }
 rusqlite = { workspace = true }
 serde = { workspace = true }

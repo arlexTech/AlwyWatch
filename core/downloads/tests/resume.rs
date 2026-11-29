@@ -390,7 +390,7 @@ async fn disk_full_pauses_keeps_part_and_resumes_after_freeing_space() {
     assert_eq!(m.run(id).await.unwrap(), DownloadState::PausedNoSpace);
     let d = m.get(id).unwrap();
     assert_eq!(d.state, DownloadState::PausedNoSpace);
-    assert_eq!(d.error.as_deref(), Some("disk full"));
+    assert_eq!(d.error.as_deref(), Some("Storage full"));
     let part = part_path(Path::new(&d.file_path));
     assert_eq!(
         std::fs::metadata(&part).unwrap().len(),

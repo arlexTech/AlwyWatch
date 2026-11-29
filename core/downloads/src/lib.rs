@@ -150,6 +150,9 @@ pub struct Download {
     pub owners: Vec<String>,
 }
 
+/// Errors of the manager. `Display` is English, with the technical detail, for debugging;
+/// what the person reads is [`Error::user_message`] (and, for a stored download, its
+/// [`Download::error`]), in the selected language.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Error {
     #[error("download not found")]
@@ -160,17 +163,135 @@ pub enum Error {
     Paused,
     #[error("server refused the download (HTTP {0})")]
     Refused(u16),
-    #[error("{0}")]
-    Transient(String),
-    #[error("{0}")]
-    Fatal(String),
+    /// Retried: why, for the person, then the detail.
+    #[error("{1}")]
+    Transient(Reason, String),
+    #[error("{1}")]
+    Fatal(Reason, String),
+}
+
+/// Why a download stopped, as the person is told. Stored as [`Reason::code`] and worded when
+/// read, so a change of language rewords it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Reason {
+    /// Lost connection, timeout, answer cut short.
+    Network,
+    /// The server failed for now (5xx, 429, 408).
+    Server(u16),
+    /// The server refused for good (4xx): signed out, not allowed, gone.
+    Refused(u16),
+    /// The server's answer made no sense (a 206 without a usable range).
+    BadAnswer,
+    /// The file changed on the server or could not be resumed: it starts over.
+    Restart,
+    NoSpace,
+    /// Writing the file failed for another reason than space.
+    Storage,
+    /// The app's own database.
+    App,
+}
+
+impl Reason {
+    /// The stored form: stable, never shown.
+    pub fn code(self) -> String {
+        match self {
+            Reason::Network => "network".into(),
+            Reason::Server(s) => format!("server:{s}"),
+            Reason::Refused(s) => format!("refused:{s}"),
+            Reason::BadAnswer => "bad-answer".into(),
+            Reason::Restart => "restart".into(),
+            Reason::NoSpace => "no-space".into(),
+            Reason::Storage => "storage".into(),
+            Reason::App => "app".into(),
+        }
+    }
+
+    /// Reads a stored code back; older rows hold English text, matched as well as can be
+    /// (anything unknown was a network problem).
+    pub fn from_code(code: &str) -> Reason {
+        let status = |s: &str| s.parse::<u16>().ok();
+        if let Some((kind, s)) = code.split_once(':')
+            && let Some(s) = status(s)
+        {
+            match kind {
+                "server" => return Reason::Server(s),
+                "refused" => return Reason::Refused(s),
+                _ => {}
+            }
+        }
+        match code {
+            "network" => Reason::Network,
+            "bad-answer" => Reason::BadAnswer,
+            "restart" => Reason::Restart,
+            "no-space" | "disk full" => Reason::NoSpace,
+            "storage" => Reason::Storage,
+            "app" => Reason::App,
+            legacy => {
+                let http = legacy
+                    .split("HTTP ")
+                    .nth(1)
+                    .and_then(|r| status(r.get(..3)?));
+                match http {
+                    Some(s) if legacy.contains("refused") => Reason::Refused(s),
+                    Some(s) => Reason::Server(s),
+                    None if legacy.starts_with("database") => Reason::App,
+                    None => Reason::Network,
+                }
+            }
+        }
+    }
+
+    /// In the selected language. Statuses stay as "HTTP <status>" (apps read them back).
+    pub fn text(self) -> String {
+        use i18n::tr;
+        match self {
+            Reason::Network => tr!("Network problem"),
+            Reason::Server(status) => {
+                tr!("The server had a problem (HTTP {status})", status = status)
+            }
+            Reason::Refused(status) => tr!(
+                "The server refused the download (HTTP {status})",
+                status = status
+            ),
+            Reason::BadAnswer => tr!("The server sent an answer this app can't read"),
+            Reason::Restart => tr!("The file changed on the server: starting over"),
+            Reason::NoSpace => tr!("Storage full"),
+            Reason::Storage => tr!("Couldn't write the file on this device"),
+            Reason::App => tr!("Something went wrong in the app"),
+        }
+    }
+}
+
+impl Error {
+    /// The reason to tell the person (none for a pause or a missing download).
+    pub fn reason(&self) -> Option<Reason> {
+        match self {
+            Error::NotFound | Error::Paused => None,
+            Error::NoSpace => Some(Reason::NoSpace),
+            Error::Refused(s) => Some(Reason::Refused(*s)),
+            Error::Transient(r, _) | Error::Fatal(r, _) => Some(*r),
+        }
+    }
+
+    /// What to show the person, in the selected language.
+    pub fn user_message(&self) -> String {
+        match self {
+            Error::NotFound => i18n::tr!("This download is no longer on this device."),
+            Error::Paused => i18n::tr!("Paused"),
+            e => e.reason().map(Reason::text).unwrap_or_default(),
+        }
+    }
+
+    fn code(&self) -> String {
+        self.reason().map(Reason::code).unwrap_or_default()
+    }
 }
 
 pub type Result<T, E = Error> = std::result::Result<T, E>;
 
 impl From<rusqlite::Error> for Error {
     fn from(e: rusqlite::Error) -> Self {
-        Error::Fatal(format!("database: {e}"))
+        Error::Fatal(Reason::App, format!("database: {e}"))
     }
 }
 
@@ -178,7 +299,7 @@ fn io_err(e: io::Error) -> Error {
     if is_disk_full(&e) {
         Error::NoSpace
     } else {
-        Error::Fatal(e.to_string())
+        Error::Fatal(Reason::Storage, e.to_string())
     }
 }
 
@@ -453,7 +574,9 @@ impl Downloads {
                 state: DownloadState::parse(&r.get::<_, String>(5)?),
                 downloaded: live.get(&id).copied().unwrap_or(offset).max(offset),
                 total: r.get::<_, Option<i64>>(7)?.map(|t| t as u64),
-                error: r.get(8)?,
+                error: r
+                    .get::<_, Option<String>>(8)?
+                    .map(|c| Reason::from_code(&c).text()),
                 created_at: r.get(9)?,
                 episode: r.get::<_, Option<String>>(10)?.map(|series_id| EpisodeOf {
                     series_id,
@@ -722,7 +845,7 @@ impl Downloads {
             let outcome = self.attempt(id, &flag).await;
             // Counted while nothing moves: a long download on a shaky network that keeps
             // advancing between drops must not give up after a dozen of them.
-            if matches!(outcome, Err(Error::Transient(_)))
+            if matches!(outcome, Err(Error::Transient(..)))
                 && self.row(id).map(|r| r.offset > before).unwrap_or(false)
             {
                 failures = 0;
@@ -731,19 +854,24 @@ impl Downloads {
                 Ok(()) => break Ok(DownloadState::Completed),
                 Err(Error::Paused) => break Ok(DownloadState::Paused),
                 Err(Error::NoSpace) => {
-                    self.set_state(id, DownloadState::PausedNoSpace, Some("disk full"), &[])?;
+                    self.set_state(
+                        id,
+                        DownloadState::PausedNoSpace,
+                        Some(&Reason::NoSpace.code()),
+                        &[],
+                    )?;
                     break Ok(DownloadState::PausedNoSpace);
                 }
-                Err(Error::Transient(msg)) if failures + 1 >= self.retry.max_attempts => {
-                    self.set_state(id, DownloadState::Waiting, Some(&msg), &[])?;
+                Err(Error::Transient(why, _)) if failures + 1 >= self.retry.max_attempts => {
+                    self.set_state(id, DownloadState::Waiting, Some(&why.code()), &[])?;
                     break Ok(DownloadState::Waiting);
                 }
-                Err(Error::Transient(msg)) => {
+                Err(Error::Transient(why, _)) => {
                     let wait = self.retry.delay(failures);
                     failures += 1;
                     lock(&self.db).execute(
                         "UPDATE downloads SET error = ?2 WHERE id = ?1",
-                        params![id, msg],
+                        params![id, why.code()],
                     )?;
                     // Sleep in small steps so a pause is honoured quickly.
                     let deadline = tokio::time::Instant::now() + wait;
@@ -758,7 +886,7 @@ impl Downloads {
                     }
                 }
                 Err(e) => {
-                    self.set_state(id, DownloadState::Failed, Some(&e.to_string()), &[])?;
+                    self.set_state(id, DownloadState::Failed, Some(&e.code()), &[])?;
                     break Ok(DownloadState::Failed);
                 }
             }
@@ -807,7 +935,7 @@ impl Downloads {
         let mut res = req
             .send()
             .await
-            .map_err(|e| Error::Transient(e.to_string()))?;
+            .map_err(|e| Error::Transient(Reason::Network, e.to_string()))?;
         let status = res.status();
         let validator = res
             .headers()
@@ -822,13 +950,19 @@ impl Downloads {
                     .get(header::CONTENT_RANGE)
                     .and_then(|v| v.to_str().ok())
                     .and_then(parse_content_range)
-                    .ok_or_else(|| Error::Transient("206 without a valid Content-Range".into()))?;
+                    .ok_or_else(|| {
+                        Error::Transient(
+                            Reason::BadAnswer,
+                            "206 without a valid Content-Range".into(),
+                        )
+                    })?;
                 if start != offset {
                     // Server resumed from somewhere else: start over cleanly.
                     self.save_progress(id, 0, None, None)?;
-                    return Err(Error::Transient(format!(
-                        "server resumed at {start}, expected {offset}"
-                    )));
+                    return Err(Error::Transient(
+                        Reason::Restart,
+                        format!("server resumed at {start}, expected {offset}"),
+                    ));
                 }
                 total
             }
@@ -853,16 +987,19 @@ impl Downloads {
             StatusCode::RANGE_NOT_SATISFIABLE => {
                 self.save_progress(id, 0, None, None)?;
                 let _ = std::fs::remove_file(&part);
-                return Err(Error::Transient("range not satisfiable, restarting".into()));
+                return Err(Error::Transient(
+                    Reason::Restart,
+                    "range not satisfiable, restarting".into(),
+                ));
             }
             s if s.is_server_error()
                 || s == StatusCode::TOO_MANY_REQUESTS
                 || s == StatusCode::REQUEST_TIMEOUT =>
             {
-                return Err(Error::Transient(format!(
-                    "server returned HTTP {}",
-                    s.as_u16()
-                )));
+                return Err(Error::Transient(
+                    Reason::Server(s.as_u16()),
+                    format!("server returned HTTP {}", s.as_u16()),
+                ));
             }
             s => return Err(Error::Refused(s.as_u16())),
         };
@@ -890,7 +1027,7 @@ impl Downloads {
                     if sink.sync().is_ok() {
                         self.save_progress(id, offset, None, None)?;
                     }
-                    return Err(Error::Transient(e.to_string()));
+                    return Err(Error::Transient(Reason::Network, e.to_string()));
                 }
             };
             if let Err(e) = sink.write_all(&chunk) {
@@ -916,9 +1053,10 @@ impl Downloads {
         if let Some(t) = total
             && offset != t
         {
-            return Err(Error::Transient(format!(
-                "connection closed at {offset} of {t} bytes"
-            )));
+            return Err(Error::Transient(
+                Reason::Network,
+                format!("connection closed at {offset} of {t} bytes"),
+            ));
         }
         self.finish(id, &row.path, &part)
     }
@@ -965,6 +1103,40 @@ fn parse_content_range(v: &str) -> Option<(u64, Option<u64>)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reasons_survive_storage_and_old_rows_are_read() {
+        for r in [
+            Reason::Network,
+            Reason::Server(503),
+            Reason::Refused(403),
+            Reason::BadAnswer,
+            Reason::Restart,
+            Reason::NoSpace,
+            Reason::Storage,
+            Reason::App,
+        ] {
+            assert_eq!(Reason::from_code(&r.code()), r);
+        }
+        // Rows written before reasons were codes.
+        assert_eq!(Reason::from_code("disk full"), Reason::NoSpace);
+        assert_eq!(
+            Reason::from_code("server refused the download (HTTP 404)"),
+            Reason::Refused(404)
+        );
+        assert_eq!(
+            Reason::from_code("server returned HTTP 502"),
+            Reason::Server(502)
+        );
+        assert_eq!(
+            Reason::from_code("error sending request for url"),
+            Reason::Network
+        );
+        // No raw English detail reaches the person.
+        let e = Error::Transient(Reason::Network, "connection reset by peer".into());
+        assert!(!e.user_message().contains("reset"));
+        assert!(Error::Refused(403).user_message().contains("HTTP 403"));
+    }
 
     #[test]
     fn content_range_parsing() {
