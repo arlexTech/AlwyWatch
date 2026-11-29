@@ -119,6 +119,52 @@ impl FromRequestParts<Shared> for Person {
     }
 }
 
+/// An AlwyWatch admin, signed in with a media sign-in (as [`Admin`]) or with an account session
+/// whose person has a recent admin sign-in on a server still served (the rule a linked
+/// sign-in gets). For account-level admin actions (invitations): the identity's `user_key` is
+/// the person; its `signed_in_key` names the account, so no media-server admin check passes
+/// through it.
+pub struct AccountAdmin(pub crate::auth::Identity);
+
+impl FromRequestParts<Shared> for AccountAdmin {
+    type Rejection = Error;
+
+    async fn from_request_parts(parts: &mut Parts, s: &Shared) -> Result<Self, Error> {
+        if parts.headers.contains_key(SERVER_HEADER) {
+            let crate::api::Admin(id) = crate::api::Admin::from_request_parts(parts, s).await?;
+            return Ok(AccountAdmin(id));
+        }
+        let Session { account, .. } = Session::from_request_parts(parts, s).await?;
+        let ids = s.db.identities_of(&account.person).map_err(internal)?;
+        let now = crate::db::now();
+        let admin = ids
+            .iter()
+            .find(|i| {
+                i.is_admin
+                    && now - i.last_seen < crate::api::LINKED_ADMIN_FRESH
+                    && s.config.server(&i.server_id).is_some()
+            })
+            .cloned()
+            .ok_or(Error(StatusCode::FORBIDDEN, "administrators only".into()))?;
+        let name =
+            s.db.person_name(&account.person)
+                .map_err(internal)?
+                .unwrap_or_else(|| admin.media_name.clone());
+        Ok(AccountAdmin(crate::auth::Identity {
+            user_key: account.person.clone(),
+            signed_in_key: format!("account:{}", account.id),
+            user_id: admin.user_id,
+            name,
+            media_name: admin.media_name,
+            avatar: Default::default(),
+            server_id: admin.server_id,
+            kind: admin.kind,
+            is_admin: true,
+            identities: ids,
+        }))
+    }
+}
+
 // ----- what the server offers ---------------------------------------------------------------
 
 pub async fn options(State(s): State<Shared>) -> Json<AccountOptions> {
