@@ -37,6 +37,8 @@ pub struct PlayRequest {
     pub countdown: Duration,
     /// Subtitle look (Settings → Audio & subtitles), as on Android.
     pub sub_look: SubLook,
+    /// Subtitle and audio timing remembered for this film or episode (the tracks panel).
+    pub offsets: alwywatch_core::SyncOffsets,
     /// Watching together: the room's play/pause/seek come in, ours go out.
     pub together: Option<TogetherLink>,
     /// Short messages shown on the video whatever plays (an invitation arrived).
@@ -93,6 +95,12 @@ impl SubLook {
             let _ = set("sub-outline-color", BOX);
         }
     }
+}
+
+/// An offset in milliseconds as mpv's `sub-delay` / `audio-delay` value (seconds; positive:
+/// later), the same sign as the core's `SyncOffsets`.
+pub fn delay_secs(ms: i32) -> String {
+    format!("{:.3}", f64::from(ms) / 1000.0)
 }
 
 /// The subtitles' box: black, 70 % opaque.
@@ -309,6 +317,9 @@ fn open(req: &PlayRequest, embed: bool) -> Result<(Arc<Mpv>, bool), String> {
         let _ = m.set_option("volume", &v.min(100).to_string());
     }
     req.sub_look.apply(|k, v| m.set_option(k, v));
+    // Never fatal either (an option an older mpv may not have).
+    let _ = m.set_option("sub-delay", &delay_secs(req.offsets.subtitle_ms));
+    let _ = m.set_option("audio-delay", &delay_secs(req.offsets.audio_ms));
     if req.start_ms > 0 {
         m.set_option("start", &format!("{:.3}", req.start_ms as f64 / 1000.0))?;
     }
