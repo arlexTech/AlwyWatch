@@ -136,7 +136,7 @@ msgstr[1] "Avancer de {n} secondes"
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerActivity.kt
 #: web/src/player.rs
 msgid "You left watch together"
-msgstr "Vous avez quitté Regarder ensemble"
+msgstr "Vous avez quitté le salon"
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerActivity.kt
 #: desktop/src/app.rs
@@ -145,7 +145,7 @@ msgstr "Rien à lire"
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerActivity.kt
 msgid "Subtitles in a moment: the server is preparing them"
-msgstr "Sous-titres dans un instant : le serveur les prépare"
+msgstr "Sous-titres dans un instant : le serveur les prépare"
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerActivity.kt
 msgid "This device can't decode this file: using the server's converted version"
@@ -194,11 +194,11 @@ msgstr "Vous n'êtes plus dans ce salon"
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerActivity.kt
 #: web/src/together.rs
 msgid "{name} went back to the waiting room"
-msgstr "{name} est retourné(e) en salle d'attente"
+msgstr "{name} est de retour en salle d'attente"
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerActivity.kt
 msgid "The host went back to the waiting room"
-msgstr "L'hôte est retourné en salle d'attente"
+msgstr "L'hôte est de retour en salle d'attente"
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerActivity.kt
 #: desktop/src/app/together.rs
@@ -216,19 +216,19 @@ msgstr "{name} a repris la lecture"
 #: desktop/src/app/together.rs
 #: web/src/together.rs
 msgid "{name} moved to {time}"
-msgstr "{name} est allé(e) à {time}"
+msgstr "{name} : saut à {time}"
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerActivity.kt
 #: web/src/together.rs
 #: ios/AlwyWatch/PlayerView.swift
 msgid "{names} joined"
-msgstr "{names} a rejoint le salon"
+msgstr "Arrivée : {names}"
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerActivity.kt
 #: web/src/together.rs
 #: ios/AlwyWatch/PlayerView.swift
 msgid "{names} left"
-msgstr "{names} a quitté le salon"
+msgstr "Départ : {names}"
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerActivity.kt
 #: desktop/src/app/together.rs
@@ -304,8 +304,8 @@ msgstr[1] "{name} · {n} appareils"
 #: web/src/player.rs
 msgid "{count} watching"
 msgid_plural "{count} watching"
-msgstr[0] "{count} regarde"
-msgstr[1] "{count} regardent"
+msgstr[0] "{count} spectateur"
+msgstr[1] "{count} spectateurs"
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
@@ -508,7 +508,7 @@ msgstr "Qualité"
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
 msgid "Now: {quality}"
-msgstr "Maintenant : {quality}"
+msgstr "Maintenant : {quality}"
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/TogetherScreen.kt
@@ -622,13 +622,13 @@ msgstr "{minutes} min"
 #: android/app/src/main/java/be/alwyapps/watch/ui/Components.kt
 #: ios/AlwyWatch/Items.swift
 msgid "{time} left"
-msgstr "{time} restantes"
+msgstr "Encore {time}"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/Components.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
 #: ios/AlwyWatch/AlwyWatchApp.swift
 msgid "Remove from Continue watching?"
-msgstr "Retirer de Reprendre ?"
+msgstr "Retirer de « Reprendre » ?"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/Components.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AccountProfile.kt
@@ -659,7 +659,7 @@ msgstr "Marquer tous les épisodes comme non vus"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/Components.kt
 msgid "Forgets where you stopped"
-msgstr "Oublie où vous vous étiez arrêté"
+msgstr "Oublie la position de lecture"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/Components.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
@@ -677,7 +677,7 @@ msgstr "Marquer comme non vu"
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
 #: desktop/src/app.rs
 msgid "Remove from Continue watching"
-msgstr "Retirer de Reprendre"
+msgstr "Retirer de « Reprendre »"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/Components.kt
 #: desktop/src/app.rs
@@ -757,7 +757,7 @@ msgstr "Marquer tous les épisodes de {title} comme non vus ?"
 #: web/src/extra.rs
 #: ios/AlwyWatch/DetailView.swift
 msgid "This forgets where you stopped."
-msgstr "Cela oublie où vous vous étiez arrêté."
+msgstr "Votre position de lecture sera oubliée."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/Components.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/Rows.kt
@@ -1022,7 +1022,7 @@ msgstr "Bienvenue dans AlwyWatch"
 #: desktop/ui/app.slint
 #: ios/AlwyWatch/SignInView.swift
 msgid "Your Jellyfin and Plex, fast and beautiful."
-msgstr "Votre Jellyfin et votre Plex, rapides et beaux."
+msgstr "Votre Jellyfin et votre Plex, rapides et élégants."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
 msgid "Use another profile"
@@ -1098,13 +1098,13 @@ msgstr "Connexion…"
 #: web/src/account.rs
 #: desktop/ui/app.slint
 msgid "Forgot password?"
-msgstr "Mot de passe oublié ?"
+msgstr "Mot de passe oublié ?"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
 #: desktop/src/app.rs
 #: ios/AlwyWatch/SignInView.swift
 msgid "Type your username or email first, then choose “Forgot password?”."
-msgstr "Saisissez d'abord votre nom d'utilisateur ou votre e-mail, puis choisissez « Mot de passe oublié ? »."
+msgstr "Saisissez d'abord votre nom d'utilisateur ou votre e-mail, puis choisissez « Mot de passe oublié ? »."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
 #: desktop/src/app.rs
@@ -1181,7 +1181,7 @@ msgstr "CONNEXION RAPIDE"
 #: desktop/ui/app.slint
 #: ios/AlwyWatch/SignInView.swift
 msgid "In a Jellyfin app where you're signed in, open your profile → Quick Connect and enter this code."
-msgstr "Dans une application Jellyfin où vous êtes connecté, ouvrez votre profil → Quick Connect et saisissez ce code."
+msgstr "Dans une appli Jellyfin où vous êtes connecté, ouvrez votre profil → Connexion rapide et saisissez ce code."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
 #: ios/AlwyWatch/SignInView.swift
@@ -1290,12 +1290,12 @@ msgstr "Ceux de votre compte AlwyWatch"
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
 #: ios/AlwyWatch/SignInView.swift
 msgid "Passkey or Pocket ID? Choose “Sign in with a code” and approve it on your phone."
-msgstr "Clé d'accès ou Pocket ID ? Choisissez “Se connecter avec un code” et validez sur votre téléphone."
+msgstr "Clé d'accès ou Pocket ID ? Choisissez « Se connecter avec un code » et validez sur votre téléphone."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
 #: ios/AlwyWatch/SignInView.swift
 msgid "Use your login {name}"
-msgstr "Utiliser votre connexion {name}"
+msgstr "Utiliser votre compte {name}"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
 #: desktop/src/app.rs
@@ -1323,7 +1323,7 @@ msgstr "Sans compte : rien n'est synchronisé, ni Bientôt supprimés ni Regard
 #: desktop/ui/app.slint
 #: ios/AlwyWatch/SignInView.swift
 msgid "New here? Accounts are created from an invitation link."
-msgstr "Nouveau ici ? Les comptes se créent depuis un lien d'invitation."
+msgstr "Nouveau ici ? Les comptes se créent depuis un lien d'invitation."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
 #: ios/AlwyWatch/SignInView.swift
@@ -1454,7 +1454,7 @@ msgstr "Tableau de bord"
 #: web/src/signin.rs
 #: desktop/ui/app.slint
 msgid "What plays now, direct play or converted, bandwidth, CPU, RAM and who watched what"
-msgstr "Ce qui est en lecture, en direct ou converti, bande passante, CPU, RAM et qui a regardé quoi"
+msgstr "Ce qui est lu en ce moment, lecture directe ou convertie, bande passante, CPU, RAM et qui a regardé quoi"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ForeverScreen.kt
@@ -1511,19 +1511,19 @@ msgstr "État du serveur"
 #: desktop/ui/app.slint
 #: ios/AlwyWatch/Admin.swift
 msgid "Read only: change these in Server settings (web app)."
-msgstr "Lecture seule : modifiez-les dans Paramètres du serveur (application web)."
+msgstr "Lecture seule : modifiez-les dans « Paramètres du serveur » (application web)."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: desktop/ui/app.slint
 #: ios/AlwyWatch/Admin.swift
 msgid "Test mode: nothing is changed in Maintainerr or Seerr. Turn it off in Server settings (web app)."
-msgstr "Mode test : rien n'est modifié dans Maintainerr ni Seerr. Désactivez-le dans Paramètres du serveur (application web)."
+msgstr "Mode test : rien n'est modifié dans Maintainerr ni Seerr. Désactivez-le dans « Paramètres du serveur » (application web)."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: desktop/src/app.rs
 #: ios/AlwyWatch/Admin.swift
 msgid "Off. Set up Maintainerr in Server settings (web app)."
-msgstr "Désactivé. Configurez Maintainerr dans Paramètres du serveur (application web)."
+msgstr "Désactivé. Configurez Maintainerr dans « Paramètres du serveur » (application web)."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: desktop/src/app.rs
@@ -1535,19 +1535,19 @@ msgstr "Première lecture de Maintainerr…"
 #: desktop/src/app.rs
 #: ios/AlwyWatch/Admin.swift
 msgid "Can't reach Maintainerr. Check its address and API key in Server settings (web app)."
-msgstr "Maintainerr est injoignable. Vérifiez son adresse et sa clé API dans Paramètres du serveur (application web)."
+msgstr "Maintainerr est injoignable. Vérifiez son adresse et sa clé API dans « Paramètres du serveur » (application web)."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: desktop/src/app.rs
 #: web/src/keep.rs
 msgid "On: every app requests as each person's Seerr user."
-msgstr "Activé : chaque app fait les demandes sous l'utilisateur Seerr de chaque personne."
+msgstr "Activé : chaque appli fait les demandes sous l'utilisateur Seerr de chaque personne."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: desktop/src/app.rs
 #: ios/AlwyWatch/Admin.swift
 msgid "Off: only direct request-site logins work. Set up Seerr in Server settings (web app)."
-msgstr "Désactivé : seules les connexions directes au site de demandes fonctionnent. Configurez Seerr dans Paramètres du serveur (application web)."
+msgstr "Désactivé : seules les connexions directes au site de demandes fonctionnent. Configurez Seerr dans « Paramètres du serveur » (application web)."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: ios/AlwyWatch/Admin.swift
@@ -1558,13 +1558,13 @@ msgstr "Les titres gardés sont libérés d'eux-mêmes une fois vus."
 #: desktop/src/app.rs
 #: ios/AlwyWatch/Admin.swift
 msgid "Jellyfin keeps don't end by themselves. Add the Jellyfin server's key in Server settings (web app)."
-msgstr "Les conservations Jellyfin ne prennent pas fin toutes seules. Ajoutez la clé du serveur Jellyfin dans Paramètres du serveur (application web)."
+msgstr "Les titres gardés (Jellyfin) ne sont pas libérés automatiquement. Ajoutez la clé du serveur Jellyfin dans « Paramètres du serveur » (application web)."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: desktop/src/app.rs
 #: ios/AlwyWatch/Admin.swift
 msgid "Plex keeps don't end by themselves. Set up Tautulli in Server settings (web app)."
-msgstr "Les conservations Plex ne prennent pas fin toutes seules. Configurez Tautulli dans Paramètres du serveur (application web)."
+msgstr "Les titres gardés (Plex) ne sont pas libérés automatiquement. Configurez Tautulli dans « Paramètres du serveur » (application web)."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: web/src/keep.rs
@@ -1582,7 +1582,7 @@ msgstr "Activé : les titres vus sont détectés immédiatement."
 #: desktop/src/app.rs
 #: ios/AlwyWatch/Admin.swift
 msgid "Optional: watched titles are noticed within 15 min. For instant, add the webhooks shown in Server settings (web app)."
-msgstr "Facultatif : les titres vus sont repérés sous 15 min. Pour que ce soit instantané, ajoutez les webhooks indiqués dans Paramètres du serveur (application web)."
+msgstr "Facultatif : les titres vus sont repérés sous 15 min. Pour que ce soit instantané, ajoutez les webhooks indiqués dans « Paramètres du serveur » (application web)."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: desktop/src/app.rs
@@ -1599,7 +1599,7 @@ msgstr "Activé"
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: ios/AlwyWatch/Admin.swift
 msgid "Off: set this site's address (https) in Server settings (web app)"
-msgstr "Désactivé : indiquez l'adresse (https) de ce site dans Paramètres du serveur (application web)"
+msgstr "Désactivé : indiquez l'adresse (https) de ce site dans « Paramètres du serveur » (application web)"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: web/src/keep.rs
@@ -1645,7 +1645,7 @@ msgstr "Les serveurs multimédias, Seerr, Maintainerr, Tautulli, l'e-mail et l'i
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: ios/AlwyWatch/Admin.swift
 msgid "Invitations are made with an AlwyWatch account: sign in to yours on this device (Settings → Account), or use the web app."
-msgstr "Les invitations se créent avec un compte AlwyWatch : connectez-vous au vôtre sur cet appareil (Paramètres → Compte), ou utilisez l'app web."
+msgstr "Les invitations se créent avec un compte AlwyWatch : connectez-vous au vôtre sur cet appareil (Paramètres → Compte), ou utilisez l'application web."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: ios/AlwyWatch/Admin.swift
@@ -1697,7 +1697,7 @@ msgstr "AlwyWatch lui envoie par e-mail un lien utilisable une seule fois."
 #: web/src/admin.rs
 #: desktop/ui/app.slint
 msgid "Set up email in Server settings to send invitations by email"
-msgstr "Configurez l'e-mail dans Paramètres du serveur pour envoyer les invitations par e-mail"
+msgstr "Configurez l'e-mail dans « Paramètres du serveur » pour envoyer les invitations par e-mail"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: desktop/ui/app.slint
@@ -1751,13 +1751,13 @@ msgstr "Choisissez au moins une bibliothèque"
 #: web/src/admin.rs
 #: desktop/ui/app.slint
 msgid "Age limit"
-msgstr "Limite d’âge"
+msgstr "Limite d'âge"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: desktop/src/app/invites.rs
 #: web/src/admin.rs
 msgid "No age limit"
-msgstr "Sans limite d’âge"
+msgstr "Sans limite d'âge"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: desktop/src/app/invites.rs
@@ -1769,7 +1769,7 @@ msgstr "Tous publics uniquement"
 #: desktop/src/app/invites.rs
 #: web/src/admin.rs
 msgid "Up to {n} years"
-msgstr "Jusqu’à {n} ans"
+msgstr "Jusqu'à {n} ans"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: web/src/admin.rs
@@ -1881,7 +1881,7 @@ msgstr "Acceptées"
 #: desktop/src/app/invites.rs
 #: web/src/admin.rs
 msgid "Ended"
-msgstr "Terminée"
+msgstr "Terminées"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AdminSettings.kt
 #: web/src/admin.rs
@@ -1974,7 +1974,7 @@ msgstr "Mot de passe et clés d'accès"
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
 #: ios/AlwyWatch/Account.swift
 msgid "Connected with your login {name}"
-msgstr "Connecté avec votre connexion {name}"
+msgstr "Connecté via votre compte {name}"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
 #: web/src/account.rs
@@ -2078,7 +2078,7 @@ msgstr "Site de demandes"
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
 #: ios/AlwyWatch/Requests.swift
 msgid "Ask for movies and shows that aren't on the server yet, on a request site (Seerr, Overseerr or Jellyseerr) run by your server's owner. It only accepts the logins it's set up for (Plex or Jellyfin)."
-msgstr "Demandez des films et des séries qui ne sont pas encore sur le serveur, via un site de demandes (Seerr, Overseerr ou Jellyseerr) géré par la personne qui gère votre serveur. Il n'accepte que les identifiants pour lesquels il est configuré (Plex ou Jellyfin)."
+msgstr "Demandez des films et des séries qui ne sont pas encore sur le serveur, via un site de demandes (Seerr, Overseerr ou Jellyseerr) tenu par la personne qui gère votre serveur. Il n'accepte que les identifiants pour lesquels il est configuré (Plex ou Jellyfin)."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
 #: ios/AlwyWatch/Requests.swift
@@ -2172,13 +2172,13 @@ msgstr "Ces derniers jours"
 #: desktop/src/dashboard.rs
 #: web/src/dashboard.rs
 msgid "{server}: history since {date}"
-msgstr "{server} : historique depuis le {date}"
+msgstr "{server} : historique depuis le {date}"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DashboardScreen.kt
 #: web/src/dashboard.rs
 #: desktop/ui/app.slint
 msgid "Top users"
-msgstr "Meilleurs utilisateurs"
+msgstr "Utilisateurs les plus actifs"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DashboardScreen.kt
 #: web/src/dashboard.rs
@@ -2214,13 +2214,13 @@ msgstr "Séries"
 #: desktop/src/dashboard.rs
 #: web/src/dashboard.rs
 msgid "Plex is read through Tautulli: set it up in Server settings."
-msgstr "Plex est lu via Tautulli : configurez-le dans les réglages du serveur."
+msgstr "Plex est lu via Tautulli : configurez-le dans les paramètres du serveur."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DashboardScreen.kt
 #: desktop/src/dashboard.rs
 #: web/src/dashboard.rs
 msgid "Needs this server's API key in Server settings."
-msgstr "Il faut la clé API de ce serveur dans les réglages du serveur."
+msgstr "Il faut la clé API de ce serveur dans les paramètres du serveur."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DashboardScreen.kt
 #: desktop/src/dashboard.rs
@@ -2238,7 +2238,7 @@ msgstr "Transcodage"
 #: desktop/src/dashboard.rs
 #: web/src/dashboard.rs
 msgid "Direct stream"
-msgstr "Direct stream"
+msgstr "Flux direct"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DashboardScreen.kt
 #: desktop/src/dashboard.rs
@@ -2256,7 +2256,7 @@ msgstr "Rien en lecture."
 #: desktop/src/dashboard.rs
 #: web/src/dashboard.rs
 msgid "all direct"
-msgstr "tout en direct"
+msgstr "tout en lecture directe"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DashboardScreen.kt
 #: web/src/dashboard.rs
@@ -2274,7 +2274,7 @@ msgstr "En pause"
 #: desktop/src/dashboard.rs
 #: web/src/dashboard.rs
 msgid "Buffering"
-msgstr "Mise en mémoire tampon"
+msgstr "Chargement…"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DashboardScreen.kt
 #: desktop/src/dashboard.rs
@@ -2298,7 +2298,7 @@ msgstr "{n} dernières min"
 #: web/src/dashboard.rs
 #: desktop/ui/app.slint
 msgid "Nothing yet."
-msgstr "Rien pour l’instant."
+msgstr "Rien pour l'instant."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
 #: desktop/src/app.rs
@@ -2321,21 +2321,21 @@ msgstr[1] "{n} pour toujours"
 #: web/src/keep.rs
 msgid "{n} until watched"
 msgid_plural "{n} until watched"
-msgstr[0] "{n} jusqu'au visionnage"
-msgstr[1] "{n} jusqu'au visionnage"
+msgstr[0] "{n} jusqu'à visionnage"
+msgstr[1] "{n} jusqu'à visionnage"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
 #: desktop/src/app.rs
 #: web/src/keep.rs
 msgid "{n} for a while"
 msgid_plural "{n} for a while"
-msgstr[0] "{n} pour un temps"
-msgstr[1] "{n} pour un temps"
+msgstr[0] "{n} pour un moment"
+msgstr[1] "{n} pour un moment"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
 #: web/src/extra.rs
 msgid "Removed from Continue watching."
-msgstr "Retiré de Reprendre."
+msgstr "Retiré de « Reprendre »."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
 #: ios/AlwyWatch/DetailView.swift
@@ -2395,7 +2395,7 @@ msgstr "Dans ma liste"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
 msgid "Remove from Continue"
-msgstr "Retirer de Reprendre"
+msgstr "Retirer de « Reprendre »"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
 #: core/media-api/src/jellyfin.rs
@@ -2575,7 +2575,7 @@ msgstr "téléchargement {progress}"
 #: desktop/src/app.rs
 #: web/src/keep.rs
 msgid "Not scheduled for deletion"
-msgstr "Pas prévu pour suppression"
+msgstr "Suppression non prévue"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
 #: web/src/keep.rs
@@ -2707,7 +2707,7 @@ msgstr[1] "{n} épisodes"
 #: ios/AlwyWatch/Downloads.swift
 msgid "Keeps the next {n} episode"
 msgid_plural "Keeps the next {n} episodes"
-msgstr[0] "Garde le prochain épisode"
+msgstr[0] "Garde {n} prochain épisode"
 msgstr[1] "Garde les {n} prochains épisodes"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
@@ -2756,7 +2756,7 @@ msgstr "Déconnecté"
 #: desktop/src/app.rs
 #: ios/AlwyWatch/Downloads.swift
 msgid "Downloads not allowed"
-msgstr "Téléchargement refusé"
+msgstr "Téléchargements non autorisés"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
 #: desktop/src/app.rs
@@ -2997,7 +2997,7 @@ msgstr "{titles} titres · {shared} gardés par plusieurs personnes · {alone} p
 #: desktop/src/app.rs
 #: web/src/keep.rs
 msgid "Nobody keeps anything forever yet."
-msgstr "Personne ne garde rien pour toujours pour l'instant."
+msgstr "Aucun titre n'est encore gardé pour toujours."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ForeverScreen.kt
 #: ios/AlwyWatch/Admin.swift
@@ -3024,7 +3024,7 @@ msgstr "Aussi {names}"
 #: desktop/src/app.rs
 #: web/src/keep.rs
 msgid "{shared} shared · {alone} only them"
-msgstr "{shared} partagés · {alone} rien qu'à elle"
+msgstr "{shared} en commun · {alone} pour elle seule"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ForeverScreen.kt
 #: ios/AlwyWatch/Admin.swift
@@ -3290,22 +3290,22 @@ msgstr[1] "{n} autres personnes le gardent"
 #: ios/AlwyWatch/Triage.swift
 msgid "Keep going ({n} more)"
 msgid_plural "Keep going ({n} more)"
-msgstr[0] "Continuer ({n} de plus)"
-msgstr[1] "Continuer ({n} de plus)"
+msgstr[0] "Continuer (encore {n})"
+msgstr[1] "Continuer (encore {n})"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
 #: desktop/ui/app.slint
 msgid "{n} left  ·  ← fine to delete   → keep until I watch it   ↑ keep forever"
 msgid_plural "{n} left  ·  ← fine to delete   → keep until I watch it   ↑ keep forever"
-msgstr[0] "{n} restant  ·  ← peut être supprimé   → jusqu'à ce que je l'aie vu   ↑ garder pour toujours"
-msgstr[1] "{n} restants  ·  ← peut être supprimé   → jusqu'à ce que je l'aie vu   ↑ garder pour toujours"
+msgstr[0] "{n} restant  ·  ← peut être supprimé   → garder jusqu'à visionnage   ↑ garder pour toujours"
+msgstr[1] "{n} restants  ·  ← peut être supprimé   → garder jusqu'à visionnage   ↑ garder pour toujours"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
 #: ios/AlwyWatch/Triage.swift
 msgid "{n} left  ·  Swipe left: fine to delete · right: keep until I watch it · up: keep forever"
 msgid_plural "{n} left  ·  Swipe left: fine to delete · right: keep until I watch it · up: keep forever"
-msgstr[0] "{n} restant  ·  Glissez à gauche : peut être supprimé · à droite : jusqu'à ce que je l'aie vu · en haut : garder pour toujours"
-msgstr[1] "{n} restants  ·  Glissez à gauche : peut être supprimé · à droite : jusqu'à ce que je l'aie vu · en haut : garder pour toujours"
+msgstr[0] "{n} restant  ·  Glissez à gauche : peut être supprimé · à droite : garder jusqu'à visionnage · en haut : garder pour toujours"
+msgstr[1] "{n} restants  ·  Glissez à gauche : peut être supprimé · à droite : garder jusqu'à visionnage · en haut : garder pour toujours"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
 #: web/src/keep.rs
@@ -3405,7 +3405,7 @@ msgstr "Vous acceptez sa suppression"
 #: desktop/src/app.rs
 #: ios/AlwyWatch/Keep.swift
 msgid "You keep it a while"
-msgstr "Vous le gardez un temps"
+msgstr "Vous le gardez un moment"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
 #: desktop/src/app.rs
@@ -3479,7 +3479,7 @@ msgstr "Gardez ce que vous voulez encore regarder"
 #: web/src/keep.rs
 #: desktop/ui/app.slint
 msgid "Swipe them!"
-msgstr "Faites le tri !"
+msgstr "Faites le tri !"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
 #: ios/AlwyWatch/Keep.swift
@@ -3507,7 +3507,7 @@ msgstr "Mes choix"
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
 #: ios/AlwyWatch/Keep.swift
 msgid "{count} aren't scheduled yet: deletion is off for now. Your choices count when it's on."
-msgstr "{count} ne sont pas encore programmés : la suppression est désactivée pour l'instant. Vos choix compteront quand elle sera activée."
+msgstr "{count} ne sont pas encore programmés : la suppression est désactivée pour l'instant. Vos choix compteront quand elle sera activée."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
 #: ios/AlwyWatch/Keep.swift
@@ -3616,7 +3616,7 @@ msgstr "Aucune limite par défaut. Sélectionnez une personne pour changer les s
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
 #: ios/AlwyWatch/Admin.swift
 msgid "No limits by default. Tap a person to change theirs."
-msgstr "Aucune limite par défaut. Touchez une personne pour changer les siennes."
+msgstr "Aucune limite par défaut. Appuyez sur une personne pour changer les siennes."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
 #: ios/AlwyWatch/Admin.swift
@@ -3631,7 +3631,7 @@ msgstr "Ne peut pas garder pour toujours"
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
 #: ios/AlwyWatch/Admin.swift
 msgid "Up to {n} forever"
-msgstr "Jusqu'à {n} pour toujours"
+msgstr "Jusqu'à {n} titres pour toujours"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
 #: ios/AlwyWatch/Admin.swift
@@ -3671,7 +3671,7 @@ msgstr "Garder au plus"
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
 #: ios/AlwyWatch/Admin.swift
 msgid "How long one “keep for a while” can last"
-msgstr "Durée maximale d'un « garder un moment »"
+msgstr "Durée maximale d'un « garder un moment »"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
 #: web/src/keep.rs
@@ -3681,7 +3681,7 @@ msgstr "Demande en tant que"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
 msgid "Automatic: their own Seerr account"
-msgstr "Automatique : son propre compte Seerr"
+msgstr "Automatique : son propre compte Seerr"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SeerrConnectScreen.kt
@@ -3775,7 +3775,7 @@ msgstr "Utiliser un seul compte AlwyWatch pour ces deux connexions :"
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LinkedSignIns.kt
 #: ios/AlwyWatch/Account.swift
 msgid "They will share one name and picture, the same keep choices and the same watch-together rooms, on every device."
-msgstr "Elles partageront le même nom, la même photo, les mêmes choix de conservation et les mêmes salons, sur tous les appareils."
+msgstr "Elles partageront le même nom, la même image, les mêmes choix de conservation et les mêmes salons, sur tous les appareils."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LinkedSignIns.kt
 #: ios/AlwyWatch/Account.swift
@@ -3815,7 +3815,7 @@ msgstr "Dissocier {name} ?"
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LinkedSignIns.kt
 #: ios/AlwyWatch/Account.swift
 msgid "{name} on {server} becomes a separate, new AlwyWatch account with no votes, name or history. Continue?"
-msgstr "{name} sur {server} deviendra un nouveau compte AlwyWatch distinct, sans votes, nom ni historique. Continuer ?"
+msgstr "{name} sur {server} deviendra un nouveau compte AlwyWatch distinct, sans choix de conservation, nom ni historique. Continuer ?"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LinkedSignIns.kt
 #: web/src/account.rs
@@ -3844,7 +3844,7 @@ msgstr "Connexions associées"
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LinkedSignIns.kt
 #: ios/AlwyWatch/Account.swift
 msgid "Your logins on different servers, as one AlwyWatch account: the same name, picture, keep choices and rooms."
-msgstr "Vos connexions sur différents serveurs, réunies en un seul compte AlwyWatch : même nom, même photo, mêmes choix de conservation et mêmes salons."
+msgstr "Vos connexions sur différents serveurs, réunies en un seul compte AlwyWatch : même nom, même image, mêmes choix de conservation et mêmes salons."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LinkedSignIns.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
@@ -3907,7 +3907,7 @@ msgstr "Protégé par un code PIN"
 #: desktop/ui/app.slint
 #: ios/AlwyWatch/Profiles.swift
 msgid "In use"
-msgstr "Utilisé"
+msgstr "Actif"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ProfileScreens.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/TogetherScreen.kt
@@ -3987,11 +3987,11 @@ msgstr "Ou fermez ceci et saisissez le code qu'il affiche."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/QrScanner.kt
 msgid "No camera on this device."
-msgstr "Pas d'appareil photo sur cet appareil."
+msgstr "Aucune caméra sur cet appareil."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/QrScanner.kt
 msgid "The camera could not start."
-msgstr "L'appareil photo n'a pas pu démarrer."
+msgstr "La caméra n'a pas pu démarrer."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
 #: desktop/src/app/remote.rs
@@ -4003,7 +4003,7 @@ msgstr "Aucune TV ici. Ouvrez AlwyWatch sur la TV, avec ce profil, et elle appar
 #: desktop/src/app/remote.rs
 #: ios/AlwyWatch/Remote.swift
 msgid "This TV isn't there anymore: AlwyWatch was closed on it."
-msgstr "Cette TV n'est plus là : AlwyWatch y a été fermé."
+msgstr "Cette TV n'est plus là : AlwyWatch y a été fermé."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
 #: desktop/src/app/remote.rs
@@ -4290,7 +4290,7 @@ msgstr "Sur vos serveurs"
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SearchScreen.kt
 #: ios/AlwyWatch/SearchView.swift
 msgid "To also find what is not on your servers (and request it), connect requests in Settings."
-msgstr "Pour trouver aussi ce qui n'est pas sur vos serveurs (et le demander), connectez les demandes dans Paramètres."
+msgstr "Pour trouver aussi ce qui n'est pas sur vos serveurs (et le demander), activez les demandes dans les paramètres."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SearchScreen.kt
 #: ios/AlwyWatch/SearchView.swift
@@ -4574,7 +4574,7 @@ msgstr "horloge"
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: ios/AlwyWatch/SettingsScreen.swift
 msgid "theme music"
-msgstr "musique du thème"
+msgstr "thème musical"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 msgid "quitting"
@@ -4604,7 +4604,7 @@ msgstr "Connecter un autre appareil"
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: ios/AlwyWatch/Account.swift
 msgid "On the new phone, tablet or TV, choose “Sign in with a code”, then type its code here"
-msgstr "Sur le nouveau téléphone, la tablette ou la TV, choisissez “Se connecter avec un code”, puis saisissez son code ici"
+msgstr "Sur le nouveau téléphone, la tablette ou la TV, choisissez « Se connecter avec un code », puis saisissez son code ici"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: ios/AlwyWatch/SettingsScreen.swift
@@ -4641,7 +4641,7 @@ msgstr "Se déconnecter de {server}"
 #: web/src/signin.rs
 #: desktop/ui/app.slint
 msgid "Linked to your account, not signed in on this device"
-msgstr "Lié à votre compte, pas connecté sur cet appareil"
+msgstr "Associé à votre compte, pas connecté sur cet appareil"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: web/src/signin.rs
@@ -4652,7 +4652,7 @@ msgstr "Connectez-vous plutôt sur cet appareil"
 #: desktop/ui/app.slint
 #: ios/AlwyWatch/SettingsScreen.swift
 msgid "Together, the home mixes every server; a title on several is shown once, from the preferred one."
-msgstr "Ensemble, l'accueil mélange tous les serveurs ; un titre présent sur plusieurs n'apparaît qu'une fois, depuis le serveur préféré."
+msgstr "Tous ensemble : l'accueil mélange tous les serveurs ; un titre présent sur plusieurs n'apparaît qu'une fois, depuis le serveur préféré."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: desktop/ui/app.slint
@@ -4667,7 +4667,7 @@ msgstr "Sélectionnez une connexion ci-dessus pour en faire la préférée"
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: ios/AlwyWatch/SettingsScreen.swift
 msgid "Tap a login above to make it the preferred one"
-msgstr "Touchez une connexion ci-dessus pour en faire la préférée"
+msgstr "Appuyez sur une connexion ci-dessus pour en faire la préférée"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 msgid "One server at a time: select a login above to switch"
@@ -4676,12 +4676,12 @@ msgstr "Un serveur à la fois : sélectionnez une connexion ci-dessus pour chan
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: ios/AlwyWatch/SettingsScreen.swift
 msgid "One server at a time: tap a login above to switch"
-msgstr "Un serveur à la fois : touchez une connexion ci-dessus pour changer"
+msgstr "Un serveur à la fois : appuyez sur une connexion ci-dessus pour changer"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: ios/AlwyWatch/SettingsScreen.swift
 msgid "Moving between servers"
-msgstr "Changer de serveur"
+msgstr "Migrer vers un autre serveur"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: ios/AlwyWatch/SettingsScreen.swift
@@ -4845,7 +4845,7 @@ msgstr "Lecture tunnelisée"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 msgid "Lower power on some TV devices, but breaks playback on others."
-msgstr "Consomme moins sur certains appareils TV, mais casse la lecture sur d'autres."
+msgstr "Consomme moins sur certains appareils TV, mais empêche la lecture sur d'autres."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: web/src/prefs.rs
@@ -4948,7 +4948,7 @@ msgstr "Sélectionnez une bibliothèque pour l'afficher ou la masquer ; les fl�
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 msgid "Tap a library to show or hide it; arrows change the order."
-msgstr "Touchez une bibliothèque pour l'afficher ou la masquer ; les flèches changent l'ordre."
+msgstr "Appuyez sur une bibliothèque pour l'afficher ou la masquer ; les flèches changent l'ordre."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 msgid "Shown"
@@ -4971,17 +4971,17 @@ msgstr "Descendre"
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: ios/AlwyWatch/SettingsScreen.swift
 msgid "Pages and app"
-msgstr "Pages et application"
+msgstr "Pages et appli"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: ios/AlwyWatch/SettingsScreen.swift
 msgid "Theme music on show pages"
-msgstr "Générique sur les pages des séries"
+msgstr "Thème musical sur les pages des séries"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: ios/AlwyWatch/SettingsScreen.swift
 msgid "Quietly, when the server has the show's theme."
-msgstr "Doucement, quand le serveur a le générique de la série."
+msgstr "Doucement, quand le serveur a le thème musical de la série."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 msgid "Clock"
@@ -5034,7 +5034,7 @@ msgstr "Stockage"
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: ios/AlwyWatch/SettingsScreen.swift
 msgid "Posters and backdrops kept to show pages instantly; they come back when needed."
-msgstr "Affiches et fonds gardés pour afficher les pages instantanément ; ils reviennent si besoin."
+msgstr "Affiches et fonds gardés pour afficher les pages instantanément ; ils sont retéléchargés si besoin."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: desktop/ui/app.slint
@@ -5170,7 +5170,7 @@ msgstr "Vous êtes l'hôte"
 #: web/src/together.rs
 #: ios/AlwyWatch/Together.swift
 msgid "Hosted by {name}"
-msgstr "Animé par {name}"
+msgstr "Hôte : {name}"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/TogetherScreen.kt
 #: web/src/together.rs
@@ -5362,7 +5362,7 @@ msgstr "Tout le monde est déjà là ou invité."
 #: desktop/src/app/together.rs
 #: ios/AlwyWatch/Together.swift
 msgid "Nobody by that name."
-msgstr "Personne à ce nom."
+msgstr "Personne ne porte ce nom."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/TogetherScreen.kt
 #: web/src/together.rs
@@ -5411,7 +5411,7 @@ msgstr "En attente de l'autre appareil…"
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/Transfer.kt
 #: ios/AlwyWatch/Account.swift
 msgid "Without the camera, type the code instead."
-msgstr "Sans l'appareil photo, saisissez plutôt le code."
+msgstr "Sans la caméra, saisissez plutôt le code."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/Transfer.kt
 #: core/keep-service/src/account.rs
@@ -5470,15 +5470,15 @@ msgstr "Rien d'enregistré pour l'instant. Sur un film ou une série, appuyez su
 
 #: core/alwywatch-core/src/account.rs
 msgid "Set up email and this site's address in Server settings (web app) first."
-msgstr "Configurez d'abord l'e-mail et l'adresse de ce site dans Paramètres du serveur (application web)."
+msgstr "Configurez d'abord l'e-mail et l'adresse de ce site dans « Paramètres du serveur » (application web)."
 
 #: core/alwywatch-core/src/account.rs
 msgid "The email could not be sent. Check the email settings in Server settings (web app)."
-msgstr "L'e-mail n'a pas pu être envoyé. Vérifiez les paramètres d'e-mail dans Paramètres du serveur (application web)."
+msgstr "L'e-mail n'a pas pu être envoyé. Vérifiez les paramètres d'e-mail dans « Paramètres du serveur » (application web)."
 
 #: core/alwywatch-core/src/account.rs
 msgid "too long for a QR code"
-msgstr "trop long pour un QR code"
+msgstr "trop long pour un code QR"
 
 #: core/alwywatch-core/src/app.rs
 msgid "Can't reach {address}. Check the address and your connection."
@@ -5527,7 +5527,7 @@ msgstr "Le serveur n'a pas pu le faire (HTTP {status}). Réessayez dans un insta
 
 #: core/alwywatch-core/src/error.rs
 msgid "The server's security certificate doesn't match this device's date and time. Check the date and time in this device's settings."
-msgstr "Le certificat de sécurité du serveur ne correspond pas à la date et à l’heure de cet appareil. Vérifiez la date et l’heure dans les réglages de l’appareil."
+msgstr "Le certificat de sécurité du serveur ne correspond pas à la date et à l'heure de cet appareil. Vérifiez la date et l'heure dans les paramètres de l'appareil."
 
 #: core/alwywatch-core/src/error.rs
 #: web/src/state.rs
@@ -5548,11 +5548,11 @@ msgstr "Le stockage de cet appareil a rencontré un problème : {detail}"
 
 #: core/alwywatch-core/src/error.rs
 msgid "Something went wrong in the app: {detail}"
-msgstr "Un problème est survenu dans l'application : {detail}"
+msgstr "Un problème est survenu dans l'appli : {detail}"
 
 #: core/alwywatch-core/src/error.rs
 msgid "The server sent an answer this app can't read. It may run a version this app doesn't support yet: try again later, or update the app. ({detail})"
-msgstr "Le serveur a envoyé une réponse que cette app ne sait pas lire. Il utilise peut-être une version que l'app ne prend pas encore en charge : réessayez plus tard ou mettez l'app à jour. ({detail})"
+msgstr "Le serveur a envoyé une réponse que cette appli ne sait pas lire. Il utilise peut-être une version que l'appli ne prend pas encore en charge : réessayez plus tard ou mettez l'appli à jour. ({detail})"
 
 #: core/alwywatch-core/src/error.rs
 msgid "AlwyWatch is already open in another window. Close it, then try again."
@@ -5639,7 +5639,7 @@ msgstr "Converti par le serveur (cet appareil ne lit pas l'original)"
 
 #: core/media-api/src/quality.rs
 msgid "Original"
-msgstr "Langue d'origine"
+msgstr "Originale"
 
 #: core/media-api/src/recent.rs
 msgid "New show · {n} season"
@@ -5814,17 +5814,17 @@ msgstr "{name} sur {server} devient un nouveau compte AlwyWatch séparé, sans c
 
 #: desktop/src/app/links.rs
 msgid "Your AlwyWatch server doesn't serve {server}, so this sign-in can't be linked."
-msgstr "Votre serveur AlwyWatch ne dessert pas {server}, cette connexion ne peut donc pas être liée."
+msgstr "Votre serveur AlwyWatch ne dessert pas {server}, cette connexion ne peut donc pas être associée."
 
 #: desktop/src/app/links.rs
 #: web/src/links.rs
 msgid "Your {server} sign-in has expired: sign in again with that account, then link."
-msgstr "Votre connexion à {server} a expiré : reconnectez-vous avec ce compte, puis liez-le."
+msgstr "Votre connexion à {server} a expiré : reconnectez-vous avec ce compte, puis associez-le."
 
 #: desktop/src/app/links.rs
 #: web/src/links.rs
 msgid "Sign in again with your {server} account, then link."
-msgstr "Reconnectez-vous avec votre compte {server}, puis liez-le."
+msgstr "Reconnectez-vous avec votre compte {server}, puis associez-le."
 
 #: desktop/src/app/links.rs
 #: web/src/links.rs
@@ -5857,7 +5857,7 @@ msgstr "{name} sur {server} ({kind})"
 #: desktop/src/app/playback.rs
 #: web/src/player.rs
 msgid "Are you still watching? Press Space to go on."
-msgstr "Êtes-vous toujours là ? Appuyez sur Espace pour continuer."
+msgstr "Êtes-vous toujours là ? Appuyez sur Espace pour continuer."
 
 #: desktop/src/app/profiles.rs
 msgid "Me"
@@ -5878,7 +5878,7 @@ msgstr "Cet ordinateur"
 
 #: desktop/src/app/remote.rs
 msgid "Where to play {title}?"
-msgstr "Où lire {title} ?"
+msgstr "Où lire {title} ?"
 
 #: desktop/src/app/together.rs
 #: web/src/together.rs
@@ -5890,8 +5890,8 @@ msgstr[1] "{n} appareils"
 #: desktop/src/app/together.rs
 msgid "{n} watching: {names}"
 msgid_plural "{n} watching: {names}"
-msgstr[0] "{n} regarde : {names}"
-msgstr[1] "{n} regardent : {names}"
+msgstr[0] "{n} spectateur : {names}"
+msgstr[1] "{n} spectateurs : {names}"
 
 #: desktop/src/app/together.rs
 msgid "{host} and {n} other"
@@ -5902,8 +5902,8 @@ msgstr[1] "{host} et {n} autres"
 #: desktop/src/app/together.rs
 msgid "{n} watching"
 msgid_plural "{n} watching"
-msgstr[0] "{n} regarde"
-msgstr[1] "{n} regardent"
+msgstr[0] "{n} spectateur"
+msgstr[1] "{n} spectateurs"
 
 #: desktop/src/app/together.rs
 msgid "You"
@@ -6047,7 +6047,7 @@ msgstr "L'hôte"
 
 #: desktop/src/app/together.rs
 msgid "{host} went back to the waiting room."
-msgstr "{host} est retourné en salle d'attente."
+msgstr "{host} est de retour en salle d'attente."
 
 #: desktop/src/app/together.rs
 msgid "{names} joined · {watching}"
@@ -6078,8 +6078,8 @@ msgstr[1] "{n} gardés pour toujours"
 #: desktop/src/app.rs
 msgid "Mark all {n} episode of {title} unwatched? This forgets where you stopped."
 msgid_plural "Mark all {n} episodes of {title} unwatched? This forgets where you stopped."
-msgstr[0] "Marquer l'épisode de {title} comme non vu ? L'endroit où vous vous êtes arrêté sera oublié."
-msgstr[1] "Marquer les {n} épisodes de {title} comme non vus ? L'endroit où vous vous êtes arrêté sera oublié."
+msgstr[0] "Marquer l'épisode de {title} comme non vu ? Votre position de lecture sera oubliée."
+msgstr[1] "Marquer les {n} épisodes de {title} comme non vus ? Votre position de lecture sera oubliée."
 
 #: desktop/src/app.rs
 msgid "{done} / {total}"
@@ -6137,11 +6137,11 @@ msgstr "Pour toujours : bloqué"
 
 #: desktop/src/app.rs
 msgid "Max forever: {count}"
-msgstr "Pour toujours max. : {count}"
+msgstr "Max. pour toujours : {count}"
 
 #: desktop/src/app.rs
 msgid "Max days: {days}"
-msgstr "Jours max. : {days}"
+msgstr "Max. de jours : {days}"
 
 #: desktop/src/app.rs
 msgid "Automatic (their own Seerr user)"
@@ -6150,7 +6150,7 @@ msgstr "Automatique (son propre utilisateur Seerr)"
 #: desktop/src/app.rs
 #: web/src/keep.rs
 msgid "{shared} shared · {alone} only them · most with {people}"
-msgstr "{shared} en commun · {alone} rien qu'à eux · surtout avec {people}"
+msgstr "{shared} en commun · {alone} pour elle seule · surtout avec {people}"
 
 #: desktop/src/app.rs
 msgid "Click the same button again to confirm the countdown."
@@ -6162,11 +6162,11 @@ msgstr "Compte à rebours relancé : {items} titres, {skipped} ignorés."
 
 #: desktop/src/app.rs
 msgid "Through your login {name} on {server} · admin"
-msgstr "Via votre connexion {name} sur {server} · admin"
+msgstr "Via votre compte {name} sur {server} · admin"
 
 #: desktop/src/app.rs
 msgid "Through your login {name} on {server}"
-msgstr "Via votre connexion {name} sur {server}"
+msgstr "Via votre compte {name} sur {server}"
 
 #: desktop/src/app.rs
 msgid "This needs a login on one of its servers ({servers}). Add one first: Settings → Servers → Add a server."
@@ -6174,7 +6174,7 @@ msgstr "Il faut des identifiants sur l'un de ses serveurs ({servers}). Ajoutez-e
 
 #: desktop/src/app.rs
 msgid "Reminder: you wanted to watch {titles} before it leaves."
-msgstr "Rappel : vous vouliez regarder {titles} avant sa suppression."
+msgstr "Rappel : vous vouliez regarder {titles} avant leur suppression."
 
 #: desktop/src/app.rs
 msgid "Pick at least one season."
@@ -6231,12 +6231,12 @@ msgstr "Garder les 3 prochains épisodes téléchargés"
 
 #: desktop/src/app.rs
 msgid "Mark all episodes of {title} unwatched? This forgets where you stopped."
-msgstr "Marquer tous les épisodes de {title} comme non vus ? L'endroit où vous vous êtes arrêté sera oublié."
+msgstr "Marquer tous les épisodes de {title} comme non vus ? Votre position de lecture sera oubliée."
 
 #: desktop/src/app.rs
 #: web/src/extra.rs
 msgid "Remove “{title}” from Continue watching?"
-msgstr "Retirer « {title} » de Reprendre ?"
+msgstr "Retirer « {title} » de « Reprendre » ?"
 
 #: desktop/src/app.rs
 msgid "AlwyWatch {version} (core {core}) · GNU AGPL v3 or later · player: {player}"
@@ -6473,7 +6473,7 @@ msgstr "Activé."
 
 #: desktop/src/app.rs
 msgid "Off: set this site's address (https) in Server settings (web app)."
-msgstr "Désactivé : indiquez l'adresse (https) de ce site dans Paramètres du serveur (application web)."
+msgstr "Désactivé : indiquez l'adresse (https) de ce site dans « Paramètres du serveur » (application web)."
 
 #: desktop/src/app.rs
 msgid "Pocket ID"
@@ -6505,7 +6505,7 @@ msgstr "Cette image reste trop grande une fois recadrée."
 
 #: desktop/src/player.rs
 msgid "libmpv is not installed. Install it (Linux: the libmpv2 package on Debian and Ubuntu, mpv elsewhere) or put libmpv-2.dll next to AlwyWatch.exe (Windows)."
-msgstr "libmpv n'est pas installé. Installez-la (Linux : le paquet libmpv2 sur Debian et Ubuntu, mpv ailleurs) ou placez libmpv-2.dll à côté de AlwyWatch.exe (Windows)."
+msgstr "libmpv n'est pas installé. Installez-le (Linux : le paquet libmpv2 sur Debian et Ubuntu, mpv ailleurs) ou placez libmpv-2.dll à côté de AlwyWatch.exe (Windows)."
 
 #: desktop/src/player.rs
 msgid "The player could not play this file."
@@ -6565,7 +6565,7 @@ msgstr "Cette clé d'accès n'est pas connue ici."
 
 #: web/src/account.rs
 msgid "Signing in with your Jellyfin login?"
-msgstr "Vous vous connectez avec votre identifiant Jellyfin ?"
+msgstr "Vous vous connectez avec vos identifiants Jellyfin ?"
 
 #: web/src/account.rs
 msgid "Use it here"
@@ -6586,7 +6586,7 @@ msgstr "Se connecter avec un code d'un autre appareil"
 
 #: web/src/account.rs
 msgid "I only have a Jellyfin or Plex login"
-msgstr "J'ai seulement un identifiant Jellyfin ou Plex"
+msgstr "J'ai seulement des identifiants Jellyfin ou Plex"
 
 #: web/src/account.rs
 msgid "This browser can't do this. Use your password."
@@ -6598,7 +6598,7 @@ msgstr "Cet appareil n'a pas de compte AlwyWatch à partager. Connectez-vous ave
 
 #: web/src/account.rs
 msgid "Scan this QR code with a phone signed in to AlwyWatch."
-msgstr "Scannez ce QR code avec un téléphone connecté à AlwyWatch."
+msgstr "Scannez ce code QR avec un téléphone connecté à AlwyWatch."
 
 #: web/src/account.rs
 msgid "Check that the other device shows {check}."
@@ -6610,7 +6610,7 @@ msgstr "Cette invitation n'est pas utilisable"
 
 #: web/src/account.rs
 msgid "It was already used, ended or expired. Ask the person who invited you for a new one."
-msgstr "Elle a déjà été utilisée, terminée ou a expiré. Demandez-en une nouvelle à la personne qui vous a invité."
+msgstr "Elle a déjà été utilisée, révoquée ou elle a expiré. Demandez-en une nouvelle à la personne qui vous a invité."
 
 #: web/src/account.rs
 msgid "Create an AlwyWatch account"
@@ -6690,11 +6690,11 @@ msgstr "Les comptes se créent à partir d'un lien d'invitation. Demandez-en un 
 
 #: web/src/account.rs
 msgid "Got a code instead of a link?"
-msgstr "Vous avez un code plutôt qu'un lien ?"
+msgstr "Vous avez un code plutôt qu'un lien ?"
 
 #: web/src/account.rs
 msgid "This sign-in link wasn't started here: sign in again."
-msgstr "Cette connexion n'a pas été lancée ici : reconnectez-vous."
+msgstr "Cette connexion n'a pas été lancée ici : reconnectez-vous."
 
 #: web/src/account.rs
 msgid "This code was already used."
@@ -6739,15 +6739,15 @@ msgstr "Approuver"
 
 #: web/src/account.rs
 msgid "Pocket ID is linked."
-msgstr "Pocket ID est lié."
+msgstr "Pocket ID est associé."
 
 #: web/src/account.rs
 msgid "Sign in to your AlwyWatch account, then link Pocket ID again."
-msgstr "Connectez-vous à votre compte AlwyWatch, puis liez à nouveau Pocket ID."
+msgstr "Connectez-vous à votre compte AlwyWatch, puis associez à nouveau Pocket ID."
 
 #: web/src/account.rs
 msgid "Pocket ID could not be linked. Try again from this page."
-msgstr "Pocket ID n'a pas pu être lié. Réessayez depuis cette page."
+msgstr "Pocket ID n'a pas pu être associé. Réessayez depuis cette page."
 
 #: web/src/account.rs
 msgid "Not signed in to an AlwyWatch account in this browser."
@@ -6775,7 +6775,7 @@ msgstr "ajoutée le {date}"
 
 #: web/src/account.rs
 msgid "Remove this passkey? It can't sign you in any more."
-msgstr "Supprimer cette clé d'accès ? Elle ne pourra plus vous connecter."
+msgstr "Supprimer cette clé d'accès ? Elle ne pourra plus vous connecter."
 
 #: web/src/account.rs
 msgid "Signed out."
@@ -6803,7 +6803,7 @@ msgstr "Associé : vous pouvez vous connecter avec Pocket ID."
 
 #: web/src/account.rs
 msgid "Pocket ID is this server's single sign-on. Link it to sign in without a password."
-msgstr "Pocket ID est la connexion unique de ce serveur. Associez-le pour vous connecter sans mot de passe."
+msgstr "Pocket ID est l'authentification unique (SSO) de ce serveur. Associez-le pour vous connecter sans mot de passe."
 
 #: web/src/account.rs
 msgid "This is your only way to sign in: add a password or passkey first."
@@ -6835,7 +6835,7 @@ msgstr "vu pour la dernière fois le {date}"
 
 #: web/src/account.rs
 msgid "Sign this device out of your account?"
-msgstr "Déconnecter cet appareil de votre compte ?"
+msgstr "Déconnecter cet appareil de votre compte ?"
 
 #: web/src/account.rs
 msgid "That device is signed out."
@@ -6843,7 +6843,7 @@ msgstr "Cet appareil est déconnecté."
 
 #: web/src/account.rs
 msgid "To sign a TV or another device in, choose “Sign in with a code” on it and open the address it shows (or scan its QR code)."
-msgstr "Pour connecter une TV ou un autre appareil, choisissez « Se connecter avec un code » dessus et ouvrez l'adresse affichée (ou scannez son QR code)."
+msgstr "Pour connecter une TV ou un autre appareil, choisissez « Se connecter avec un code » dessus et ouvrez l'adresse affichée (ou scannez son code QR)."
 
 #: web/src/account.rs
 msgid "Passkey ({device})"
@@ -6892,7 +6892,7 @@ msgstr "E-mail enregistré."
 
 #: web/src/account.rs
 msgid "None: a forgotten password can't be reset by email."
-msgstr "Aucun : un mot de passe oublié ne peut pas être réinitialisé par e-mail."
+msgstr "Aucun : un mot de passe oublié ne peut pas être réinitialisé par e-mail."
 
 #: web/src/account.rs
 msgid "Add an email"
@@ -6908,7 +6908,7 @@ msgstr "Mot de passe oublié"
 
 #: web/src/account.rs
 msgid "Nothing after a few minutes? Check your spam folder, or ask the person who runs your server."
-msgstr "Rien après quelques minutes ? Regardez dans vos spams, ou demandez à la personne qui gère votre serveur."
+msgstr "Rien après quelques minutes ? Regardez dans vos spams, ou demandez à la personne qui gère votre serveur."
 
 #: web/src/account.rs
 msgid "Back to sign in"
@@ -6937,7 +6937,7 @@ msgstr "Choisir un nouveau mot de passe"
 
 #: web/src/account.rs
 msgid "Your new password is set. Devices signed in to your account were signed out: sign in again with it."
-msgstr "Votre nouveau mot de passe est enregistré. Les appareils connectés à votre compte ont été déconnectés : reconnectez-vous avec."
+msgstr "Votre nouveau mot de passe est enregistré. Les appareils connectés à votre compte ont été déconnectés : reconnectez-vous avec ce nouveau mot de passe."
 
 #: web/src/account.rs
 msgid "Ask for a new link"
@@ -6957,7 +6957,7 @@ msgstr "Cela supprime votre compte AlwyWatch : son nom d'utilisateur, son mot d
 
 #: web/src/account.rs
 msgid "This deletes your AlwyWatch account and everything stored for it: username, password, passkeys, profile, picture and synced settings. Devices signed in with it are signed out."
-msgstr "Cela supprime votre compte AlwyWatch et tout ce qui y est enregistré : nom d'utilisateur, mot de passe, clés d'accès, profil, photo et paramètres synchronisés. Les appareils connectés avec lui sont déconnectés."
+msgstr "Cela supprime votre compte AlwyWatch et tout ce qui y est enregistré : nom d'utilisateur, mot de passe, clés d'accès, profil, image et paramètres synchronisés. Les appareils connectés avec lui sont déconnectés."
 
 #: web/src/account.rs
 msgid "It can't be undone."
@@ -7017,7 +7017,7 @@ msgstr "Ce compte a désormais son propre moyen de connexion. Voulez-vous empêc
 
 #: web/src/account.rs
 msgid "Today, whoever is signed in to your Plex or Jellyfin account can set this account's password and sign new devices in to it. Turned off, only this account's own sign-in can. Watching, votes and rooms keep working with Plex and Jellyfin either way, and you can turn it back on here."
-msgstr "Aujourd'hui, toute personne connectée à votre compte Plex ou Jellyfin peut définir le mot de passe de ce compte et y connecter de nouveaux appareils. Une fois désactivé, seule la connexion propre à ce compte le peut. Le visionnage, les votes et les salons continuent de fonctionner avec Plex et Jellyfin dans tous les cas, et vous pouvez le réactiver ici."
+msgstr "Aujourd'hui, toute personne connectée à votre compte Plex ou Jellyfin peut définir le mot de passe de ce compte et y connecter de nouveaux appareils. Une fois désactivé, seule la connexion propre à ce compte le peut. Le visionnage, les choix de conservation et les salons continuent de fonctionner avec Plex et Jellyfin dans tous les cas, et vous pouvez le réactiver ici."
 
 #: web/src/account.rs
 msgid "Keep it on"
@@ -7033,7 +7033,7 @@ msgstr "Se déconnecter d'AlwyWatch ? Ce profil garde ses identifiants Jellyfin
 
 #: web/src/account.rs
 msgid "To change your name and picture, add a Jellyfin or Plex login: Servers → Add a server."
-msgstr "Pour changer votre nom et votre photo, ajoutez des identifiants Jellyfin ou Plex : Serveurs → Ajouter un serveur."
+msgstr "Pour changer votre nom et votre image, ajoutez des identifiants Jellyfin ou Plex : Serveurs → Ajouter un serveur."
 
 #: web/src/account.rs
 #: desktop/ui/app.slint
@@ -7046,7 +7046,7 @@ msgstr "Modes de connexion, appareils connectés, suppression du compte"
 
 #: web/src/account.rs
 msgid "Your name and picture come with you, and you get Leaving soon and watch together. Settings stay in this browser."
-msgstr "Votre nom et votre photo vous suivent, et vous avez Bientôt supprimés et le visionnage ensemble. Les réglages restent dans ce navigateur."
+msgstr "Votre nom et votre image vous suivent, et vous avez Bientôt supprimés et Regarder ensemble. Les paramètres restent dans ce navigateur."
 
 #: web/src/account.rs
 msgid "Plex account: sign out and sign in again to use requests, Leaving soon and watch together."
@@ -7054,7 +7054,7 @@ msgstr "Compte Plex : déconnectez-vous puis reconnectez-vous pour utiliser les
 
 #: web/src/account.rs
 msgid "On the other device, choose “Sign in with a code” and type the code it shows here (or scan its QR code with your phone)."
-msgstr "Sur l'autre appareil, choisissez “Se connecter avec un code” et saisissez ici le code qu'il affiche (ou scannez son QR code avec votre téléphone)."
+msgstr "Sur l'autre appareil, choisissez « Se connecter avec un code » et saisissez ici le code qu'il affiche (ou scannez son code QR avec votre téléphone)."
 
 #: web/src/account.rs
 msgid "Code"
@@ -7062,7 +7062,7 @@ msgstr "Code"
 
 #: web/src/admin.rs
 msgid "Server settings need a Jellyfin administrator's or the Plex owner's login, signed in here (they hold every password and key, so an admin login linked to your account isn't enough). Add one in Settings → Servers."
-msgstr "Les réglages du serveur demandent une connexion d'administrateur Jellyfin ou du propriétaire Plex, ouverte ici (ils contiennent tous les mots de passe et clés : une connexion admin liée à votre compte ne suffit pas). Ajoutez-en une dans Réglages → Serveurs."
+msgstr "Les paramètres du serveur demandent une connexion d'administrateur Jellyfin ou du propriétaire Plex, ouverte ici (ils contiennent tous les mots de passe et clés : une connexion admin associée à votre compte ne suffit pas). Ajoutez-en une dans Paramètres → Serveurs."
 
 #: web/src/admin.rs
 #: web/src/keep.rs
@@ -7164,15 +7164,15 @@ msgstr "Clé API : définie"
 
 #: web/src/admin.rs
 msgid "API key: missing. “Until watched” and invitations with a Jellyfin login need it: renew it."
-msgstr "Clé API : manquante. « Jusqu'à ce que je l'aie vu » et les invitations avec un compte Jellyfin en ont besoin : renouvelez-la."
+msgstr "Clé API : manquante. « Jusqu'à visionnage » et les invitations avec un compte Jellyfin en ont besoin : renouvelez-la."
 
 #: web/src/admin.rs
 msgid "Owner's Plex sign-in: kept (people's new devices sign in to it from their AlwyWatch account)"
-msgstr "Connexion Plex du propriétaire : gardée (les nouveaux appareils des utilisateurs s'y connectent depuis leur compte AlwyWatch)"
+msgstr "Connexion Plex du propriétaire : gardée (les nouveaux appareils des utilisateurs s'y connectent depuis leur compte AlwyWatch)"
 
 #: web/src/admin.rs
 msgid "Owner's Plex sign-in: missing. Renew it so people's new devices sign in to it from their AlwyWatch account."
-msgstr "Connexion Plex du propriétaire : absente. Renouvelez-la pour que les nouveaux appareils des utilisateurs s'y connectent depuis leur compte AlwyWatch."
+msgstr "Connexion Plex du propriétaire : absente. Renouvelez-la pour que les nouveaux appareils des utilisateurs s'y connectent depuis leur compte AlwyWatch."
 
 #: web/src/admin.rs
 msgid "Renew key"
@@ -7224,7 +7224,7 @@ msgstr "L'adresse à laquelle vous ouvrez Plex."
 
 #: web/src/admin.rs
 msgid "Only the server's owner can add it: AlwyWatch checks it with the owner's Plex sign-in, and keeps it to sign people's new devices in to this server from their AlwyWatch account (their own Plex access, as Tautulli reads it)."
-msgstr "Seul le propriétaire du serveur peut l'ajouter : AlwyWatch le vérifie avec la connexion Plex du propriétaire, et la garde pour connecter les nouveaux appareils des utilisateurs à ce serveur depuis leur compte AlwyWatch (avec leur propre accès Plex, comme Tautulli le lit)."
+msgstr "Seul le propriétaire du serveur peut l'ajouter : AlwyWatch le vérifie avec la connexion Plex du propriétaire, et la garde pour connecter les nouveaux appareils des utilisateurs à ce serveur depuis leur compte AlwyWatch (avec leur propre accès Plex, tel que Tautulli le voit)."
 
 #: web/src/admin.rs
 msgid "Add with my Plex sign-in"
@@ -7296,7 +7296,7 @@ msgstr "Adresse publique (facultatif)"
 
 #: web/src/admin.rs
 msgid "Seerr's own site, for links to it."
-msgstr "Le site propre de Seerr, pour y faire des liens."
+msgstr "Adresse publique de Seerr, utilisée pour les liens."
 
 #: web/src/admin.rs
 msgid "API key"
@@ -7304,7 +7304,7 @@ msgstr "Clé API"
 
 #: web/src/admin.rs
 msgid "Seerr → Settings → General → API Key."
-msgstr "Seerr → Paramètres → Général → Clé d'API."
+msgstr "Seerr → Paramètres → Général → Clé API."
 
 #: web/src/admin.rs
 msgid "Create Seerr users automatically"
@@ -7316,7 +7316,7 @@ msgstr "Une personne sans utilisateur Seerr en reçoit un à sa première demand
 
 #: web/src/admin.rs
 msgid "Plex: notices when a title kept “until watched” has been watched."
-msgstr "Plex : détecte quand un titre gardé « jusqu'à ce qu'on l'ait vu » a été vu."
+msgstr "Plex : détecte quand un titre gardé « jusqu'à visionnage » a été vu."
 
 #: web/src/admin.rs
 msgid "Use Tautulli"
@@ -7328,7 +7328,7 @@ msgstr "Adresse utilisée par le serveur AlwyWatch pour joindre Tautulli."
 
 #: web/src/admin.rs
 msgid "Tautulli → Settings → Web Interface → API Key."
-msgstr "Tautulli → Paramètres → Interface web → Clé d'API."
+msgstr "Tautulli → Paramètres → Interface web → Clé API."
 
 #: web/src/admin.rs
 msgid "To send invitations by email. Any email provider works: use its SMTP settings."
@@ -7380,7 +7380,7 @@ msgstr "Certains fournisseurs demandent ici un mot de passe d'application."
 
 #: web/src/admin.rs
 msgid "Sent from"
-msgstr "Envoyé depuis"
+msgstr "Adresse d'expéditeur"
 
 #: web/src/admin.rs
 msgid "The address emails come from."
@@ -7512,7 +7512,7 @@ msgstr "L'e-mail n'a pas pu être envoyé. Vérifiez Paramètres du serveur → 
 
 #: web/src/admin.rs
 msgid "End this invitation? Its link stops working, even for someone who already has it."
-msgstr "Mettre fin à cette invitation ? Son lien ne fonctionnera plus, même pour qui l'a déjà."
+msgstr "Mettre fin à cette invitation ? Son lien ne fonctionnera plus, même pour qui l'a déjà."
 
 #: web/src/admin.rs
 msgid "Invite someone: with one link they create an AlwyWatch account, and a Jellyfin login too if you want."
@@ -7520,7 +7520,7 @@ msgstr "Invitez quelqu'un : avec un seul lien, la personne crée un compte Alwy
 
 #: web/src/admin.rs
 msgid "Empty: just make a link to send yourself."
-msgstr "Vide : crée seulement un lien à envoyer vous-même."
+msgstr "Vide : vous obtenez seulement un lien à envoyer vous-même."
 
 #: web/src/admin.rs
 msgid "Also make a Jellyfin login"
@@ -7637,7 +7637,7 @@ msgstr "Cherchez sur vos serveurs, et parmi ce que vous pourriez demander."
 
 #: web/src/browse.rs
 msgid "Some of your servers didn't answer: their titles are missing here."
-msgstr "Certains de vos serveurs n'ont pas répondu : leurs titres manquent ici."
+msgstr "Certains de vos serveurs n'ont pas répondu : leurs titres manquent ici."
 
 #: web/src/browse.rs
 msgid "show"
@@ -7698,8 +7698,8 @@ msgstr[1] "C'est fini, merci ! {n} titres triés."
 #: web/src/keep.rs
 msgid "{n} left · ← fine to delete   → keep until I watch it   ↑ keep forever"
 msgid_plural "{n} left · ← fine to delete   → keep until I watch it   ↑ keep forever"
-msgstr[0] "{n} restant · ← peut être supprimé   → jusqu'à ce que je l'aie vu   ↑ garder pour toujours"
-msgstr[1] "{n} restants · ← peut être supprimé   → jusqu'à ce que je l'aie vu   ↑ garder pour toujours"
+msgstr[0] "{n} restant · ← peut être supprimé   → garder jusqu'à visionnage   ↑ garder pour toujours"
+msgstr[1] "{n} restants · ← peut être supprimé   → garder jusqu'à visionnage   ↑ garder pour toujours"
 
 #: web/src/keep.rs
 msgid "New deletion dates are spread over {n} day."
@@ -7840,7 +7840,7 @@ msgstr "Désactivé. Configurez Maintainerr dans les paramètres du serveur."
 
 #: web/src/keep.rs
 msgid "Can't reach Maintainerr. Check its address and API key in Server settings (Test tells why)."
-msgstr "Impossible de joindre Maintainerr. Vérifiez son adresse et sa clé d'API dans les paramètres du serveur (Tester en explique la raison)."
+msgstr "Impossible de joindre Maintainerr. Vérifiez son adresse et sa clé API dans les paramètres du serveur (Tester en explique la raison)."
 
 #: web/src/keep.rs
 msgid "Test mode: nothing is changed in Maintainerr or Seerr. Turn it off in Server settings."
@@ -7856,7 +7856,7 @@ msgstr "Garder jusqu'à visionnage (Jellyfin)"
 
 #: web/src/keep.rs
 msgid "Jellyfin keeps don't end by themselves: AlwyWatch has no API key on Jellyfin. Renew it in Server settings → Media servers."
-msgstr "Les conservations Jellyfin ne se terminent pas toutes seules : AlwyWatch n'a pas de clé d'API sur Jellyfin. Renouvelez-la dans Paramètres du serveur → Serveurs multimédias."
+msgstr "Les titres gardés (Jellyfin) ne sont pas libérés automatiquement : AlwyWatch n'a pas de clé API sur Jellyfin. Renouvelez-la dans Paramètres du serveur → Serveurs multimédias."
 
 #: web/src/keep.rs
 msgid "Keep until watched (Plex)"
@@ -7864,7 +7864,7 @@ msgstr "Garder jusqu'à visionnage (Plex)"
 
 #: web/src/keep.rs
 msgid "Plex keeps don't end by themselves. Set up Tautulli in Server settings."
-msgstr "Les conservations Plex ne se terminent pas toutes seules. Configurez Tautulli dans les paramètres du serveur."
+msgstr "Les titres gardés (Plex) ne sont pas libérés automatiquement. Configurez Tautulli dans les paramètres du serveur."
 
 #: web/src/keep.rs
 msgid "Optional: watched titles are noticed within 15 min. For instant, paste the webhook addresses from Server settings."
@@ -7904,7 +7904,7 @@ msgstr "Le serveur AlwyWatch a refusé : reconnectez-vous avec ce compte."
 
 #: web/src/links.rs
 msgid "Use one AlwyWatch account for both: the same name, picture, keep choices and watch-together rooms whichever you sign in with. Only link logins that are really yours."
-msgstr "Utilisez un seul compte AlwyWatch pour les deux : même nom, même photo, mêmes choix de conservation et mêmes salons Regarder ensemble, quelle que soit la connexion utilisée. Ne liez que des connexions qui sont vraiment les vôtres."
+msgstr "Utilisez un seul compte AlwyWatch pour les deux : même nom, même image, mêmes choix de conservation et mêmes salons Regarder ensemble, quelle que soit la connexion utilisée. N'associez que des connexions qui sont vraiment les vôtres."
 
 #: web/src/links.rs
 msgid "This can't be undone as such: unlinking later gives that login a fresh, empty account."
@@ -7913,7 +7913,7 @@ msgstr "Ce n'est pas réversible tel quel : dissocier plus tard donne à cette 
 #: web/src/links.rs
 #: desktop/ui/app.slint
 msgid "These logins are one AlwyWatch account: same name, picture, keep choices and watch-together rooms."
-msgstr "Ces connexions forment un seul compte AlwyWatch : même nom, même photo, mêmes choix de conservation et mêmes salons Regarder ensemble."
+msgstr "Ces connexions forment un seul compte AlwyWatch : même nom, même image, mêmes choix de conservation et mêmes salons Regarder ensemble."
 
 #: web/src/links.rs
 msgid "Another account in this browser may be you too. Linking makes them one AlwyWatch account."
@@ -7930,7 +7930,7 @@ msgstr "Associer…"
 
 #: web/src/links.rs
 msgid "Another login of yours isn't listed? Add it in Settings → Servers → Add a server, then link it here."
-msgstr "Une autre de vos connexions n'apparaît pas ? Ajoutez-la dans Paramètres → Serveurs → Ajouter un serveur, puis liez-la ici."
+msgstr "Une autre de vos connexions n'apparaît pas ? Ajoutez-la dans Paramètres → Serveurs → Ajouter un serveur, puis associez-la ici."
 
 #: web/src/links.rs
 msgid "Unlink this login?"
@@ -8094,7 +8094,7 @@ msgstr "Le nom est trop long ({max} caractères au maximum)."
 
 #: web/src/profile.rs
 msgid "Built-in avatars"
-msgstr "Avatars intégrés"
+msgstr "Images intégrées"
 
 #: web/src/profile.rs
 msgid "Default: your initial"
@@ -8153,7 +8153,7 @@ msgstr "Conservé dans ce navigateur uniquement."
 
 #: web/src/request.rs
 msgid "Requests need an account on this AlwyWatch server: sign in with one in Settings."
-msgstr "Les demandes nécessitent un compte sur ce serveur AlwyWatch : connectez-vous avec l'un d'eux dans les Paramètres."
+msgstr "Les demandes nécessitent un compte sur ce serveur AlwyWatch : connectez-vous avec un compte dans les paramètres."
 
 #: web/src/request.rs
 msgid "Requests need a Jellyfin or Plex login on this site's servers. Add one: Servers → Add a server."
@@ -8169,7 +8169,7 @@ msgstr "Votre serveur AlwyWatch n'accepte pas les demandes. Demandez à la perso
 
 #: web/src/request.rs
 msgid "Seerr isn't available to you here: you may have no Seerr account yet (ask the administrator), or your sign-in expired (sign in again in Settings)."
-msgstr "Seerr ne vous est pas accessible ici : vous n'avez peut-être pas encore de compte Seerr (demandez à l'administrateur), ou votre connexion a expiré (reconnectez-vous dans Réglages)."
+msgstr "Seerr ne vous est pas accessible ici : vous n'avez peut-être pas encore de compte Seerr (demandez à l'administrateur), ou votre connexion a expiré (reconnectez-vous dans Paramètres)."
 
 #: web/src/request.rs
 msgid "Seerr doesn't know this title."
@@ -8221,7 +8221,7 @@ msgstr "Choisissez des saisons pour ne demander qu'elles, ou aucune pour toutes 
 
 #: web/src/request.rs
 msgid "+ More seasons"
-msgstr "+ Plus de saisons"
+msgstr "+ Autres saisons"
 
 #: web/src/request.rs
 msgid "Couldn't request them: {error}"
@@ -8293,7 +8293,7 @@ msgstr "Avec la connexion Plex du propriétaire du serveur"
 
 #: web/src/setup.rs
 msgid "AlwyWatch uses it once to make its own API key, and doesn't keep it. You'll be this AlwyWatch server's admin."
-msgstr "AlwyWatch l'utilise une seule fois pour créer sa propre clé d'API, et ne le conserve pas. Vous serez l'administrateur de ce serveur AlwyWatch."
+msgstr "AlwyWatch l'utilise une seule fois pour créer sa propre clé API, et ne le conserve pas. Vous serez l'administrateur de ce serveur AlwyWatch."
 
 #: web/src/setup.rs
 msgid "Set up"
@@ -8317,11 +8317,11 @@ msgstr "Ce serveur n'est pas proposé ici."
 
 #: web/src/signin.rs
 msgid "Your name and picture, Leaving soon and watch together"
-msgstr "Votre nom et votre photo, Bientôt supprimés et le visionnage ensemble"
+msgstr "Votre nom et votre image, Bientôt supprimés et Regarder ensemble"
 
 #: web/src/signin.rs
 msgid "No AlwyWatch account: your logins and settings stay in this browser"
-msgstr "Sans compte AlwyWatch : vos identifiants et réglages restent dans ce navigateur"
+msgstr "Sans compte AlwyWatch : vos identifiants et paramètres restent dans ce navigateur"
 
 #: web/src/signin.rs
 msgid "Use the username and password you chose from your invitation."
@@ -8365,7 +8365,7 @@ msgstr "La connexion rapide (Quick Connect) est désactivée sur ce serveur. Uti
 
 #: web/src/signin.rs
 msgid "The Quick Connect code expired. Ask for a new one."
-msgstr "Le code Quick Connect a expiré. Demandez-en un nouveau."
+msgstr "Le code de connexion rapide a expiré. Demandez-en un nouveau."
 
 #: web/src/signin.rs
 msgid "Server address (ask the person who gave you your login)"
@@ -8373,11 +8373,11 @@ msgstr "Adresse du serveur (demandez-la à la personne qui vous a donné vos ide
 
 #: web/src/signin.rs
 msgid "Use a code from another Jellyfin app (Quick Connect)"
-msgstr "Utiliser un code d'une autre app Jellyfin (Quick Connect)"
+msgstr "Utiliser un code d'une autre appli Jellyfin (Connexion rapide)"
 
 #: web/src/signin.rs
 msgid "In a Jellyfin app where you're signed in, open Quick Connect and enter {code}"
-msgstr "Dans une app Jellyfin où vous êtes connecté, ouvrez Quick Connect et saisissez {code}"
+msgstr "Dans une appli Jellyfin où vous êtes connecté, ouvrez Connexion rapide (Quick Connect) et saisissez {code}"
 
 #: web/src/signin.rs
 msgid "Plex opens in a new tab: sign in there, then come back."
@@ -8417,7 +8417,7 @@ msgstr "Serveurs multimédias, Maintainerr, Seerr, Tautulli, e-mail, inscription
 
 #: web/src/signin.rs
 msgid "Sign-ins are kept in this browser only. Playback settings and your list of servers follow your AlwyWatch account. Sign out on shared computers."
-msgstr "Les connexions restent dans ce navigateur uniquement. Les réglages de lecture et votre liste de serveurs suivent votre compte AlwyWatch. Déconnectez-vous sur les ordinateurs partagés."
+msgstr "Les connexions restent dans ce navigateur uniquement. Les paramètres de lecture et votre liste de serveurs suivent votre compte AlwyWatch. Déconnectez-vous sur les ordinateurs partagés."
 
 #: web/src/signin.rs
 #: desktop/ui/app.slint
@@ -8426,11 +8426,11 @@ msgstr "Vos serveurs Jellyfin et Plex"
 
 #: web/src/signin.rs
 msgid "Sign out of {server}? AlwyWatch is used with this login: Leaving soon, requests and watch together go until you connect another one."
-msgstr "Se déconnecter de {server} ? AlwyWatch utilise cette connexion : Bientôt supprimés, les demandes et le visionnage ensemble disparaissent jusqu'à ce que vous en connectiez une autre."
+msgstr "Se déconnecter de {server} ? AlwyWatch utilise cette connexion : Bientôt supprimés, les demandes et Regarder ensemble disparaissent jusqu'à ce que vous en connectiez une autre."
 
 #: web/src/signin.rs
 msgid "Sign out of {server} in this browser?"
-msgstr "Se déconnecter de {server} dans ce navigateur ?"
+msgstr "Se déconnecter de {server} dans ce navigateur ?"
 
 #: web/src/signin.rs
 #: desktop/ui/app.slint
@@ -8453,7 +8453,7 @@ msgstr "Déjà à jour."
 
 #: web/src/signin.rs
 msgid "Synced: {pulled} taken from your other devices, {sent} sent to them."
-msgstr "Synchronisé : {pulled} reçus de vos autres appareils, {sent} envoyés."
+msgstr "Synchronisé : {pulled} reçus de vos autres appareils, {sent} envoyés."
 
 #: web/src/signin.rs
 msgid "Sync with your other devices"
@@ -8461,7 +8461,7 @@ msgstr "Synchroniser avec vos autres appareils"
 
 #: web/src/signin.rs
 msgid "Your playback preferences and the list of your servers follow your AlwyWatch account, as in the apps. Sign-ins don't: sign in on each device. This happens when the page opens and when you change a preference; to do it now:"
-msgstr "Vos préférences de lecture et la liste de vos serveurs suivent votre compte AlwyWatch, comme dans les applis. Pas les connexions : connectez-vous sur chaque appareil. Cela se fait à l'ouverture de la page et quand vous changez une préférence ; pour le faire maintenant :"
+msgstr "Vos préférences de lecture et la liste de vos serveurs suivent votre compte AlwyWatch, comme dans les applis. Pas les connexions : connectez-vous sur chaque appareil. Cela se fait à l'ouverture de la page et quand vous changez une préférence ; pour le faire maintenant :"
 
 #: web/src/state.rs
 msgid "The server refused: your session may have ended. Sign in again in Settings."
@@ -8501,7 +8501,7 @@ msgstr "Trop de modifications en peu de temps. Réessayez dans quelques minutes.
 
 #: web/src/sync.rs
 msgid "Sign in to AlwyWatch first: your settings are kept on your account."
-msgstr "Connectez-vous d'abord à AlwyWatch : vos réglages sont gardés sur votre compte."
+msgstr "Connectez-vous d'abord à AlwyWatch : vos paramètres sont gardés sur votre compte."
 
 #: web/src/together.rs
 msgid "You can invite up to {n} person at a time."
@@ -8511,7 +8511,7 @@ msgstr[1] "Vous pouvez inviter {n} personnes au maximum à la fois."
 
 #: web/src/together.rs
 msgid "Watch together needs an account on this AlwyWatch server: sign in with one in Settings."
-msgstr "Regarder ensemble nécessite un compte sur ce serveur AlwyWatch : connectez-vous avec l'un d'eux dans les Paramètres."
+msgstr "Regarder ensemble nécessite un compte sur ce serveur AlwyWatch : connectez-vous avec un compte dans les paramètres."
 
 #: web/src/together.rs
 msgid "{name} started"
@@ -8559,7 +8559,7 @@ msgstr "{status} · {people}"
 
 #: web/src/together.rs
 msgid "Back to Together"
-msgstr "Retour à Regarder ensemble"
+msgstr "Retour à Ensemble"
 
 #: web/src/together.rs
 msgid "You're not in this room. If you were invited, join it."
@@ -8624,7 +8624,7 @@ msgstr "De retour dans la salle d'attente : relancez ce titre, ou ouvrez-en un 
 
 #: web/src/together.rs
 msgid "Invite people: they join right away, then start when everyone's here."
-msgstr "Invitez du monde : les invités rejoignent tout de suite, puis lancez quand tout le monde est là."
+msgstr "Invitez du monde : les invités rejoignent le salon tout de suite, puis lancez quand tout le monde est là."
 
 #: web/src/together.rs
 msgid "Filter by name"
@@ -8697,7 +8697,7 @@ msgstr "Épisode suivant dans {} s"
 
 #: desktop/ui/app.slint
 msgid "Now: {}"
-msgstr "Maintenant : {}"
+msgstr "Maintenant : {}"
 
 #: desktop/ui/app.slint
 msgid "Sound output"
@@ -8725,7 +8725,7 @@ msgstr "Lire {}"
 
 #: desktop/ui/app.slint
 msgid "Mark as"
-msgstr "Marquer"
+msgstr "Marquer comme"
 
 #: desktop/ui/app.slint
 msgid "Season watched"
@@ -8745,7 +8745,7 @@ msgstr "Tous les épisodes non vus"
 
 #: desktop/ui/app.slint
 msgid "Password, or a code from another Jellyfin app"
-msgstr "Mot de passe, ou code d'une autre app Jellyfin"
+msgstr "Mot de passe, ou code d'une autre appli Jellyfin"
 
 #: desktop/ui/app.slint
 msgid "Your name, settings and servers come with you."
@@ -8761,7 +8761,7 @@ msgstr "Saisissez l'adresse AlwyWatch que vous a donnée la personne qui gère v
 
 #: desktop/ui/app.slint
 msgid "Scan a QR code with your phone, or approve on a device where you're signed in."
-msgstr "Scannez un QR code avec votre téléphone, ou validez sur un appareil où vous êtes connecté."
+msgstr "Scannez un code QR avec votre téléphone, ou validez sur un appareil où vous êtes connecté."
 
 #: desktop/ui/app.slint
 msgid "No password (passkey or single sign-on)? Go back, choose “Sign in with a code” and approve it on your phone."
@@ -8773,7 +8773,7 @@ msgstr "Numéro de vérification : {}. Il doit correspondre si l'autre appareil
 
 #: desktop/ui/app.slint
 msgid "Quick Connect"
-msgstr "Quick Connect"
+msgstr "Connexion rapide"
 
 #: desktop/ui/app.slint
 msgid "Finish signing in to Plex in your browser. You can also go to plex.tv/link and enter:"
@@ -8801,7 +8801,7 @@ msgstr "Trouver un film ou une série…"
 
 #: desktop/ui/app.slint
 msgid "No results for “{}”."
-msgstr "Aucun résultat pour « {} »."
+msgstr "Aucun résultat pour « {} »."
 
 #: desktop/ui/app.slint
 msgid "Part of the saga"
@@ -8825,7 +8825,7 @@ msgstr "En attente du lancement par {}"
 
 #: desktop/ui/app.slint
 msgid "Nobody yet. Invite people: they join directly, no code needed."
-msgstr "Personne pour l'instant. Invitez du monde : ils rejoignent directement, sans code."
+msgstr "Personne pour l'instant. Invitez du monde : ils rejoignent le salon directement, sans code."
 
 #: desktop/ui/app.slint
 msgid "Nobody is waiting to join."
@@ -8857,7 +8857,7 @@ msgstr "Titres"
 
 #: desktop/ui/app.slint
 msgid "You can use the rest of the app meanwhile: this page shows where it is when you come back."
-msgstr "Vous pouvez utiliser le reste de l'app en attendant : cette page affichera où en est l'opération à votre retour."
+msgstr "Vous pouvez utiliser le reste de l'appli en attendant : cette page affichera où en est l'opération à votre retour."
 
 #: desktop/ui/app.slint
 msgid "Reset"
@@ -8901,7 +8901,7 @@ msgstr "Ouvrir le site"
 
 #: desktop/ui/app.slint
 msgid "Another login on this computer may be you too. Linking makes them one AlwyWatch account."
-msgstr "Une autre connexion sur cet ordinateur est peut-être aussi la vôtre. Les lier en fait un seul compte AlwyWatch."
+msgstr "Une autre connexion sur cet ordinateur est peut-être aussi la vôtre. Les associer en fait un seul compte AlwyWatch."
 
 #: desktop/ui/app.slint
 msgid "This profile keeps its Jellyfin and Plex logins and becomes a profile without an AlwyWatch account: Leaving soon and watch together disappear from it. Your keep choices stay on the server."
@@ -8949,11 +8949,11 @@ msgstr "Terminez la connexion à Plex dans votre navigateur…"
 
 #: desktop/ui/app.slint
 msgid "Quick Connect code: {}"
-msgstr "Code Quick Connect : {}"
+msgstr "Code de connexion rapide : {}"
 
 #: desktop/ui/app.slint
 msgid "Audio passthrough"
-msgstr "Audio passthrough"
+msgstr "Sortie audio directe (passthrough)"
 
 #: desktop/ui/app.slint
 msgid "Send Dolby/DTS untouched to an HDMI or S/PDIF receiver. This device only."
@@ -8961,7 +8961,7 @@ msgstr "Envoie le Dolby/DTS tel quel à un ampli HDMI ou S/PDIF. Cet appareil un
 
 #: desktop/ui/app.slint
 msgid "A countdown during the credits, which Keep watching cancels. Off: playback stops at the end of the episode."
-msgstr "Un compte à rebours pendant le générique, que Continuer à regarder annule. Désactivé : la lecture s'arrête à la fin de l'épisode."
+msgstr "Un compte à rebours pendant le générique, que Continuer à regarder annule. Désactivé : la lecture s'arrête à la fin de l'épisode."
 
 #: desktop/ui/app.slint
 msgid "Left arrow, or a double click on the left of the picture."
@@ -8977,7 +8977,7 @@ msgstr "Un film ou une série retient les pistes choisies pendant le visionnage,
 
 #: desktop/ui/app.slint
 msgid "For text subtitles; picture subtitles (DVD, Blu-ray) keep their own look."
-msgstr "Pour les sous-titres texte ; les sous-titres en image (DVD, Blu-ray) gardent leur apparence."
+msgstr "Pour les sous-titres texte ; les sous-titres en image (DVD, Blu-ray) gardent leur apparence."
 
 #: desktop/ui/app.slint
 msgid "A profile is one person on this computer, with their own servers, history and settings. Downloads are shared."
@@ -9057,7 +9057,7 @@ msgstr "Revenir à {}"
 
 #: desktop/ui/app.slint
 msgid "Use one AlwyWatch account for both: the same name, picture, keep choices and watch-together rooms everywhere you sign in with either. Only link sign-ins that are really yours."
-msgstr "Utilisez un seul compte AlwyWatch pour les deux : même nom, même photo, mêmes choix de conservation et mêmes salons Regarder ensemble, avec l'une ou l'autre connexion. N'associez que des connexions qui sont vraiment les vôtres."
+msgstr "Utilisez un seul compte AlwyWatch pour les deux : même nom, même image, mêmes choix de conservation et mêmes salons Regarder ensemble, avec l'une ou l'autre connexion. N'associez que des connexions qui sont vraiment les vôtres."
 
 #: desktop/ui/app.slint
 msgid "This can't be undone as such: unlinking later gives that sign-in a fresh, empty account."
@@ -9093,7 +9093,7 @@ msgstr "Ses serveurs, son historique et ses paramètres sur cet ordinateur seron
 
 #: desktop/ui/app.slint
 msgid "Create and switch"
-msgstr "Créer et y passer"
+msgstr "Créer et ouvrir"
 
 #: desktop/ui/app.slint
 msgid "Paused for now. Invite people, then start: everyone starts at {} at the same moment, once all of them have loaded it."
@@ -9105,7 +9105,7 @@ msgstr "Démarrer à {}"
 
 #: desktop/ui/app.slint
 msgid "They get an invitation and join directly."
-msgstr "Les invités reçoivent une invitation et rejoignent directement."
+msgstr "Les invités reçoivent une invitation et rejoignent le salon directement."
 
 #: server/src/account_api.rs
 msgid "Set a new AlwyWatch password"
@@ -9113,7 +9113,7 @@ msgstr "Choisir un nouveau mot de passe AlwyWatch"
 
 #: server/src/account_api.rs
 msgid "Someone asked to set a new password for the AlwyWatch account “{username}”."
-msgstr "Quelqu'un a demandé un nouveau mot de passe pour le compte AlwyWatch « {username} »."
+msgstr "Quelqu'un a demandé un nouveau mot de passe pour le compte AlwyWatch « {username} »."
 
 #: server/src/account_api.rs
 msgid "This link works once, for an hour. Devices signed in to the account are signed out."
@@ -9121,7 +9121,7 @@ msgstr "Ce lien fonctionne une fois, pendant une heure. Les appareils connectés
 
 #: server/src/account_api.rs
 msgid "Not you? Ignore this email: your password stays as it is."
-msgstr "Ce n'était pas vous ? Ignorez cet e-mail : votre mot de passe reste le même."
+msgstr "Ce n'était pas vous ? Ignorez cet e-mail : votre mot de passe reste le même."
 
 #: server/src/invites.rs
 msgid "This invitation works once and expires in {n} day."
@@ -9200,7 +9200,7 @@ msgstr "Met en pause quand l'écran n'a pas été touché pendant cette durée."
 
 #: ios/AlwyWatch/Sync.swift
 msgid "Keep AlwyWatch open until it ends: iOS pauses it shortly after you leave the app."
-msgstr "Gardez AlwyWatch ouvert jusqu'à la fin : iOS le met en pause peu après que vous quittez l'app."
+msgstr "Gardez AlwyWatch ouvert jusqu'à la fin : iOS le met en pause peu après que vous quittez l'appli."
 
 #~ msgid "No account yet?"
 #~ msgstr "Pas encore de compte ?"
