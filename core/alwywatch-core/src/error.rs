@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use net::Error as NetError;
+use net::{Error as NetError, clock_problem};
 
 /// Errors surfaced to the UIs, worded for the person in front of the screen in the selected
 /// language (the UIs show them as they are). Messages never contain tokens.
@@ -75,15 +75,6 @@ impl std::fmt::Display for CoreError {
 }
 
 impl std::error::Error for CoreError {}
-
-/// A TLS failure that comes from the date (rustls: `NotValidYet`, `Expired`, or their
-/// "not valid yet" / "expired" wording).
-fn clock_problem(detail: &str) -> bool {
-    let d = detail.to_ascii_lowercase();
-    d.contains("notvalidyet")
-        || d.contains("not valid yet")
-        || (d.contains("certificate") && d.contains("expired"))
-}
 
 impl CoreError {
     pub fn is_transient(&self) -> bool {

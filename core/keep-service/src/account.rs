@@ -321,12 +321,30 @@ pub fn explain(e: &net::Error, signing_in: bool) -> String {
         net::Error::Status { status: 429 } => {
             tr!("Too many attempts. Try again in a few minutes.")
         }
+        // Only when the server said nothing more (its message comes as Invalid).
         net::Error::Status { status: 400 } => {
             tr!(
                 "Check what you typed: usernames are 3 to 32 letters, digits, dots, dashes or underscores; passwords at least 8 characters."
             )
         }
         net::Error::Status { status: 501 } => tr!("This server doesn't offer that."),
-        other => other.to_string(),
+        net::Error::Status { status } => tr!(
+            "The server couldn't do this (HTTP {status}). Try again in a moment.",
+            status = status
+        ),
+        net::Error::Forbidden => tr!(
+            "Your account on this server isn't allowed to do this (HTTP 403). Its administrator can change that."
+        ),
+        net::Error::Network { message } if net::clock_problem(message) => tr!(
+            "The server's security certificate doesn't match this device's date and time. Check the date and time in this device's settings."
+        ),
+        net::Error::Network { .. } => tr!("Can't reach the server. Check your connection."),
+        net::Error::Decode { message } => tr!(
+            "The server sent an answer this app can't read. It may run a version this app doesn't support yet: try again later, or update the app. ({detail})",
+            detail = message
+        ),
+        // The server's own words, in the app's language (Accept-Language).
+        net::Error::Invalid { message } => message.clone(),
+        net::Error::Pending => tr!("Still waiting for approval."),
     }
 }

@@ -95,6 +95,16 @@ pub fn strict_status_error(status: StatusCode) -> Error {
     }
 }
 
+/// Whether an [`Error::Network`] message is a TLS failure that comes from the date (rustls:
+/// `NotValidYet`, `Expired`, or their "not valid yet" / "expired" wording): almost always
+/// this device's clock (TV boxes often have it wrong), not the connection.
+pub fn clock_problem(detail: &str) -> bool {
+    let d = detail.to_ascii_lowercase();
+    d.contains("notvalidyet")
+        || d.contains("not valid yet")
+        || (d.contains("certificate") && d.contains("expired"))
+}
+
 pub fn status_error(status: StatusCode) -> Error {
     match status.as_u16() {
         401 | 403 => Error::Unauthorized,
