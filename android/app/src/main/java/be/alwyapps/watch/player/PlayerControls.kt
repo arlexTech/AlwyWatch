@@ -1012,8 +1012,8 @@ private fun ServerTracksPanel(
 }
 
 /**
- * Subtitle look (the settings screen's, synced): one row each, OK steps to the next value and the
- * playing video shows it at once.
+ * Subtitle look (the settings screen's, synced): the choices shown as chips, the box and the
+ * raised position as switches; the playing video shows a change at once.
  */
 private fun androidx.compose.foundation.lazy.LazyListScope.subtitleLookItems(
     look: SubtitleLook,
@@ -1021,23 +1021,19 @@ private fun androidx.compose.foundation.lazy.LazyListScope.subtitleLookItems(
 ) {
     item { Section(tr("Subtitle look")) }
     item {
-        val sizes = SubtitleLook.SIZES
-        val i = sizes.indexOf(look.size).takeIf { it >= 0 } ?: 1
-        val label =
-            when (sizes[i]) {
-                "small" -> tr("Small")
-                "large" -> tr("Large")
-                "huge" -> tr("Huge")
-                else -> tr("Normal")
-            }
-        ValueRow(tr("Size"), label, { onLook(look.copy(size = sizes[(i + 1) % sizes.size])) })
+        ChipsRow(
+            tr("Size"),
+            listOf("small" to tr("Small"), "normal" to tr("Normal"), "large" to tr("Large"), "huge" to tr("Huge")),
+            look.size.takeIf { it in SubtitleLook.SIZES } ?: "normal",
+        ) { onLook(look.copy(size = it)) }
     }
     item {
-        val yellow = look.color == "yellow"
-        ValueRow(tr("Colour"), if (yellow) tr("Yellow") else tr("White"), { onLook(look.copy(color = if (yellow) "white" else "yellow")) })
+        ChipsRow(tr("Colour"), listOf("white" to tr("White"), "yellow" to tr("Yellow")), if (look.color == "yellow") "yellow" else "white") {
+            onLook(look.copy(color = it))
+        }
     }
-    item { ValueRow(tr("Background box"), if (look.background) tr("On") else tr("Off"), { onLook(look.copy(background = !look.background)) }) }
-    item { ValueRow(tr("Raise subtitles"), if (look.raised) tr("On") else tr("Off"), { onLook(look.copy(raised = !look.raised)) }) }
+    item { SwitchRow(tr("Background box"), look.background) { onLook(look.copy(background = it)) } }
+    item { SwitchRow(tr("Raise subtitles"), look.raised) { onLook(look.copy(raised = it)) } }
 }
 
 /** Quality: what plays now, then the original and the sizes the server converts to. */
@@ -1087,12 +1083,63 @@ private fun TrackRow(
     }
 }
 
-/** A setting in the panel: its name, its value on the right; OK changes it. */
+/** A setting in the panel with a few values: its name, then every choice as a chip (←/→, OK). */
 @Composable
-private fun ValueRow(
+private fun ChipsRow(
     label: String,
+    options: List<Pair<String, String>>,
     value: String,
+    onPick: (String) -> Unit,
+) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = Color.White)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for ((v, name) in options) PanelChip(name, v == value, { if (v != value) onPick(v) }, Modifier.weight(1f))
+        }
+    }
+}
+
+/** A chip of [ChipsRow]: the chosen one filled with the accent, the focused one outlined in white. */
+@Composable
+private fun PanelChip(
+    label: String,
+    selected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val shape = RoundedCornerShape(50)
+    Box(
+        modifier
+            .clip(shape)
+            .background(
+                when {
+                    selected -> Accent
+                    focused -> Color.White.copy(alpha = 0.3f)
+                    else -> Color.White.copy(alpha = 0.12f)
+                },
+            ).then(if (focused) Modifier.border(2.dp, Color.White, shape) else Modifier)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 7.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            color = if (selected) Color.Black else Color.White,
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** An on/off setting in the panel: its name and the settings' switch; OK flips it. */
+@Composable
+private fun SwitchRow(
+    label: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -1101,8 +1148,8 @@ private fun ValueRow(
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(if (focused) Color.White else Color.Transparent)
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .clickable(interactionSource = interaction, indication = null, onClick = { onChange(!checked) })
+            .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -1114,7 +1161,8 @@ private fun ValueRow(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Text(value, color = if (focused) Color.Black else Muted, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+        be.alwyapps.watch.ui
+            .Switch(checked)
     }
 }
 
