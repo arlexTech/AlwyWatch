@@ -493,6 +493,29 @@ pub fn image(srv: &AnyServer, item: &Item, kinds: &[ImageKind], width: u32) -> O
     Some(with_token(&req.url, srv.session()))
 }
 
+/// `v` with `places` decimals in the app's language ("1,5" in French), digits grouped.
+pub fn decimal(v: f64, places: u32) -> String {
+    let o = js_sys::Object::new();
+    let p = wasm_bindgen::JsValue::from_f64(f64::from(places));
+    let _ = js_sys::Reflect::set(&o, &"minimumFractionDigits".into(), &p);
+    let _ = js_sys::Reflect::set(&o, &"maximumFractionDigits".into(), &p);
+    let f = js_sys::Intl::NumberFormat::new(&js_sys::Array::of1(&i18n::language().into()), &o);
+    f.format()
+        .call1(&f, &wasm_bindgen::JsValue::from_f64(v))
+        .ok()
+        .and_then(|s| s.as_string())
+        .unwrap_or_else(|| format!("{v:.prec$}", prec = places as usize))
+}
+
+/// Splits a translated text at `{name}`, for a placeholder shown with its own markup.
+pub fn around(text: &str, name: &str) -> (String, String) {
+    let mark = format!("{{{name}}}");
+    match text.split_once(&mark) {
+        Some((a, b)) => (a.to_owned(), b.to_owned()),
+        None => (text.to_owned(), String::new()),
+    }
+}
+
 pub fn fmt_time(ms: u64) -> String {
     let s = ms / 1000;
     if s >= 3600 {
