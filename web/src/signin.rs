@@ -80,12 +80,12 @@ pub async fn sign_in_linked(c: &Ctx, server_id: &str) -> Result<(), String> {
         .ok_or_else(|| tr!("Sign in to your AlwyWatch account first."))?;
     let served = KeepClient::servers(&c.http, &Ctx::origin())
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| state::plain_keep(&e))?;
     let entry = served
         .iter()
         .find(|e| e.id == server_id)
         .ok_or_else(|| tr!("This server is not served here."))?;
-    let base = net::normalize_base_url(&entry.url).map_err(|e| e.to_string())?;
+    let base = net::normalize_base_url(&entry.url).map_err(|e| state::plain(&e))?;
     let session = match entry.kind {
         ServerType::Jellyfin => {
             let auth = JellyfinAuth::new(c.http.clone(), c.client.clone());
@@ -488,7 +488,7 @@ fn JellyfinForm(
                 Ok(b) => b,
                 Err(e) => {
                     busy.set(false);
-                    return error.set(Some(e.to_string()));
+                    return error.set(Some(state::plain(&e)));
                 }
             };
             match auth
@@ -516,7 +516,7 @@ fn JellyfinForm(
                 Ok(b) => b,
                 Err(e) => {
                     busy.set(false);
-                    return error.set(Some(e.to_string()));
+                    return error.set(Some(state::plain(&e)));
                 }
             };
             let start = match auth.quick_connect_start(&base).await {

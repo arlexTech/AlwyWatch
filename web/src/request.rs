@@ -216,7 +216,7 @@ pub fn plain_error(e: &Error) -> String {
         Error::Status { status } if *status >= 500 => {
             tr!("Seerr had a problem. Try again in a moment.")
         }
-        other => other.to_string(),
+        other => state::plain(other),
     }
 }
 
