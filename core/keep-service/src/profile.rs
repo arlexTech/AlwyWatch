@@ -154,16 +154,20 @@ impl NameProblem {
         }
     }
 
-    /// The server's answer (English, part of the protocol).
-    pub fn english(self) -> String {
+    /// The server's answer, in the language `lang` (the request's).
+    pub fn in_lang(self, lang: &str) -> String {
+        use i18n::tr_in;
         match self {
-            NameProblem::ControlCharacters => {
-                "the name cannot contain line breaks or control characters".into()
-            }
-            NameProblem::Empty => "the name cannot be empty".into(),
-            NameProblem::TooLong => {
-                format!("the name is too long ({DISPLAY_NAME_MAX} characters at most)")
-            }
+            NameProblem::ControlCharacters => tr_in!(
+                lang,
+                "the name cannot contain line breaks or control characters"
+            ),
+            NameProblem::Empty => tr_in!(lang, "the name cannot be empty"),
+            NameProblem::TooLong => tr_in!(
+                lang,
+                "the name is too long ({max} characters at most)",
+                max = DISPLAY_NAME_MAX
+            ),
         }
     }
 }
@@ -185,10 +189,15 @@ pub fn check_display_name(raw: &str) -> Result<String, NameProblem> {
     Ok(name)
 }
 
-/// [`check_display_name`] with the server's English words for the problem (apps show
-/// [`NameProblem::text`] instead).
+/// [`check_display_name`] with the server's words for the problem in the app's language
+/// (apps show [`NameProblem::text`] instead).
 pub fn clean_display_name(raw: &str) -> Result<String, String> {
-    check_display_name(raw).map_err(NameProblem::english)
+    clean_display_name_in(i18n::language(), raw)
+}
+
+/// [`clean_display_name`] with the problem in the language `lang` (the server: the request's).
+pub fn clean_display_name_in(lang: &str, raw: &str) -> Result<String, String> {
+    check_display_name(raw).map_err(|p| p.in_lang(lang))
 }
 
 /// Whether `bytes` really are a picture of `content_type` (magic numbers).
