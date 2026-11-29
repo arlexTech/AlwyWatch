@@ -668,7 +668,9 @@ fn plain_profile(e: &Error) -> String {
 
 /// The name's problem, as the server would say it (None: fine), in the selected language.
 pub fn name_problem(name: &str) -> Option<String> {
-    kp::clean_display_name(name).err()
+    kp::check_display_name(name)
+        .err()
+        .map(kp::NameProblem::text)
 }
 
 /// Runs a profile call; the answer (my updated profile) is redrawn everywhere.

@@ -3726,7 +3726,9 @@ pub fn avatar_initial(name: String) -> String {
 /// What is wrong with a display name, in plain words (None: fine to send).
 #[uniffi::export]
 pub fn display_name_problem(name: String) -> Option<String> {
-    keep_service::profile::clean_display_name(&name).err()
+    keep_service::profile::check_display_name(&name)
+        .err()
+        .map(keep_service::profile::NameProblem::text)
 }
 
 /// Whether `member_id` has the host's rights in this room (any seat of the host's user):
