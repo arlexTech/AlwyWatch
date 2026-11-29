@@ -165,13 +165,15 @@ fun LibraryScreen(
             be.alwyapps.watch.ui.FocusMemory
                 .forget("lib.$id")
         }
-        mutableStateOf(
+        val t =
             when {
                 back -> runCatching { LibTab.valueOf(core.getSetting(tabKey) ?: "") }.getOrDefault(LibTab.RECOMMENDED)
                 recent -> LibTab.BROWSE
                 else -> LibTab.RECOMMENDED
-            },
-        )
+            }
+        // Opened anew: this visit's tab is the one Back comes back to (not the last one clicked).
+        if (!back) runCatching { core.setSetting(tabKey, t.name) }
+        mutableStateOf(t)
     }
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(start = d.gutter, end = d.gutter, top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -389,9 +391,11 @@ fun LibraryGrid(
     // grid (from a title) keeps the sort it had; opened anew, the default.
     val sortKey = "ui.libsort.$account.$id.${genreId.orEmpty()}"
     var sort by remember {
-        mutableStateOf(
-            core.getSetting(sortKey)?.takeIf { nav.returning }?.let { s -> SortBy.entries.firstOrNull { it.name == s } } ?: initialSort,
-        )
+        val saved = core.getSetting(sortKey)?.takeIf { nav.returning }?.let { s -> SortBy.entries.firstOrNull { it.name == s } }
+        // Opened anew: the sort shown is the one Back restores (a chip click updates it), not
+        // the last chip ever clicked for this library.
+        if (saved == null && collectionId == null) runCatching { core.setSetting(sortKey, initialSort.name) }
+        mutableStateOf(saved ?: initialSort)
     }
     val sortable = collectionId == null
     val pager =
