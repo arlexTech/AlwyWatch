@@ -445,7 +445,8 @@ fn TimeChart(
                 ser.iter()
                     .map(|(name, color, f)| {
                         let val = f(s).map(format).unwrap_or_else(|| "—".into());
-                        view! { <div><span class="dot" style=format!("background:{color}")></span>{name.clone()}": "<strong>{val}</strong></div> }
+                        let (before, after) = state::around(&tr!("{label}: {value}", label = name), "value");
+                        view! { <div><span class="dot" style=format!("background:{color}")></span>{before}<strong>{val}</strong>{after}</div> }
                     })
                     .collect_view()
             });
