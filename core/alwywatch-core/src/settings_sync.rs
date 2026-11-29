@@ -4,7 +4,7 @@
 //! per-app `DisplayPreferences`, free key/values: nothing to deploy). Per setting, the newer
 //! change wins (each carries its time).
 //!
-//! Only what is about the viewer travels (audio and subtitle languages, subtitle mode and look,
+//! Only what is about the viewer travels (audio and subtitle languages, subtitle mode and look, per-item subtitle timing,
 //! skip choices, per-title tracks, titles taken out of Continue watching, which servers the
 //! home shows); what depends on the hardware stays on the device (refresh rate, passthrough,
 //! sound output, volume, clock, scroll positions…).
@@ -54,6 +54,7 @@ pub(crate) fn synced(key: &str) -> bool {
     ];
     KEYS.contains(&key)
         || key.starts_with("tracks.")
+        || key.starts_with(crate::offsets::SUB_PREFIX)
         || key.starts_with("version.")
         || key.starts_with("hidden.")
 }
@@ -288,6 +289,8 @@ mod tests {
         assert!(!synced("player.spdif"));
         assert!(!synced("player.audio_device"));
         assert!(!synced("player.volume"));
+        assert!(synced("suboffset.jellyfin:1:2.345"));
+        assert!(!synced("audiooffset.jellyfin:1:2.345"));
         assert!(!synced("ui.clock"));
         assert!(!synced("ui.scroll.home"));
         assert!(!synced("settings_sync.meta"));
