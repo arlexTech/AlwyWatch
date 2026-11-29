@@ -64,9 +64,12 @@ fn rgb(hex: u32) -> Color {
 
 fn mbps(kbps: u64) -> String {
     if kbps >= 1000 {
-        format!("{:.1} Mbps", kbps as f64 / 1000.0)
+        tr!(
+            "{n} Mbps",
+            n = crate::localtime::decimal(kbps as f64 / 1000.0, 1)
+        )
     } else {
-        format!("{kbps} kbps")
+        tr!("{n} kbps", n = kbps)
     }
 }
 
@@ -83,9 +86,9 @@ fn clock(ms: i64) -> String {
 fn hours(seconds: u64) -> String {
     let (h, m) = (seconds / 3600, seconds / 60 % 60);
     match (h, m) {
-        (0, m) => format!("{m} min"),
-        (h, 0) => format!("{h} h"),
-        (h, m) => format!("{h} h {m:02}"),
+        (0, m) => tr!("{n} min", n = m),
+        (h, 0) => tr!("{n} h", n = h),
+        (h, m) => tr!("{h} h {m}", h = h, m = format!("{m:02}")),
     }
 }
 
@@ -463,7 +466,14 @@ impl App {
         let bw_top = if bw_top <= 0.0 { 1.0 } else { bw_top * 1.15 };
         let pct = |v: Option<f32>| v.map(|v| format!("{v:.0} %")).unwrap_or_else(|| "—".into());
         let ram_title = if l.ram_total_mb > 0 {
-            format!("{} · {:.0} GB", tr!("RAM"), l.ram_total_mb as f64 / 1024.0)
+            format!(
+                "{} · {}",
+                tr!("RAM"),
+                tr!(
+                    "{size} GB",
+                    size = crate::localtime::decimal(l.ram_total_mb as f64 / 1024.0, 0)
+                )
+            )
         } else {
             tr!("RAM")
         };
@@ -548,7 +558,7 @@ impl App {
                     tr!(
                         "{server}: history since {date}",
                         server = names.get(&s.server_id).cloned().unwrap_or_default(),
-                        date = crate::localtime::date(s.since)
+                        date = crate::localtime::medium(s.since)
                     )
                 })
                 .collect::<Vec<_>>()
@@ -622,10 +632,14 @@ impl App {
             String::new()
         }));
         ui.set_dash_history_first(sstr(
-            days.first().map(|d| d.date.as_str()).unwrap_or_default(),
+            days.first()
+                .map(|d| crate::localtime::medium_iso(&d.date))
+                .unwrap_or_default(),
         ));
         ui.set_dash_history_last(sstr(
-            days.last().map(|d| d.date.as_str()).unwrap_or_default(),
+            days.last()
+                .map(|d| crate::localtime::medium_iso(&d.date))
+                .unwrap_or_default(),
         ));
         let titles = |list: &[keep_service::dashboard::TopTitle]| -> Vec<DashTitle> {
             list.iter()
