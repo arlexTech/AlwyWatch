@@ -31,6 +31,7 @@ import be.alwyapps.watch.BuildConfig
 import be.alwyapps.watch.core.AlwyWatch
 import be.alwyapps.watch.core.CoreException
 import be.alwyapps.watch.core.OriginalLayout
+import be.alwyapps.watch.core.SyncOffsets
 import be.alwyapps.watch.core.media.HttpRequest
 import be.alwyapps.watch.core.media.ItemKind
 import be.alwyapps.watch.core.media.MediaSource
@@ -50,8 +51,6 @@ import be.alwyapps.watch.together.friendly
 import be.alwyapps.watch.ui.PlayerReturn
 import be.alwyapps.watch.ui.tr
 import be.alwyapps.watch.ui.trn
-import io.github.peerless2012.ass.media.kt.buildWithAssSupport
-import io.github.peerless2012.ass.media.type.AssRenderType
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -127,6 +126,12 @@ class PlayerActivity : ComponentActivity() {
     /** The file that only plays converted though the server sees no need (tracks after the picture). */
     private var mustConvert: String? = null
     private val ui = PlayerUi()
+
+    /** The subtitle and audio offsets the renderers read, of [offsetsItem] (account and item). */
+    private val liveOffsets = LiveOffsets()
+    private var offsetsItem: Pair<String, String>? = null
+    private var saveOffsetsJob: Job? = null
+    private var saveOffsetsFor: Pair<String, String>? = null
 
     // ----- watch together: the room this player follows (null: alone) -----
     // The seat itself lives in TogetherSession (shared with the Room screen, which opened us).
@@ -211,6 +216,7 @@ class PlayerActivity : ComponentActivity() {
                             onTrackPicked = { type, format -> rememberTrack(type, format) },
                             onServerTrackPicked = { kind, index -> pickServerTrack(kind, index) },
                             onQualityPicked = { pickQuality(it) },
+                            onOffsets = { changeOffsets(it) },
                             onSubtitleLook = { look ->
                                 // Saved like the settings screen does (core settings, synced), shown now.
                                 if (::core.isInitialized) PlayerSettings(core, services.isTv).subtitleLook = look
@@ -564,11 +570,7 @@ class PlayerActivity : ComponentActivity() {
             patched?.takeIf { !transcoding && it.first == req.url }?.let { (url, patches) ->
                 PatchedDataSource.Factory(plain, url, patches)
             } ?: plain
-        val renderers =
-            DefaultRenderersFactory(this)
-                // Platform (hardware) decoders first; FFmpeg only when no platform decoder exists.
-                .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
-                .setEnableDecoderFallback(true)
+        loadOffsets(settings.tunneling)
         val selector = DefaultTrackSelector(this)
         selector.parameters =
             selector
@@ -592,13 +594,12 @@ class PlayerActivity : ComponentActivity() {
                 ).setHandleAudioBecomingNoisy(true)
                 .setSeekBackIncrementMs(settings.seekBackS * 1000L)
                 .setSeekForwardIncrementMs(settings.seekForwardS * 1000L)
-                .buildWithAssSupport(
-                    this,
-                    AssRenderType.OVERLAY_OPEN_GL,
-                    subtitleView = view.subtitleView,
-                    dataSourceFactory = dataSource,
-                    renderersFactory = renderers,
-                )
+                .buildWithOffsets(this, liveOffsets, view.subtitleView, dataSource) {
+                    // Platform (hardware) decoders first; FFmpeg only when no platform decoder exists.
+                    it
+                        .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+                        .setEnableDecoderFallback(true)
+                }
         // Off means off: Media3's own default (ONLY_IF_SEAMLESS) would still switch some TVs.
         p.videoChangeFrameRateStrategy =
             if (settings.matchFrameRate) C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS else C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
@@ -1230,6 +1231,44 @@ class PlayerActivity : ComponentActivity() {
             ui.touch++
         }
         return super.dispatchKeyEvent(event)
+    }
+
+    /**
+     * The playing item's offsets (remembered per film or episode), read when its player starts;
+     * a new player for the same item (another quality, other converted tracks) keeps them.
+     */
+    private fun loadOffsets(tunneling: Boolean) {
+        ui.tunneling = tunneling
+        val key = account to itemId
+        if (offsetsItem == key) return
+        offsetsItem = key
+        applyOffsets(runCatching { core.syncOffsets(account, itemId) }.getOrNull() ?: SyncOffsets(0, 0))
+    }
+
+    private fun applyOffsets(o: SyncOffsets) {
+        liveOffsets.subtitleUs = o.subtitleMs * 1000L
+        liveOffsets.audioUs = o.audioMs * 1000L
+        ui.offsets = o
+    }
+
+    /** An offset changed in the panel: in use at once, saved a second after the last change. */
+    private fun changeOffsets(o: SyncOffsets) {
+        val (acct, item) = offsetsItem ?: return
+        val clamped =
+            SyncOffsets(
+                o.subtitleMs.coerceIn(-MAX_OFFSET_MS, MAX_OFFSET_MS),
+                o.audioMs.coerceIn(-MAX_OFFSET_MS, MAX_OFFSET_MS),
+            )
+        applyOffsets(clamped)
+        // The last change of this item wins (a pending save of the previous item still goes).
+        if (saveOffsetsFor == offsetsItem) saveOffsetsJob?.cancel()
+        saveOffsetsFor = offsetsItem
+        // The app's scope: a change made just before leaving is still saved.
+        saveOffsetsJob =
+            services.scope.launch {
+                delay(1000)
+                runCatching { core.setSyncOffsets(acct, item, clamped) }
+            }
     }
 
     /**
