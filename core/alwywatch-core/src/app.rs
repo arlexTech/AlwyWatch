@@ -812,7 +812,11 @@ impl Core {
         let title = match item {
             Some(i) => match (i.kind, &i.series_title) {
                 (ItemKind::Episode, Some(series)) => match (i.season_number, i.episode_number) {
-                    (Some(s), Some(e)) => format!("{series} · S{s} · E{e} · {}", i.title),
+                    (Some(s), Some(e)) => format!(
+                        "{series} · {} · {}",
+                        i18n::tr!("S{season} · E{episode}", season = s, episode = e),
+                        i.title
+                    ),
                     _ => format!("{series} · {}", i.title),
                 },
                 _ => i.title,

@@ -59,9 +59,11 @@ pub struct HistoryCopyResult {
 
 pub(crate) fn label(i: &Item) -> String {
     match (i.kind, i.season_number, i.episode_number) {
-        (ItemKind::Episode, Some(s), Some(e)) => format!(
-            "{} S{s} · E{e}",
-            i.series_title.as_deref().unwrap_or(&i.title)
+        (ItemKind::Episode, Some(s), Some(e)) => i18n::tr!(
+            "{show} S{season} · E{episode}",
+            show = i.series_title.as_deref().unwrap_or(&i.title),
+            season = s,
+            episode = e
         ),
         _ => match i.year {
             Some(y) => format!("{} ({y})", i.title),
