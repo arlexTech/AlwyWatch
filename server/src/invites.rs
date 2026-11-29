@@ -12,8 +12,9 @@ use keep_service::account::{
     Invitations, Invite, InviteInfo, InviteItem, InviteRequest, JellyfinTarget, JellyfinUser,
 };
 
+use crate::account_api::AccountAdmin;
 use crate::accounts::{InviteExtra, InviteRow};
-use crate::api::{Admin, Error};
+use crate::api::Error;
 use crate::jellyfin_admin::Jellyfin;
 use crate::keep::Shared;
 use crate::mail::esc;
@@ -47,7 +48,7 @@ pub(crate) fn site(s: &Shared) -> Option<String> {
 /// `POST /v1/account/invites` (admins).
 pub async fn create(
     State(s): State<Shared>,
-    Admin(id): Admin,
+    AccountAdmin(id): AccountAdmin,
     Json(r): Json<InviteRequest>,
 ) -> Result<Json<Invite>, Error> {
     let email = r
@@ -300,7 +301,10 @@ fn invitation_email(
 }
 
 /// `GET /v1/account/invites` (admins).
-pub async fn list(State(s): State<Shared>, Admin(id): Admin) -> Result<Json<Invitations>, Error> {
+pub async fn list(
+    State(s): State<Shared>,
+    AccountAdmin(id): AccountAdmin,
+) -> Result<Json<Invitations>, Error> {
     let mut jellyfin = Vec::new();
     for x in &s.config.servers {
         let Some((server, key)) = jellyfin_target(&s, &x.id) else {
@@ -383,7 +387,7 @@ pub async fn list(State(s): State<Shared>, Admin(id): Admin) -> Result<Json<Invi
 /// `DELETE /v1/account/invites/{id}` (admins).
 pub async fn revoke(
     State(s): State<Shared>,
-    Admin(id): Admin,
+    AccountAdmin(id): AccountAdmin,
     Path(invite): Path<i64>,
 ) -> Result<StatusCode, Error> {
     if s.db.revoke_invite(invite).map_err(internal)? {

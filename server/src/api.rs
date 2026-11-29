@@ -267,7 +267,7 @@ impl FromRequestParts<Shared> for Caller {
 
 /// A stored admin flag of a linked sign-in counts this long after that sign-in was last used
 /// (the media server decides again at its next sign-in).
-const LINKED_ADMIN_FRESH: i64 = 30 * 86_400;
+pub(crate) const LINKED_ADMIN_FRESH: i64 = 30 * 86_400;
 
 fn sign_in_of(id: &Identity) -> crate::db::SignIn<'_> {
     crate::db::SignIn {
