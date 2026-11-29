@@ -306,7 +306,7 @@ const MAX_JSON: usize = 64 << 20;
 
 #[cfg(not(target_arch = "wasm32"))]
 async fn read_capped(mut res: reqwest::Response) -> Result<Vec<u8>> {
-    let too_big = || Error::invalid("the answer is too large");
+    let too_big = || Error::invalid(i18n::tr!("The server's answer is too large."));
     if res.content_length().is_some_and(|n| n > MAX_JSON as u64) {
         return Err(too_big());
     }
@@ -381,7 +381,8 @@ pub fn normalize_base_url(input: &str) -> Result<String> {
     } else {
         format!("https://{s}")
     };
-    let url = reqwest::Url::parse(&with_scheme).map_err(|e| Error::invalid(e.to_string()))?;
+    let url = reqwest::Url::parse(&with_scheme)
+        .map_err(|_| Error::invalid(i18n::tr!("This isn't a valid server address.")))?;
     if !matches!(url.scheme(), "http" | "https") || url.host_str().is_none() {
         return Err(Error::invalid(i18n::tr!(
             "server address must be an http(s) URL"
