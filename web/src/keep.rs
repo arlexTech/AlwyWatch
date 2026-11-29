@@ -280,7 +280,7 @@ fn LeavingRow(item: LeavingItem, items: RwSignal<Option<Vec<LeavingItem>>>) -> i
                 }}</span>
                 {move || now.with(|i| {
                     let keepers = i.as_ref().map_or(0, |i| i.counts.forever + i.counts.until_watched + i.counts.days);
-                    (keepers > 0).then(|| view! { <span class="muted small">{trn!("{n} keeps it", "{n} keep it", keepers)}</span> })
+                    (keepers > 0).then(|| view! { <span class="muted small">{trn!("{n} person keeps it", "{n} people keep it", keepers)}</span> })
                 })}
                 {move || now.with(|i| i.as_ref().and_then(mine)).map(|m| view! { <span class="accent small">{m}</span> })}
                 <KeepChoices item=item.clone() on_voted=on_voted />
