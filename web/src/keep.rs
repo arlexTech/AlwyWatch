@@ -952,7 +952,7 @@ pub fn Triage() -> impl IntoView {
                                 <div class="actions">
                                     {let (k1, k2, k3, k4) = (item.key.clone(), item.key.clone(), item.key.clone(), item.key.clone()); view! {
                                     <button class="primary" on:click=move |_| until(Some(k1.clone()))>{tr!("Until I watch it")}</button>
-                                    <button on:click=move |_| forever(Some(k2.clone()))>{tr!("Forever")}</button>
+                                    <button on:click=move |_| forever(Some(k2.clone()))>{tr!("Keep forever")}</button>
                                     <button on:click=move |_| days(Some(k3.clone()))>{trn!("Keep {n} more day", "Keep {n} more days", 30u32)}</button>
                                     <button on:click=move |_| dont(Some(k4.clone()))>{tr!("Fine to delete")}</button>
                                     }}

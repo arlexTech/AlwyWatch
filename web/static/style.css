@@ -286,8 +286,12 @@ h1, h2, .leaving-info strong, .triage-info h2 { overflow-wrap: anywhere; }
   .rail-row { margin-right: -16px; }
   .row { flex-wrap: wrap; }
   .leaving-row img { width: 56px; }
-  .triage-card { width: 100%; max-width: 260px; margin: 0 auto; }
-  .triage-info { min-width: 0; }
+  /* One column: the poster, then the title and its choices (two per line, as wide as the page). */
+  .triage-body { flex-direction: column; align-items: stretch; gap: 16px; }
+  .triage-card { width: 100%; max-width: 220px; margin: 0 auto; }
+  .triage-info { min-width: 0; width: 100%; }
+  .triage-info .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .triage-info .actions button { justify-content: center; text-align: center; padding-left: 12px; padding-right: 12px; }
   .pill.together { max-width: 60vw; }
   .skip, .skip-row { right: 12px; bottom: 70px; }
   .toast { left: 12px; right: 12px; bottom: 120px; }
