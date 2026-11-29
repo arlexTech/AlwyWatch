@@ -1495,7 +1495,7 @@ class PlayerActivity : ComponentActivity() {
                 followRoom()
                 syncToRoom(s)
             } catch (e: CoreException) {
-                ui.togetherNote = friendly(e)
+                ui.togetherNote = friendly(e, conflict = tr("Choose what to watch first."))
             }
         }
     }

@@ -38,8 +38,15 @@ fun TogetherMedia.untitled(): Boolean = title.isBlank()
 /** One entry per person (a user on two devices has two seats), with how many devices. */
 fun List<TogetherMember>.people(): List<Pair<TogetherMember, Int>> = groupBy { it.userKey.ifEmpty { it.id } }.values.map { it.first() to it.size }
 
-/** Plain words for what went wrong with a watch together or profile call. */
-fun friendly(e: CoreException): String {
+/**
+ * Plain words for what went wrong with a watch together or profile call. The server answers 409
+ * both for a full room (joining, inviting) and for a start with nothing chosen: the core keeps
+ * only the status, so a start passes its own [conflict] text.
+ */
+fun friendly(
+    e: CoreException,
+    conflict: String? = null,
+): String {
     val status =
         (e as? CoreException.Server)
             ?.message
@@ -50,7 +57,7 @@ fun friendly(e: CoreException): String {
         e is CoreException.Network -> tr("Can't reach your AlwyWatch server right now.")
         e is CoreException.NotFound -> tr("This room has closed.")
         status == 429 -> tr("Too many changes. Try again in a few minutes.")
-        status == 409 -> tr("This room is full.")
+        status == 409 -> conflict ?: tr("This room is full.")
         status == 413 -> tr("This picture is too big.")
         status == 403 -> tr("Only the host can do that.")
         else -> e.message ?: tr("Something went wrong.")

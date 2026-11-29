@@ -724,7 +724,7 @@ fun RoomScreen(code: String) {
                                 try {
                                     TogetherSession.accept(core.togetherStart(code, seat.memberId, from.coerceAtLeast(0).toULong()))
                                 } catch (e: CoreException) {
-                                    problem = friendly(e)
+                                    problem = friendly(e, conflict = tr("Choose what to watch first."))
                                 } finally {
                                     busy = false
                                 }
