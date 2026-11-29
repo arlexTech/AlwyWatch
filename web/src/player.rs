@@ -974,10 +974,25 @@ fn PlayerView(
         });
     };
     // Stop goes once (leaving, next episode, the room moving on), and nothing after it.
+    // The home's copy of Continue watching follows at once (the show page's Resume reads it).
+    let this_acc = StoredValue::new(acc.clone());
     let stop = move || {
         if stopped.try_get_value() == Some(false) {
             stopped.set_value(true);
-            report(PlaybackEvent::Stop);
+            let Some((srv, r)) = build_report(PlaybackEvent::Stop) else {
+                return;
+            };
+            if let Some(item) = loaded.with_untracked(|l| match l {
+                Some(Ok(l)) => Some(l.item.clone()),
+                _ => None,
+            }) {
+                this_acc.with_value(|acc| {
+                    crate::browse::note_stopped(acc, &item, r.position_ms, r.duration_ms)
+                });
+            }
+            spawn_local(async move {
+                let _ = srv.report_progress(&r).await;
+            });
         }
     };
 

@@ -197,6 +197,43 @@ pub async fn remove_from_continue(acc: &str, id: &str) {
     }
 }
 
+/// The player stopped `item` at `position_ms`: the home's copy of Continue watching follows at
+/// once (until the home's next refresh), so the show page's Resume and the home row say where
+/// it is now. Watched to the end (90 %, the servers' rule): out of the row; else first in it,
+/// in place of the show's other episode.
+pub fn note_stopped(acc: &str, item: &Item, position_ms: u64, duration_ms: Option<u64>) {
+    if !matches!(item.kind, ItemKind::Movie | ItemKind::Episode) {
+        return;
+    }
+    let Some(mut r) = state::load::<Rails>(state::HOME) else {
+        return;
+    };
+    let finished = duration_ms.is_some_and(|d| d > 0 && position_ms * 10 >= d * 9);
+    let now = (js_sys::Date::now() / 1000.0) as i64;
+    for (_, items, _, _, l) in r.iter_mut() {
+        if l != "/continue" {
+            continue;
+        }
+        let same_show = |i: &Item| {
+            item.kind == ItemKind::Episode && i.series_id.is_some() && i.series_id == item.series_id
+        };
+        let old = items
+            .iter()
+            .position(|(a, i)| a == acc && i.id == item.id)
+            .map(|at| items.remove(at).1);
+        items.retain(|(a, i)| !(a == acc && same_show(i)));
+        if finished || position_ms == 0 {
+            continue;
+        }
+        let mut e = old.unwrap_or_else(|| item.clone());
+        e.user.position_ms = position_ms;
+        e.user.played = false;
+        e.user.last_played_at = Some(now);
+        items.insert(0, (acc.to_owned(), e));
+    }
+    state::save(state::HOME, &r);
+}
+
 async fn load_home(c: &state::Ctx) -> Option<(Rails, Vec<LibLink>)> {
     let parts = state::join_all(
         c.servers()
@@ -695,25 +732,40 @@ fn TrailerLink(acc: String, id: String) -> impl IntoView {
     }
 }
 
-/// A show's Play: the episode in progress (the home's Continue watching), else the first one
-/// not watched, else the first.
+/// A show's Play: the episode in progress, else the first one not watched, else the first.
+/// The home's Continue watching at once, then the server's: what it has in progress for the
+/// show, else that episode as it is now (still not watched), else the walk through the seasons.
 #[component]
 fn ShowPlay(acc: String, series: String) -> impl IntoView {
+    let cached = state::load::<Rails>(state::HOME)
+        .and_then(|r| {
+            r.into_iter()
+                .find(|(_, _, _, _, l)| l == "/continue")?
+                .1
+                .into_iter()
+                .find(|(x, i)| *x == acc && i.series_id.as_deref() == Some(series.as_str()))
+        })
+        .map(|(_, e)| e);
     let a = acc.clone();
-    let next = LocalResource::new(move || {
-        let (acc, series) = (a.clone(), series.clone());
+    let c2 = cached.clone();
+    let fresh = LocalResource::new(move || {
+        let (acc, series, cached) = (a.clone(), series.clone(), c2.clone());
         async move {
-            let started = state::load::<Rails>(state::HOME).and_then(|r| {
-                r.into_iter()
-                    .find(|(_, _, _, _, l)| l == "/continue")?
-                    .1
+            let srv = state::ctx().server(&acc)?;
+            // Most recent first: the one last watched of this show.
+            if let Ok(list) = srv.resume(50).await
+                && let Some(e) = list
                     .into_iter()
-                    .find(|(x, i)| *x == acc && i.series_id.as_deref() == Some(series.as_str()))
-            });
-            if let Some((_, e)) = started {
+                    .find(|i| i.series_id.as_deref() == Some(series.as_str()))
+            {
                 return Some(e);
             }
-            let srv = state::ctx().server(&acc)?;
+            if let Some(c) = cached
+                && let Ok(e) = srv.item(&c.id).await
+                && !e.user.played
+            {
+                return Some(e);
+            }
             let seasons = srv.seasons(&series).await.ok()?;
             // Specials (season 0) last.
             let mut order: Vec<_> = seasons.iter().collect();
@@ -736,7 +788,17 @@ fn ShowPlay(acc: String, series: String) -> impl IntoView {
         }
     });
     move || {
-        let e = next.get().flatten()?;
+        // The server's, unless it is older news of the same episode (the player's stop,
+        // noted here at once, may not have reached the server yet).
+        let e = match (fresh.get().flatten(), cached.clone()) {
+            (Some(f), Some(c))
+                if f.id == c.id
+                    && c.user.last_played_at.unwrap_or(0) > f.user.last_played_at.unwrap_or(0) =>
+            {
+                c
+            }
+            (f, c) => f.or(c)?,
+        };
         let (s, n) = (e.season_number.unwrap_or(0), e.episode_number.unwrap_or(0));
         let pos = e.user.position_ms;
         // As a movie's: where it stopped, from the start, together (the apps' words).
