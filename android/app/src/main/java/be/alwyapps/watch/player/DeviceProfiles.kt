@@ -165,6 +165,18 @@ object DeviceProfiles {
     }
 }
 
+/** How subtitles look: size (small, normal, large, huge), colour (white, yellow), box, raised. */
+data class SubtitleLook(
+    val size: String = "normal",
+    val color: String = "white",
+    val background: Boolean = false,
+    val raised: Boolean = false,
+) {
+    companion object {
+        val SIZES = listOf("small", "normal", "large", "huge")
+    }
+}
+
 /** Player preferences stored in the core settings. */
 class PlayerSettings(
     private val core: AlwyWatch,
@@ -231,6 +243,16 @@ class PlayerSettings(
     var subtitleRaised: Boolean
         get() = core.getSetting("player.sub_raised") == "1"
         set(v) = core.setSetting("player.sub_raised", if (v) "1" else "0")
+
+    /** The four subtitle look settings at once (read for the player, written from its panel). */
+    var subtitleLook: SubtitleLook
+        get() = SubtitleLook(subtitleSize, subtitleColor, subtitleBackground, subtitleRaised)
+        set(v) {
+            if (v.size != subtitleSize) subtitleSize = v.size
+            if (v.color != subtitleColor) subtitleColor = v.color
+            if (v.background != subtitleBackground) subtitleBackground = v.background
+            if (v.raised != subtitleRaised) subtitleRaised = v.raised
+        }
 
     /** Seconds played again when resuming (to remember where you were). */
     var resumeRewindS: Int

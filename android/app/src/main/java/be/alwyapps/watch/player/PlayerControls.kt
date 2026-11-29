@@ -99,6 +99,9 @@ class PlayerUi {
 
     var tracksOpen by mutableStateOf(false)
 
+    /** The subtitle look in use (the panel shows and changes it). */
+    var subtitleLook by mutableStateOf(SubtitleLook())
+
     /**
      * Playing the server's conversion: the file's tracks and the ones it carries (its stream
      * has one audio track and burned-in subtitles, so the panel lists the file's and a pick
@@ -227,6 +230,7 @@ fun PlayerOverlay(
     onTrackPicked: (Int, androidx.media3.common.Format?) -> Unit = { _, _ -> },
     onServerTrackPicked: (be.alwyapps.watch.core.media.StreamKind, Long?) -> Unit = { _, _ -> },
     onQualityPicked: (be.alwyapps.watch.core.media.Quality?) -> Unit = {},
+    onSubtitleLook: (SubtitleLook) -> Unit = {},
     onStillWatching: () -> Unit = {},
     onCancelCountdown: () -> Unit = {},
 ) {
@@ -315,6 +319,17 @@ fun PlayerOverlay(
     }
     val playFocus = remember { FocusRequester() }
     val upNextFocus = remember { FocusRequester() }
+    val tracksFocus = remember { FocusRequester() }
+    // TV: the panel closed (Back or Close), the focus goes back to the button that opened it.
+    var tracksWereOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(ui.tracksOpen) {
+        if (ui.tracksOpen) {
+            tracksWereOpen = true
+        } else if (tracksWereOpen) {
+            tracksWereOpen = false
+            if (tv) runCatching { tracksFocus.requestFocus() }
+        }
+    }
     // Touch: a double tap on the left half goes back 10 s, on the right half forward 30 s.
     // Each further tap on the same side soon after repeats it, so taps add up (−10, −20…),
     // counted in the bubble on that side.
@@ -491,7 +506,7 @@ fun PlayerOverlay(
                         PillButton(Icons.Subtitles, tr("Audio, subtitles & quality"), {
                             ui.tracksOpen = true
                             ui.poke()
-                        })
+                        }, Modifier.focusRequester(tracksFocus))
                     }
                 }
             }
@@ -649,7 +664,15 @@ fun PlayerOverlay(
             if (server != null) {
                 ServerTracksPanel(server, ui.quality, onPicked = onServerTrackPicked, onQuality = onQualityPicked, onClose = close)
             } else {
-                TracksPanel(player, ui.quality, onPicked = onTrackPicked, onQuality = onQualityPicked, onClose = close)
+                TracksPanel(
+                    player,
+                    ui.quality,
+                    ui.subtitleLook,
+                    onPicked = onTrackPicked,
+                    onQuality = onQualityPicked,
+                    onLook = onSubtitleLook,
+                    onClose = close,
+                )
             }
         }
     }
@@ -698,11 +721,12 @@ private fun PillButton(
     icon: ImageVector,
     label: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     Row(
-        Modifier
+        modifier
             .clip(RoundedCornerShape(50))
             .background(if (focused) Color.White else Color.White.copy(alpha = 0.16f))
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
@@ -810,8 +834,10 @@ private fun SeekBar(
 private fun TracksPanel(
     player: () -> Player?,
     quality: QualityInfo?,
+    look: SubtitleLook,
     onPicked: (Int, androidx.media3.common.Format?) -> Unit,
     onQuality: (be.alwyapps.watch.core.media.Quality?) -> Unit,
+    onLook: (SubtitleLook) -> Unit,
     onClose: () -> Unit,
 ) {
     val p = player() ?: return
@@ -890,6 +916,8 @@ private fun TracksPanel(
             item { Section(tr("Subtitles")) }
             item { TrackRow(tr("Off"), subsOff, { select(C.TRACK_TYPE_TEXT, null, 0) }) }
             items(subs) { o -> TrackRow(o.label, o.selected && !subsOff, o.pick) }
+            // Only with subtitles to look at (the server's conversion burns them in: not there).
+            if (subs.isNotEmpty()) subtitleLookItems(look, onLook)
             qualityItems(quality, onQuality)
         }
     }
@@ -983,6 +1011,35 @@ private fun ServerTracksPanel(
     }
 }
 
+/**
+ * Subtitle look (the settings screen's, synced): one row each, OK steps to the next value and the
+ * playing video shows it at once.
+ */
+private fun androidx.compose.foundation.lazy.LazyListScope.subtitleLookItems(
+    look: SubtitleLook,
+    onLook: (SubtitleLook) -> Unit,
+) {
+    item { Section(tr("Subtitle look")) }
+    item {
+        val sizes = SubtitleLook.SIZES
+        val i = sizes.indexOf(look.size).takeIf { it >= 0 } ?: 1
+        val label =
+            when (sizes[i]) {
+                "small" -> tr("Small")
+                "large" -> tr("Large")
+                "huge" -> tr("Huge")
+                else -> tr("Normal")
+            }
+        ValueRow(tr("Size"), label, { onLook(look.copy(size = sizes[(i + 1) % sizes.size])) })
+    }
+    item {
+        val yellow = look.color == "yellow"
+        ValueRow(tr("Colour"), if (yellow) tr("Yellow") else tr("White"), { onLook(look.copy(color = if (yellow) "white" else "yellow")) })
+    }
+    item { ValueRow(tr("Background box"), if (look.background) tr("On") else tr("Off"), { onLook(look.copy(background = !look.background)) }) }
+    item { ValueRow(tr("Raise subtitles"), if (look.raised) tr("On") else tr("Off"), { onLook(look.copy(raised = !look.raised)) }) }
+}
+
 /** Quality: what plays now, then the original and the sizes the server converts to. */
 private fun androidx.compose.foundation.lazy.LazyListScope.qualityItems(
     quality: QualityInfo?,
@@ -1027,6 +1084,37 @@ private fun TrackRow(
         val fg = if (focused) Color.Black else Color.White
         Text(label, Modifier.weight(1f), color = fg, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (selected) Icon(Icons.Check, tr("Selected"), Modifier.size(18.dp), tint = if (focused) Color.Black else Accent)
+    }
+}
+
+/** A setting in the panel: its name, its value on the right; OK changes it. */
+@Composable
+private fun ValueRow(
+    label: String,
+    value: String,
+    onClick: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (focused) Color.White else Color.Transparent)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            label,
+            Modifier.weight(1f),
+            color = if (focused) Color.Black else Color.White,
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(value, color = if (focused) Color.Black else Muted, style = MaterialTheme.typography.bodySmall, maxLines = 1)
     }
 }
 
