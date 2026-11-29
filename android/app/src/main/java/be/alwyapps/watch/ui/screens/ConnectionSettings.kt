@@ -227,7 +227,7 @@ fun AlwyWatchConnectionGroup(
                 },
             icon = Icons.Hourglass,
             iconTint = if (problem != null) Danger else Accent,
-            onClick = { nav.push(Route.ConnectAlwyWatch(create = false)) },
+            onClick = { nav.push(Route.ConnectAlwyWatch) },
             trailing = { Chevron() },
         )
         // The account itself is managed on the server's website (one place for every app).
@@ -346,15 +346,7 @@ fun LocalProfileGroups() {
             tr("Sign in"),
             subtitle = tr("With your AlwyWatch account, a code, or your Jellyfin or Plex login"),
             icon = Icons.Person,
-            onClick = { nav.push(Route.ConnectAlwyWatch(create = false)) },
-            trailing = { Chevron() },
-        )
-        Divider()
-        ListRow(
-            tr("Create an account"),
-            subtitle = tr("If someone invited you"),
-            icon = Icons.Add,
-            onClick = { nav.push(Route.ConnectAlwyWatch(create = true)) },
+            onClick = { nav.push(Route.ConnectAlwyWatch) },
             trailing = { Chevron() },
         )
     }

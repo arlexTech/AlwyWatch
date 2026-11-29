@@ -558,8 +558,8 @@ private fun InviteResult(
             }
             Text(
                 trn(
-                    "Valid {n} day, for {count}. In AlwyWatch: Add a profile → Create an AlwyWatch account.",
-                    "Valid {n} days, for {count}. In AlwyWatch: Add a profile → Create an AlwyWatch account.",
+                    "Valid {n} day, for {count}. They open the link to create their account.",
+                    "Valid {n} days, for {count}. They open the link to create their account.",
                     i.expiresInDays,
                     "count" to trn("{n} person", "{n} people", i.uses),
                 ),

@@ -18,10 +18,8 @@ sealed interface Route {
 
     data object AddServer : Route
 
-    /** Connect this profile to AlwyWatch: sign in, or [create] an account (Settings → Account). */
-    data class ConnectAlwyWatch(
-        val create: Boolean,
-    ) : Route
+    /** Connect this profile to AlwyWatch: sign in (Settings → Account). */
+    data object ConnectAlwyWatch : Route
 
     data object Downloads : Route
 
@@ -133,7 +131,7 @@ sealed interface Route {
             Search -> "search"
             Settings -> "settings"
             AddServer -> "add"
-            is ConnectAlwyWatch -> "connect\u001f${if (create) "create" else "signin"}"
+            ConnectAlwyWatch -> "connect"
             Downloads -> "downloads"
             Requests -> "requests"
             SeerrConnect -> "seerr-connect"
@@ -171,7 +169,7 @@ sealed interface Route {
                 "search" -> Search
                 "settings" -> Settings
                 "add" -> AddServer
-                "connect" -> ConnectAlwyWatch(p.getOrNull(1) == "create")
+                "connect" -> ConnectAlwyWatch
                 "downloads" -> Downloads
                 "requests" -> Requests
                 "seerr-connect" -> SeerrConnect
