@@ -659,3 +659,84 @@ fieldset.access legend { padding: 0; margin-bottom: 6px; color: var(--muted); fo
 .form label.check { flex-direction: row; color: var(--text); font-size: 1rem; }
 label.check { display: flex; align-items: center; gap: 10px; padding: 6px 2px; cursor: pointer; }
 label.check input { width: 20px; height: 20px; accent-color: var(--accent); margin: 0; }
+
+/* The first-login screen: one card on a dim, blurred wall of "posters" (gradients only, no
+   images), the sign-in form in it, the other ways as quiet links, the language at the bottom. */
+.welcome-screen { position: fixed; inset: 0; z-index: 20; overflow-y: auto; isolation: isolate;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
+  padding: calc(84px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); background: var(--bg); }
+.welcome-screen.solo { z-index: 40; padding-top: calc(24px + env(safe-area-inset-top)); }
+.shell:has(.welcome-screen.solo) .topbar { display: none; }
+.shell:has(.welcome-screen) .settings-btn { display: none; }
+.welcome-screen::before { content: ""; position: fixed; inset: -25%; z-index: -2; transform: rotate(-10deg);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 128px, var(--bg) 128px 144px),
+    repeating-linear-gradient(0deg, transparent 0 192px, var(--bg) 192px 208px),
+    radial-gradient(circle at 18% 30%, #f5a62366, transparent 22%),
+    radial-gradient(circle at 70% 22%, #4b6bd955, transparent 24%),
+    radial-gradient(circle at 42% 70%, #b8406f55, transparent 22%),
+    radial-gradient(circle at 85% 72%, #2f9d8f4d, transparent 22%),
+    radial-gradient(circle at 10% 85%, #7a4bd94d, transparent 20%),
+    linear-gradient(135deg, #1d1a24, #14202a 50%, #24181c);
+  filter: blur(4px); opacity: .9; }
+.welcome-screen::after { content: ""; position: fixed; inset: 0; z-index: -1;
+  background: radial-gradient(ellipse 70% 80% at 50% 45%, #09090c99, #09090cd9 70%, #09090cf2); }
+.welcome-card { width: 100%; max-width: 400px; padding: 32px 32px 24px; border-radius: 20px;
+  background: #16161bd9; border: 1px solid var(--outline); box-shadow: 0 24px 60px #0009;
+  backdrop-filter: blur(18px); text-align: center; }
+.welcome-logo { display: block; width: 56px; height: 56px; margin: 0 auto 14px; border-radius: 14px; }
+.welcome-card h1 { font-size: 1.6rem; line-height: 1.2; margin: 0 0 8px; }
+.welcome-card > p.muted { margin: 0 0 22px; }
+.welcome-card .form { margin: 0; max-width: none; text-align: left; gap: 14px; }
+.first-form input:focus { border-color: var(--accent); background: var(--surface-high); }
+.first-form input:focus-visible { outline: none; }
+.first-form .error { margin: -2px 0 0; font-size: .95rem; }
+.first-form .offer { margin: -6px 0 0; }
+button.block, .button.block { width: 100%; justify-content: center; padding: 13px 20px; font-size: 1.05rem; margin-top: 4px; }
+button.primary:focus-visible, .button.primary:focus-visible { outline-offset: 3px; }
+button.primary.block:disabled { opacity: .75; }
+.spinner.small { width: 18px; height: 18px; border-width: 2px; border-color: #0003; border-top-color: #000; }
+.forgot { margin: -4px 0 0; text-align: center; }
+.forgot a, button.link { color: var(--accent); }
+button.link { display: inline; background: none; padding: 0; border-radius: 4px; font: inherit; text-decoration: underline; }
+button.link:hover { background: none; }
+.other-ways { display: flex; flex-direction: column; gap: 2px; margin-top: 18px; padding-top: 14px;
+  border-top: 1px solid var(--outline); }
+.way { width: 100%; justify-content: flex-start; gap: 12px; padding: 10px 12px; border-radius: 10px;
+  background: none; color: var(--muted); font-size: .95rem; text-align: left; }
+.way:hover, .way:focus-visible { background: var(--surface); color: var(--text); }
+.way .icon { width: 20px; height: 20px; color: var(--subtle); }
+.way:hover .icon, .way:focus-visible .icon { color: var(--accent); }
+.welcome-card .qr { margin: 8px auto; }
+.welcome-card .code-signin { text-align: center; }
+.welcome-card:has(.code-signin) > p.muted { display: none; }
+.welcome-card .code-signin .muted { margin: 0; }
+.welcome-card.wide { max-width: 480px; text-align: left; position: relative; }
+.welcome-card.wide h1 { margin-top: 8px; }
+.welcome-card.wide .choices { grid-template-columns: 1fr; gap: 8px; margin-top: 12px; }
+.welcome-card.wide .choice { background: var(--surface); }
+.welcome-card.wide .form { margin-top: 20px; }
+.welcome-card.wide .form .actions { flex-direction: column; align-items: stretch; margin-top: 4px; }
+.welcome-card.wide .form .actions button { justify-content: center; text-align: center; }
+.welcome-card.wide .form .actions button.primary { padding: 13px 20px; font-size: 1.05rem; }
+.card-back { margin: -12px 0 0 -14px; }
+.welcome-card .code-signin h2 { margin-top: 0; }
+.welcome-card .code-signin .actions { justify-content: center; }
+.lang-pick { font: inherit; font-size: .85rem; color: var(--muted); background: transparent; border: 1px solid var(--outline);
+  border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.lang-pick:hover { color: var(--text); }
+.lang-pick-row { display: flex; align-items: center; gap: 10px; font-size: .85rem; color: var(--subtle); }
+.lang-pick option { background: #1a1a1f; color: var(--text); }
+/* /join without an invitation: the same card, in the page. */
+.note-page { display: flex; justify-content: center; padding: 6vh 0 0; }
+.code-form { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--outline); text-align: left; }
+.code-form .row { padding: 6px 0 0; flex-wrap: nowrap; }
+.code-form input { flex: 1; min-width: 0; font: inherit; padding: 9px 14px; border-radius: 10px;
+  border: 1px solid var(--outline); background: var(--surface); color: var(--text); }
+@media (max-width: 480px) {
+  .welcome-screen { justify-content: flex-start; }
+  .welcome-screen.solo { padding-top: calc(40px + env(safe-area-inset-top)); }
+  .welcome-card { padding: 28px 20px 18px; border-radius: 18px; }
+  .welcome-card h1 { font-size: 1.4rem; }
+  .note-page { padding-top: 12px; }
+}

@@ -308,7 +308,6 @@ pub fn ProfilesSettings() -> impl IntoView {
     let me = current();
     // A new profile starts empty: its own sign-in, then it takes the person's name.
     let sign_in = Callback::new(|()| switch_to(&add_new(), "/signin?step=signin"));
-    let create = Callback::new(|()| switch_to(&add_new(), "/join"));
     let media = Callback::new(|()| switch_to(&add_offline(), "/signin?step=media"));
     view! {
         <section class="group">
@@ -368,7 +367,7 @@ pub fn ProfilesSettings() -> impl IntoView {
             {move || if adding.get() {
                 view! {
                     <h3>{tr!("Add a profile")}</h3>
-                    <crate::signin::StartCards on_sign_in=sign_in on_create=create on_media=media />
+                    <crate::signin::StartCards on_sign_in=sign_in on_media=media />
                     <div class="actions"><button class="small subtle" on:click=cancel.clone()>{tr!("Cancel")}</button></div>
                 }.into_any()
             } else {
