@@ -321,7 +321,7 @@ fun RequestPanel(
                             val s = plan.seasons[i]
                             if (s.state == be.alwyapps.watch.core.seerr.SeasonState.REQUESTABLE) {
                                 ActionButton(
-                                    s.name,
+                                    seasonLabel(s.number, s.name),
                                     { chosen = if (s.number in chosen) chosen - s.number else chosen + s.number },
                                     primary = s.number in chosen,
                                     icon = if (s.number in chosen) be.alwyapps.watch.ui.Icons.Check else null,
@@ -329,7 +329,7 @@ fun RequestPanel(
                             } else {
                                 // On the server or asked for already: said, not selectable.
                                 be.alwyapps.watch.ui
-                                    .Badge("${s.name} · ${s.label}", color = be.alwyapps.watch.ui.SurfaceHigh)
+                                    .Badge("${seasonLabel(s.number, s.name)} · ${s.label}", color = be.alwyapps.watch.ui.SurfaceHigh)
                             }
                         }
                     }
