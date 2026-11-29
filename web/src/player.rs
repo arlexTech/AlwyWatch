@@ -570,6 +570,49 @@ fn leave(navigate: &impl Fn(&str, leptos_router::NavigateOptions), acc: &str, id
     }
 }
 
+/// `search` (`?a=b&t=…`, or empty) with its `t` set to `ms`, the other parameters kept in order.
+fn with_t(search: &str, ms: u64) -> String {
+    let mut set = false;
+    let mut parts: Vec<String> = search
+        .trim_start_matches('?')
+        .split('&')
+        .filter(|p| !p.is_empty())
+        .map(|p| {
+            if p == "t" || p.starts_with("t=") {
+                set = true;
+                format!("t={ms}")
+            } else {
+                p.to_owned()
+            }
+        })
+        .collect();
+    if !set {
+        parts.push(format!("t={ms}"));
+    }
+    format!("?{}", parts.join("&"))
+}
+
+/// Keeps the address's `t` on where the viewer is (a reload resumes there), in place: no new
+/// history entry, and the router doesn't see it (the player stays). Only while the address is
+/// still this title's player.
+fn keep_t(id: &str, ms: u64) {
+    let Some(w) = web_sys::window() else {
+        return;
+    };
+    let loc = w.location();
+    let (Ok(path), Ok(search), Ok(hash), Ok(history)) =
+        (loc.pathname(), loc.search(), loc.hash(), w.history())
+    else {
+        return;
+    };
+    if !path.starts_with("/play/") || !path.ends_with(&format!("/{id}")) {
+        return;
+    }
+    let url = format!("{path}{}{hash}", with_t(&search, ms));
+    let state = history.state().unwrap_or(JsValue::NULL);
+    let _ = history.replace_state_with_url(&state, "", Some(&url));
+}
+
 /// The player's volume and mute, kept for the next titles.
 const VOLUME: &str = "aw.player.volume";
 
@@ -640,6 +683,22 @@ fn PlayerView(
         start_ms.saturating_sub(u64::from(prefs.resume_rewind_s) * 1000)
     } else {
         start_ms
+    };
+    // Playback got to where it starts (or the viewer moved): before that the video reads an
+    // earlier time (0 while loading), which must not replace the resume point on the server
+    // nor in the address.
+    let reached = StoredValue::new(start_ms == 0);
+    let reached_now = move || reached.try_get_value().unwrap_or(true);
+    // Where the address's `t` was last set (seconds).
+    let url_t = StoredValue::new(f64::NEG_INFINITY);
+    let this_id = StoredValue::new(id.clone());
+    let note_t = move |v: &web_sys::HtmlVideoElement| {
+        if v.ready_state() == 0 || !reached_now() {
+            return;
+        }
+        let t = v.current_time();
+        url_t.set_value(t);
+        this_id.with_value(|id| keep_t(id, (t * 1000.0) as u64));
     };
     // The video element outlives this page a little: its "pause" and "timeupdate" (sent when
     // it leaves the page) would find this page's state gone. Every handler checks this first.
@@ -886,7 +945,11 @@ fn PlayerView(
                     item_id: l.item.id.clone(),
                     media_source_id: src.map(|s| s.id.clone()),
                     play_session_id: l.info.play_session_id.clone(),
-                    position_ms: (v.current_time() * 1000.0) as u64,
+                    position_ms: if reached_now() {
+                        (v.current_time() * 1000.0) as u64
+                    } else {
+                        ((v.current_time() * 1000.0) as u64).max(start_ms)
+                    },
                     duration_ms: v
                         .duration()
                         .is_finite()
@@ -1501,6 +1564,13 @@ fn PlayerView(
         let t = v.current_time();
         let p = (t * 1000.0) as u64;
         pos.set(p);
+        if !reached.get_value() && p + 1500 >= start_ms {
+            reached.set_value(true);
+        }
+        // Every few seconds: a reload resumes about here.
+        if (t - url_t.get_value()).abs() >= 5.0 {
+            note_t(&v);
+        }
         let seg = loaded.with_untracked(|l| match l {
             Some(Ok(l)) => l
                 .segments
@@ -1975,10 +2045,23 @@ fn PlayerView(
                         .is_some_and(|(t, v)| (v.current_time() - t).abs() < 1.0);
                     room_seek.set_value(None);
                     if !ours { local_action() }
+                    // The viewer's (or the start's) move: from here on the time is real.
+                    if let Some(v) = video.get_untracked() && v.ready_state() > 0 {
+                        reached.set_value(true);
+                        note_t(&v);
+                    }
                     // Closing the tab right after a seek keeps the new position.
                     if start_sent.get_value() && !stopped.get_value() { report(PlaybackEvent::Progress) }
                 }
-                on:pause=move |_| { playing.set(false); idle.set(false); if alive() && !stopped.get_value() { report(PlaybackEvent::Pause); local_action() } }
+                on:pause=move |_| {
+                    playing.set(false);
+                    idle.set(false);
+                    if alive() && !stopped.get_value() {
+                        report(PlaybackEvent::Pause);
+                        local_action();
+                        if let Some(v) = video.get_untracked() { note_t(&v) }
+                    }
+                }
                 on:ended=move |_| {
                     // The next episode only with the setting on and the countdown not cancelled.
                     if auto_next && !cancelled.get_untracked() {
@@ -2483,5 +2566,15 @@ mod seek_tests {
         // The other side, or too late: starts again.
         assert_eq!(SeekBubble::next(Some(&b), false, 10, 600.0).seconds, 10);
         assert_eq!(SeekBubble::next(Some(&b), true, 30, 2_000.0).seconds, 30);
+    }
+
+    #[test]
+    fn the_address_keeps_its_other_parameters() {
+        assert_eq!(with_t("", 5), "?t=5");
+        assert_eq!(with_t("?t=0", 61_000), "?t=61000");
+        assert_eq!(with_t("?t=10&room=AB12", 7), "?t=7&room=AB12");
+        assert_eq!(with_t("?room=AB12", 7), "?room=AB12&t=7");
+        // Not another parameter that starts with a t.
+        assert_eq!(with_t("?tab=1&t=3", 9), "?tab=1&t=9");
     }
 }
