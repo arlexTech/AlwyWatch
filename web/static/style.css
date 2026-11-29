@@ -137,6 +137,8 @@ button:disabled { opacity: .5; cursor: default; }
 .overview { max-width: 70ch; color: #f4f4f6dd; }
 @media (max-width: 720px) {
   .hero { margin: -4px -16px 0; padding: 80px 16px 20px; }
+  /* The text starts 80 px down on a phone, over the brighter half of the picture: dark from there. */
+  .hero::before { background: linear-gradient(to bottom, #09090c26, #09090cbf 80px, #09090ceb 160px, #09090cf5); }
   .hero-poster { display: none; }
 }
 
