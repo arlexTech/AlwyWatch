@@ -28,10 +28,21 @@ msgid "Downloads"
 msgstr "Téléchargements"
 
 #: android/app/src/main/java/be/alwyapps/watch/data/Profiles.kt
+#: desktop/src/app/profiles.rs
+#: ios/AlwyWatch/Profiles.swift
+msgid "Me"
+msgstr "Moi"
+
+#: android/app/src/main/java/be/alwyapps/watch/data/Profiles.kt
 #: web/src/profiles.rs
 #: desktop/ui/app.slint
 msgid "New profile"
 msgstr "Nouveau profil"
+
+#: android/app/src/main/java/be/alwyapps/watch/data/Profiles.kt
+#: ios/AlwyWatch/Profiles.swift
+msgid "Profile"
+msgstr "Profil"
 
 #: android/app/src/main/java/be/alwyapps/watch/downloads/DownloadWorker.kt
 msgid "Starting downloads…"
@@ -44,6 +55,12 @@ msgid "{n} title"
 msgid_plural "{n} titles"
 msgstr[0] "{n} titre"
 msgstr[1] "{n} titres"
+
+#: android/app/src/main/java/be/alwyapps/watch/history/HistoryJob.kt
+msgid "{n} failed"
+msgid_plural "{n} failed"
+msgstr[0] "{n} échec"
+msgstr[1] "{n} échecs"
 
 #: android/app/src/main/java/be/alwyapps/watch/history/HistoryJob.kt
 msgid "{n} title to copy: open AlwyWatch to confirm"
@@ -77,10 +94,6 @@ msgstr "{step}…"
 #: android/app/src/main/java/be/alwyapps/watch/history/HistoryJob.kt
 msgid "Watch history copied"
 msgstr "Historique de visionnage copié"
-
-#: android/app/src/main/java/be/alwyapps/watch/history/HistoryJob.kt
-msgid "{copied} titles, {failed} failed"
-msgstr "{copied} titres, {failed} en échec"
 
 #: android/app/src/main/java/be/alwyapps/watch/history/HistoryJob.kt
 msgid "Watch history checked"
@@ -153,11 +166,6 @@ msgstr "Cet appareil ne peut pas décoder ce fichier : lecture de la version co
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerActivity.kt
 #: desktop/src/player.rs
-msgid "Playback failed: {error}"
-msgstr "Échec de la lecture : {error}"
-
-#: android/app/src/main/java/be/alwyapps/watch/player/PlayerActivity.kt
-#: desktop/src/player.rs
 #: web/src/player.rs
 msgid "Skip credits"
 msgstr "Passer le générique"
@@ -185,6 +193,12 @@ msgstr "Passer l'aperçu"
 #: web/src/player.rs
 msgid "Skip ad"
 msgstr "Passer la pub"
+
+#: android/app/src/main/java/be/alwyapps/watch/player/PlayerActivity.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/TogetherScreen.kt
+#: ios/AlwyWatch/Together.swift
+msgid "Choose what to watch first."
+msgstr "Choisissez d'abord quoi regarder."
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerActivity.kt
 #: ios/AlwyWatch/PlayerView.swift
@@ -243,6 +257,8 @@ msgid "Waiting for {names}…"
 msgstr "En attente de {names}…"
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerActivity.kt
+#: core/alwywatch-core/src/history.rs
+#: desktop/src/app/together.rs
 msgid "{show} S{season} · E{episode}"
 msgstr "{show} S{season} · E{episode}"
 
@@ -293,6 +309,26 @@ msgstr "Pause"
 #: android/app/src/main/java/be/alwyapps/watch/ui/UpNext.kt
 msgid "Play"
 msgstr "Lecture"
+
+#: android/app/src/main/java/be/alwyapps/watch/player/PlayerActivity.kt
+#: ios/AlwyWatch/PlayerView.swift
+msgid "Playback failed: this file's format isn't supported on this device."
+msgstr "Échec de la lecture : le format de ce fichier n'est pas pris en charge sur cet appareil."
+
+#: android/app/src/main/java/be/alwyapps/watch/player/PlayerActivity.kt
+#: ios/AlwyWatch/PlayerView.swift
+msgid "Playback failed: this device couldn't decode the file."
+msgstr "Échec de la lecture : cet appareil n'a pas pu décoder le fichier."
+
+#: android/app/src/main/java/be/alwyapps/watch/player/PlayerActivity.kt
+#: ios/AlwyWatch/PlayerView.swift
+msgid "Playback failed: the server couldn't be reached."
+msgstr "Échec de la lecture : le serveur est injoignable."
+
+#: android/app/src/main/java/be/alwyapps/watch/player/PlayerActivity.kt
+#: ios/AlwyWatch/PlayerView.swift
+msgid "Playback failed."
+msgstr "Échec de la lecture."
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
 msgid "{name} · {n} device"
@@ -499,6 +535,56 @@ msgstr "Fond derrière le texte"
 #: web/src/player.rs
 msgid "Raise subtitles"
 msgstr "Remonter les sous-titres"
+
+#: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+#: desktop/ui/app.slint
+msgid "Timing"
+msgstr "Synchronisation"
+
+#: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+#: web/src/player.rs
+#: desktop/ui/app.slint
+msgid "Subtitle offset"
+msgstr "Décalage des sous-titres"
+
+#: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+msgid "+ shows them later"
+msgstr "+ les affiche plus tard"
+
+#: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+#: desktop/ui/app.slint
+msgid "Audio offset"
+msgstr "Décalage du son"
+
+#: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+msgid "Not available with tunneled playback: turn it off in Settings → Playback"
+msgstr "Indisponible avec la lecture tunnelisée : désactivez-la dans Paramètres → Lecture"
+
+#: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+msgid "+ plays the sound later"
+msgstr "+ joue le son plus tard"
+
+#: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+msgid "{n} ms"
+msgstr "{n} ms"
+
+#: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+msgid "{n} s"
+msgstr "{n} s"
+
+#: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+msgid "Earlier"
+msgstr "Plus tôt"
+
+#: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+msgid "Later"
+msgstr "Plus tard"
+
+#: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+#: web/src/player.rs
+#: desktop/ui/app.slint
+msgid "Reset"
+msgstr "Réinitialiser"
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
 #: web/src/player.rs
@@ -2163,6 +2249,12 @@ msgid "RAM"
 msgstr "RAM"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DashboardScreen.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
+msgid "{size} GB"
+msgstr "{size} Go"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/DashboardScreen.kt
 #: web/src/dashboard.rs
 #: desktop/ui/app.slint
 msgid "Over the last days"
@@ -2229,6 +2321,17 @@ msgid "Unreachable right now."
 msgstr "Injoignable pour le moment."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DashboardScreen.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
+#: ios/AlwyWatch/DashboardView.swift
+msgid "{rate} Mb/s"
+msgstr "{rate} Mb/s"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/DashboardScreen.kt
+#: ios/AlwyWatch/DashboardView.swift
+msgid "{rate} kb/s"
+msgstr "{rate} kb/s"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/DashboardScreen.kt
 #: desktop/src/dashboard.rs
 #: web/src/dashboard.rs
 msgid "Transcode"
@@ -2266,7 +2369,7 @@ msgstr "En cours de lecture"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DashboardScreen.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
-#: desktop/src/dashboard.rs
+#: core/downloads/src/lib.rs
 msgid "Paused"
 msgstr "En pause"
 
@@ -2301,6 +2404,14 @@ msgid "Nothing yet."
 msgstr "Rien pour l'instant."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
+#: ios/AlwyWatch/DetailView.swift
+msgid "{n} downloaded"
+msgid_plural "{n} downloaded"
+msgstr[0] "{n} téléchargé"
+msgstr[1] "{n} téléchargés"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
 #: desktop/src/app.rs
 #: web/src/keep.rs
 msgid "Kept until {n} person has watched it"
@@ -2309,24 +2420,18 @@ msgstr[0] "Gardé jusqu'à ce que {n} personne l'ait vu"
 msgstr[1] "Gardé jusqu'à ce que {n} personnes l'aient vu"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
-#: desktop/src/app.rs
-#: web/src/keep.rs
 msgid "{n} forever"
 msgid_plural "{n} forever"
 msgstr[0] "{n} pour toujours"
 msgstr[1] "{n} pour toujours"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
-#: desktop/src/app.rs
-#: web/src/keep.rs
 msgid "{n} until watched"
 msgid_plural "{n} until watched"
 msgstr[0] "{n} jusqu'à visionnage"
 msgstr[1] "{n} jusqu'à visionnage"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
-#: desktop/src/app.rs
-#: web/src/keep.rs
 msgid "{n} for a while"
 msgid_plural "{n} for a while"
 msgstr[0] "{n} pour un moment"
@@ -2447,12 +2552,6 @@ msgid "File info"
 msgstr "Infos du fichier"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
-#: desktop/src/app.rs
-msgid "{size} GB"
-msgstr "{size} Go"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
 msgid "Automatic (settings)"
 msgstr "Automatique (paramètres)"
 
@@ -2467,10 +2566,6 @@ msgstr "Conteneur"
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
 msgid "Bitrate"
 msgstr "Débit"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
-msgid "{rate} Mb/s"
-msgstr "{rate} Mb/s"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
 msgid "Duration"
@@ -2520,12 +2615,6 @@ msgstr "Téléchargement {progress}"
 #: ios/AlwyWatch/DetailView.swift
 msgid "Downloading {count}"
 msgstr "{count} en cours de téléchargement"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
-#: ios/AlwyWatch/DetailView.swift
-msgid "{count} downloaded"
-msgstr "{count} téléchargés"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
 msgid "Remove the download?"
@@ -2644,7 +2733,6 @@ msgid "date {date}"
 msgstr "date : {date}"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
-#: web/src/keep.rs
 msgid "kept by {list}"
 msgstr "gardé par {list}"
 
@@ -2766,7 +2854,7 @@ msgstr "Absent du serveur"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
 #: desktop/src/app.rs
-#: ios/AlwyWatch/Downloads.swift
+#: server/src/server_sign_in.rs
 msgid "Server error"
 msgstr "Erreur du serveur"
 
@@ -2976,6 +3064,20 @@ msgid "Nothing downloaded."
 msgstr "Aucun téléchargement."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ForeverScreen.kt
+#: ios/AlwyWatch/Admin.swift
+msgid "{n} kept by several people"
+msgid_plural "{n} kept by several people"
+msgstr[0] "{n} gardé par plusieurs personnes"
+msgstr[1] "{n} gardés par plusieurs personnes"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/ForeverScreen.kt
+#: ios/AlwyWatch/Admin.swift
+msgid "{n} by one person"
+msgid_plural "{n} by one person"
+msgstr[0] "{n} par une personne"
+msgstr[1] "{n} par une personne"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/ForeverScreen.kt
 #: web/src/keep.rs
 #: ios/AlwyWatch/Admin.swift
 msgid "Kept by several"
@@ -2986,12 +3088,6 @@ msgstr "Gardés par plusieurs"
 #: ios/AlwyWatch/Admin.swift
 msgid "Kept by one person"
 msgstr "Gardés par une personne"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/ForeverScreen.kt
-#: desktop/src/app.rs
-#: web/src/keep.rs
-msgid "{titles} titles · {shared} kept by several people · {alone} by one person"
-msgstr "{titles} titres · {shared} gardés par plusieurs personnes · {alone} par une seule"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ForeverScreen.kt
 #: desktop/src/app.rs
@@ -3034,6 +3130,14 @@ msgstr "surtout avec {names}"
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/HistoryCopyScreen.kt
 #: desktop/src/app/history.rs
 #: ios/AlwyWatch/Sync.swift
+msgid "{n} to mark as watched"
+msgid_plural "{n} to mark as watched"
+msgstr[0] "{n} à marquer comme vu"
+msgstr[1] "{n} à marquer comme vus"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/HistoryCopyScreen.kt
+#: desktop/src/app/history.rs
+#: ios/AlwyWatch/Sync.swift
 msgid "{n} resume point"
 msgid_plural "{n} resume points"
 msgstr[0] "{n} point de reprise"
@@ -3070,6 +3174,20 @@ msgid "Copy {n} title"
 msgid_plural "Copy {n} titles"
 msgstr[0] "Copier {n} titre"
 msgstr[1] "Copier {n} titres"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/HistoryCopyScreen.kt
+#: ios/AlwyWatch/Sync.swift
+msgid "Done: {n} title copied"
+msgid_plural "Done: {n} titles copied"
+msgstr[0] "Terminé : {n} titre copié"
+msgstr[1] "Terminé : {n} titres copiés"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/HistoryCopyScreen.kt
+#: ios/AlwyWatch/Sync.swift
+msgid "{n} failed (try again)."
+msgid_plural "{n} failed (try again)."
+msgstr[0] "{n} échec (réessayez)."
+msgstr[1] "{n} échecs (réessayez)."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/HistoryCopyScreen.kt
 #: desktop/src/app/history.rs
@@ -3122,11 +3240,6 @@ msgid "Nothing to copy: everything is already there."
 msgstr "Rien à copier : tout y est déjà."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/HistoryCopyScreen.kt
-#: ios/AlwyWatch/Sync.swift
-msgid "{count} to mark as watched"
-msgstr "{count} à marquer comme vus"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/HistoryCopyScreen.kt
 #: desktop/ui/app.slint
 #: ios/AlwyWatch/Sync.swift
 msgid "Hide missing titles"
@@ -3137,12 +3250,6 @@ msgstr "Masquer les titres absents"
 #: ios/AlwyWatch/Sync.swift
 msgid "Show missing titles"
 msgstr "Afficher les titres absents"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/HistoryCopyScreen.kt
-#: desktop/src/app/history.rs
-#: ios/AlwyWatch/Sync.swift
-msgid "Done: {copied} titles copied, {failed} failed (try again)."
-msgstr "Terminé : {copied} titres copiés, {failed} en échec (réessayez)."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/HistoryCopyScreen.kt
 #: desktop/ui/app.slint
@@ -3288,6 +3395,14 @@ msgstr[1] "{n} autres personnes le gardent"
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
 #: web/src/keep.rs
 #: ios/AlwyWatch/Triage.swift
+msgid "All done, thanks! {n} sorted."
+msgid_plural "All done, thanks! {n} sorted."
+msgstr[0] "C'est fini, merci ! {n} titre trié."
+msgstr[1] "C'est fini, merci ! {n} titres triés."
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
+#: web/src/keep.rs
+#: ios/AlwyWatch/Triage.swift
 msgid "Keep going ({n} more)"
 msgid_plural "Keep going ({n} more)"
 msgstr[0] "Continuer (encore {n})"
@@ -3314,6 +3429,20 @@ msgid "Spread over {n} day"
 msgid_plural "Spread over {n} days"
 msgstr[0] "Réparti sur {n} jour"
 msgstr[1] "Réparti sur {n} jours"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
+#: ios/AlwyWatch/Admin.swift
+msgid "{collection}: {n} restarted"
+msgid_plural "{collection}: {n} restarted"
+msgstr[0] "{collection} : {n} relancé"
+msgstr[1] "{collection} : {n} relancés"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
+#: ios/AlwyWatch/Admin.swift
+msgid "{n} skipped"
+msgid_plural "{n} skipped"
+msgstr[0] "{n} ignoré"
+msgstr[1] "{n} ignorés"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
 #: ios/AlwyWatch/Admin.swift
@@ -3530,11 +3659,6 @@ msgid "Can't reach your AlwyWatch server."
 msgstr "Impossible de joindre votre serveur AlwyWatch."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
-#: ios/AlwyWatch/Triage.swift
-msgid "All done, thanks! {count} sorted."
-msgstr "C'est fini, merci ! {count} triés."
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
 #: web/src/keep.rs
 #: ios/AlwyWatch/Triage.swift
 msgid "Nothing to sort right now."
@@ -3603,11 +3727,6 @@ msgstr "Relancer maintenant"
 #: ios/AlwyWatch/Admin.swift
 msgid "Confirm"
 msgstr "Confirmer"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
-#: ios/AlwyWatch/Admin.swift
-msgid "{collection}: {reset} restarted, {skipped} skipped"
-msgstr "{collection} : {reset} relancés, {skipped} ignorés"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
 msgid "No limits by default. Select a person to change theirs."
@@ -4456,6 +4575,13 @@ msgstr[0] "{n} profil"
 msgstr[1] "{n} profils"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: ios/AlwyWatch/Sync.swift
+msgid "Last synced {time} · {n} updated"
+msgid_plural "Last synced {time} · {n} updated"
+msgstr[0] "Dernière synchro {time} · {n} mis à jour"
+msgstr[1] "Dernière synchro {time} · {n} mis à jour"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: desktop/src/app.rs
 #: web/src/prefs.rs
 msgid "After {n} hour"
@@ -4728,12 +4854,6 @@ msgstr "Échec de la dernière synchro : {reason}"
 #: ios/AlwyWatch/Sync.swift
 msgid "Last synced {time} · nothing to change"
 msgstr "Dernière synchro {time} · rien à changer"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
-#: desktop/src/app/sync.rs
-#: ios/AlwyWatch/Sync.swift
-msgid "Last synced {time} · {count} updated"
-msgstr "Dernière synchro {time} · {count} mis à jour"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: desktop/src/app/sync.rs
@@ -5512,6 +5632,7 @@ msgid "The server refused: your sign-in may have ended. Sign in again in Setting
 msgstr "Le serveur a refusé : votre connexion a peut-être expiré. Reconnectez-vous dans Paramètres."
 
 #: core/alwywatch-core/src/error.rs
+#: core/keep-service/src/account.rs
 #: web/src/state.rs
 msgid "Your account on this server isn't allowed to do this (HTTP 403). Its administrator can change that."
 msgstr "Votre compte sur ce serveur n'a pas le droit de faire ceci (HTTP 403). Son administrateur peut le changer."
@@ -5522,19 +5643,23 @@ msgid "This isn't on the server any more."
 msgstr "Ce titre n'est plus sur le serveur."
 
 #: core/alwywatch-core/src/error.rs
+#: core/keep-service/src/account.rs
 msgid "The server couldn't do this (HTTP {status}). Try again in a moment."
 msgstr "Le serveur n'a pas pu le faire (HTTP {status}). Réessayez dans un instant."
 
 #: core/alwywatch-core/src/error.rs
+#: core/keep-service/src/account.rs
 msgid "The server's security certificate doesn't match this device's date and time. Check the date and time in this device's settings."
 msgstr "Le certificat de sécurité du serveur ne correspond pas à la date et à l'heure de cet appareil. Vérifiez la date et l'heure dans les paramètres de l'appareil."
 
 #: core/alwywatch-core/src/error.rs
+#: core/keep-service/src/account.rs
 #: web/src/state.rs
 msgid "Can't reach the server. Check your connection."
 msgstr "Impossible de joindre le serveur. Vérifiez votre connexion."
 
 #: core/alwywatch-core/src/error.rs
+#: core/keep-service/src/account.rs
 msgid "Still waiting for approval."
 msgstr "Toujours en attente d'approbation."
 
@@ -5551,6 +5676,7 @@ msgid "Something went wrong in the app: {detail}"
 msgstr "Un problème est survenu dans l'appli : {detail}"
 
 #: core/alwywatch-core/src/error.rs
+#: core/keep-service/src/account.rs
 msgid "The server sent an answer this app can't read. It may run a version this app doesn't support yet: try again later, or update the app. ({detail})"
 msgstr "Le serveur a envoyé une réponse que cette appli ne sait pas lire. Il utilise peut-être une version que l'appli ne prend pas encore en charge : réessayez plus tard ou mettez l'appli à jour. ({detail})"
 
@@ -5596,6 +5722,42 @@ msgstr "Copie vers {server}"
 msgid "Syncing {server} and {other}"
 msgstr "Synchronisation de {server} et {other}"
 
+#: core/downloads/src/lib.rs
+msgid "Network problem"
+msgstr "Problème de réseau"
+
+#: core/downloads/src/lib.rs
+msgid "The server had a problem (HTTP {status})"
+msgstr "Le serveur a rencontré un problème (HTTP {status})"
+
+#: core/downloads/src/lib.rs
+msgid "The server refused the download (HTTP {status})"
+msgstr "Le serveur a refusé le téléchargement (HTTP {status})"
+
+#: core/downloads/src/lib.rs
+msgid "The server sent an answer this app can't read"
+msgstr "Le serveur a envoyé une réponse que cette appli ne peut pas lire"
+
+#: core/downloads/src/lib.rs
+msgid "The file changed on the server: starting over"
+msgstr "Le fichier a changé sur le serveur : reprise depuis le début"
+
+#: core/downloads/src/lib.rs
+msgid "Storage full"
+msgstr "Stockage plein"
+
+#: core/downloads/src/lib.rs
+msgid "Couldn't write the file on this device"
+msgstr "Impossible d'écrire le fichier sur cet appareil"
+
+#: core/downloads/src/lib.rs
+msgid "Something went wrong in the app"
+msgstr "Un problème est survenu dans l'appli"
+
+#: core/downloads/src/lib.rs
+msgid "This download is no longer on this device."
+msgstr "Ce téléchargement n'est plus sur cet appareil."
+
 #: core/keep-service/src/account.rs
 msgid "This sign-in has ended. Sign in again."
 msgstr "Cette connexion a expiré. Reconnectez-vous."
@@ -5617,6 +5779,42 @@ msgstr "Vérifiez votre saisie : les noms d'utilisateur font 3 à 32 lettres, c
 msgid "This server doesn't offer that."
 msgstr "Ce serveur ne propose pas cela."
 
+#: core/keep-service/src/profile.rs
+msgid "the name cannot contain line breaks or control characters"
+msgstr "le nom ne peut pas contenir de retours à la ligne ni de caractères de contrôle"
+
+#: core/keep-service/src/profile.rs
+msgid "the name cannot be empty"
+msgstr "le nom ne peut pas être vide"
+
+#: core/keep-service/src/profile.rs
+msgid "the name is too long ({max} characters at most)"
+msgstr "le nom est trop long ({max} caractères au maximum)"
+
+#: core/keep-service/src/profile.rs
+msgid "The name can't contain line breaks or control characters."
+msgstr "Le nom ne peut pas contenir de retours à la ligne ni de caractères de contrôle."
+
+#: core/keep-service/src/profile.rs
+msgid "The name can't be empty."
+msgstr "Le nom ne peut pas être vide."
+
+#: core/keep-service/src/profile.rs
+msgid "The name is too long ({max} characters at most)."
+msgstr "Le nom est trop long ({max} caractères au maximum)."
+
+#: core/keep-service/src/transfer.rs
+msgid "This device couldn't encrypt the transfer. Try again."
+msgstr "Cet appareil n'a pas pu chiffrer le transfert. Réessayez."
+
+#: core/keep-service/src/transfer.rs
+msgid "The other device's code doesn't work. Start again on the new device."
+msgstr "Le code de l'autre appareil ne fonctionne pas. Recommencez sur le nouvel appareil."
+
+#: core/keep-service/src/transfer.rs
+msgid "The transfer couldn't be opened: it was damaged or meant for another device. Start again on the new device."
+msgstr "Impossible d'ouvrir le transfert : il est endommagé ou destiné à un autre appareil. Recommencez sur le nouvel appareil."
+
 #: core/media-api/src/jellyfin.rs
 msgid "playback refused by server: {code}"
 msgstr "lecture refusée par le serveur : {code}"
@@ -5626,6 +5824,8 @@ msgid "Plex did not return a token for this user"
 msgstr "Plex n'a pas renvoyé de jeton pour cet utilisateur"
 
 #: core/media-api/src/quality.rs
+#: desktop/src/dashboard.rs
+#: web/src/dashboard.rs
 msgid "{n} Mbps"
 msgstr "{n} Mb/s"
 
@@ -5676,8 +5876,16 @@ msgid "New show"
 msgstr "Nouvelle série"
 
 #: core/media-api/src/recent.rs
+msgid "S{season} · E{first}–E{last}"
+msgstr "S{season} · E{first}–E{last}"
+
+#: core/media-api/src/recent.rs
 msgid "New episodes"
 msgstr "Nouveaux épisodes"
+
+#: core/net/src/lib.rs
+msgid "The server's answer is too large."
+msgstr "La réponse du serveur est trop volumineuse."
 
 #: core/net/src/lib.rs
 msgid "{asked} redirected to {landed}: the server is probably only reachable from its own network (LAN or VPN)"
@@ -5688,10 +5896,16 @@ msgid "got a web page instead of the server's API: check the address"
 msgstr "page web reçue au lieu de l'API du serveur : vérifiez l'adresse"
 
 #: core/net/src/lib.rs
+#: server/src/server_settings.rs
 msgid "empty server address"
 msgstr "adresse du serveur vide"
 
 #: core/net/src/lib.rs
+msgid "This isn't a valid server address."
+msgstr "Ce n'est pas une adresse de serveur valide."
+
+#: core/net/src/lib.rs
+#: server/src/server_settings.rs
 msgid "server address must be an http(s) URL"
 msgstr "l'adresse du serveur doit être une URL http(s)"
 
@@ -5790,10 +6004,8 @@ msgid "Can't prepare the picture."
 msgstr "Impossible de préparer l'image."
 
 #: desktop/src/app/history.rs
-msgid "{n} to mark as watched"
-msgid_plural "{n} to mark as watched"
-msgstr[0] "{n} à marquer comme vu"
-msgstr[1] "{n} à marquer comme vus"
+msgid "Done: {copied} titles copied, {failed} failed (try again)."
+msgstr "Terminé : {copied} titres copiés, {failed} en échec (réessayez)."
 
 #: desktop/src/app/history.rs
 msgid "Couldn't check the history: {error}"
@@ -5854,14 +6066,20 @@ msgstr "Votre serveur AlwyWatch a rencontré un problème : réessayez dans un 
 msgid "{name} on {server} ({kind})"
 msgstr "{name} sur {server} ({kind})"
 
+#: desktop/src/app/offsets.rs
+#: web/src/offsets.rs
+msgid "{value} ms"
+msgstr "{value} ms"
+
+#: desktop/src/app/offsets.rs
+#: web/src/offsets.rs
+msgid "{value} s"
+msgstr "{value} s"
+
 #: desktop/src/app/playback.rs
 #: web/src/player.rs
 msgid "Are you still watching? Press Space to go on."
 msgstr "Êtes-vous toujours là ? Appuyez sur Espace pour continuer."
-
-#: desktop/src/app/profiles.rs
-msgid "Me"
-msgstr "Moi"
 
 #: desktop/src/app/profiles.rs
 msgid "Couldn't restart AlwyWatch: {error}"
@@ -5879,6 +6097,10 @@ msgstr "Cet ordinateur"
 #: desktop/src/app/remote.rs
 msgid "Where to play {title}?"
 msgstr "Où lire {title} ?"
+
+#: desktop/src/app/sync.rs
+msgid "Last synced {time} · {count} updated"
+msgstr "Dernière synchro {time} · {count} mis à jour"
 
 #: desktop/src/app/together.rs
 #: web/src/together.rs
@@ -6082,6 +6304,27 @@ msgstr[0] "Marquer l'épisode de {title} comme non vu ? Votre position de lectu
 msgstr[1] "Marquer les {n} épisodes de {title} comme non vus ? Votre position de lecture sera oubliée."
 
 #: desktop/src/app.rs
+#: web/src/keep.rs
+msgid "kept forever by {n} person"
+msgid_plural "kept forever by {n} people"
+msgstr[0] "gardé pour toujours par {n} personne"
+msgstr[1] "gardé pour toujours par {n} personnes"
+
+#: desktop/src/app.rs
+#: web/src/keep.rs
+msgid "kept until watched by {n} person"
+msgid_plural "kept until watched by {n} people"
+msgstr[0] "gardé jusqu'à visionnage par {n} personne"
+msgstr[1] "gardé jusqu'à visionnage par {n} personnes"
+
+#: desktop/src/app.rs
+#: web/src/keep.rs
+msgid "kept for a while by {n} person"
+msgid_plural "kept for a while by {n} people"
+msgstr[0] "gardé un moment par {n} personne"
+msgstr[1] "gardé un moment par {n} personnes"
+
+#: desktop/src/app.rs
 msgid "{done} / {total}"
 msgstr "{done} / {total}"
 
@@ -6146,6 +6389,11 @@ msgstr "Max. de jours : {days}"
 #: desktop/src/app.rs
 msgid "Automatic (their own Seerr user)"
 msgstr "Automatique (son propre utilisateur Seerr)"
+
+#: desktop/src/app.rs
+#: web/src/keep.rs
+msgid "{titles} titles · {shared} kept by several people · {alone} by one person"
+msgstr "{titles} titres · {shared} gardés par plusieurs personnes · {alone} par une seule"
 
 #: desktop/src/app.rs
 #: web/src/keep.rs
@@ -6372,62 +6620,6 @@ msgid "Hindi"
 msgstr "Hindi"
 
 #: desktop/src/app.rs
-msgid "kept by {people}"
-msgstr "gardé par {people}"
-
-#: desktop/src/app.rs
-msgid "Jan"
-msgstr "janv."
-
-#: desktop/src/app.rs
-msgid "Feb"
-msgstr "févr."
-
-#: desktop/src/app.rs
-msgid "Mar"
-msgstr "mars"
-
-#: desktop/src/app.rs
-msgid "Apr"
-msgstr "avr."
-
-#: desktop/src/app.rs
-msgid "May"
-msgstr "mai"
-
-#: desktop/src/app.rs
-msgid "Jun"
-msgstr "juin"
-
-#: desktop/src/app.rs
-msgid "Jul"
-msgstr "juil."
-
-#: desktop/src/app.rs
-msgid "Aug"
-msgstr "août"
-
-#: desktop/src/app.rs
-msgid "Sep"
-msgstr "sept."
-
-#: desktop/src/app.rs
-msgid "Oct"
-msgstr "oct."
-
-#: desktop/src/app.rs
-msgid "Nov"
-msgstr "nov."
-
-#: desktop/src/app.rs
-msgid "Dec"
-msgstr "déc."
-
-#: desktop/src/app.rs
-msgid "{day} {month} {year}"
-msgstr "{day} {month} {year}"
-
-#: desktop/src/app.rs
 msgid "They end by themselves for Jellyfin and Plex users."
 msgstr "Ils sont libérés d'eux-mêmes pour les utilisateurs Jellyfin et Plex."
 
@@ -6503,9 +6695,87 @@ msgstr "Impossible de préparer l'image : {error}"
 msgid "This picture stays too large once cropped."
 msgstr "Cette image reste trop grande une fois recadrée."
 
+#: desktop/src/dashboard.rs
+#: web/src/dashboard.rs
+msgid "{n} kbps"
+msgstr "{n} kb/s"
+
+#: desktop/src/dashboard.rs
+#: web/src/dashboard.rs
+#: web/src/keep.rs
+msgid "{n} min"
+msgstr "{n} min"
+
+#: desktop/src/dashboard.rs
+#: web/src/dashboard.rs
+#: web/src/keep.rs
+msgid "{n} h"
+msgstr "{n} h"
+
+#: desktop/src/dashboard.rs
+#: web/src/dashboard.rs
+msgid "{h} h {m}"
+msgstr "{h} h {m}"
+
+#: desktop/src/localtime.rs
+msgid "Jan"
+msgstr "janv."
+
+#: desktop/src/localtime.rs
+msgid "Feb"
+msgstr "févr."
+
+#: desktop/src/localtime.rs
+msgid "Mar"
+msgstr "mars"
+
+#: desktop/src/localtime.rs
+msgid "Apr"
+msgstr "avr."
+
+#: desktop/src/localtime.rs
+msgid "May"
+msgstr "mai"
+
+#: desktop/src/localtime.rs
+msgid "Jun"
+msgstr "juin"
+
+#: desktop/src/localtime.rs
+msgid "Jul"
+msgstr "juil."
+
+#: desktop/src/localtime.rs
+msgid "Aug"
+msgstr "août"
+
+#: desktop/src/localtime.rs
+msgid "Sep"
+msgstr "sept."
+
+#: desktop/src/localtime.rs
+msgid "Oct"
+msgstr "oct."
+
+#: desktop/src/localtime.rs
+msgid "Nov"
+msgstr "nov."
+
+#: desktop/src/localtime.rs
+msgid "Dec"
+msgstr "déc."
+
+#: desktop/src/localtime.rs
+msgid "{day} {month} {year}"
+msgstr "{day} {month} {year}"
+
 #: desktop/src/player.rs
 msgid "libmpv is not installed. Install it (Linux: the libmpv2 package on Debian and Ubuntu, mpv elsewhere) or put libmpv-2.dll next to AlwyWatch.exe (Windows)."
 msgstr "libmpv n'est pas installé. Installez-le (Linux : le paquet libmpv2 sur Debian et Ubuntu, mpv ailleurs) ou placez libmpv-2.dll à côté de AlwyWatch.exe (Windows)."
+
+#: desktop/src/player.rs
+msgid "Playback failed: {error}"
+msgstr "Échec de la lecture : {error}"
 
 #: desktop/src/player.rs
 msgid "The player could not play this file."
@@ -6526,6 +6796,20 @@ msgstr "Par défaut du système"
 #: desktop/src/player.rs
 msgid "Unknown language"
 msgstr "Langue inconnue"
+
+#: web/src/account.rs
+msgid "Device"
+msgstr "Appareil"
+
+#: web/src/account.rs
+#: server/src/account_api.rs
+msgid "Web browser"
+msgstr "Navigateur web"
+
+#: web/src/account.rs
+#: server/src/accounts.rs
+msgid "Unknown device"
+msgstr "Appareil inconnu"
 
 #: web/src/account.rs
 msgid "Pocket ID isn't set up on this server."
@@ -6820,10 +7104,6 @@ msgstr "Associer Pocket ID"
 #: web/src/account.rs
 msgid "Devices"
 msgstr "Appareils"
-
-#: web/src/account.rs
-msgid "Device"
-msgstr "Appareil"
 
 #: web/src/account.rs
 msgid "this browser"
@@ -7648,18 +7928,16 @@ msgid "Nothing in progress."
 msgstr "Rien en cours."
 
 #: web/src/dashboard.rs
-#: web/src/keep.rs
-msgid "{n} min"
-msgstr "{n} min"
+msgid "{label}: {value}"
+msgstr "{label} : {value}"
 
 #: web/src/dashboard.rs
-#: web/src/keep.rs
-msgid "{n} h"
-msgstr "{n} h"
+msgid "TV: {count} ({time})"
+msgstr "Séries : {count} ({time})"
 
 #: web/src/dashboard.rs
-msgid "{h} h {m}"
-msgstr "{h} h {m}"
+msgid "Movies: {count} ({time})"
+msgstr "Films : {count} ({time})"
 
 #: web/src/dashboard.rs
 msgid "Sign in with an admin account first."
@@ -7668,6 +7946,10 @@ msgstr "Connectez-vous d'abord avec un compte administrateur."
 #: web/src/dashboard.rs
 msgid "Can't reach the server right now."
 msgstr "Le serveur est injoignable pour le moment."
+
+#: web/src/dashboard.rs
+msgid "{server}: {problem}"
+msgstr "{server} : {problem}"
 
 #: web/src/extra.rs
 msgid "Can't reach your servers right now."
@@ -7688,12 +7970,6 @@ msgstr "Marquer la saison comme non vue"
 #: web/src/extra.rs
 msgid "Marking…"
 msgstr "Marquage…"
-
-#: web/src/keep.rs
-msgid "All done, thanks! {n} sorted."
-msgid_plural "All done, thanks! {n} sorted."
-msgstr[0] "C'est fini, merci ! {n} titre trié."
-msgstr[1] "C'est fini, merci ! {n} titres triés."
 
 #: web/src/keep.rs
 msgid "{n} left · ← fine to delete   → keep until I watch it   ↑ keep forever"
@@ -8018,8 +8294,16 @@ msgid "Volume"
 msgstr "Volume"
 
 #: web/src/player.rs
-msgid "Playing now"
-msgstr "En cours de lecture"
+msgid "Subtitles earlier"
+msgstr "Sous-titres plus tôt"
+
+#: web/src/player.rs
+msgid "Subtitles later"
+msgstr "Sous-titres plus tard"
+
+#: web/src/player.rs
+msgid "Playing now: {quality}"
+msgstr "Lecture en cours : {quality}"
 
 #: web/src/player.rs
 msgid "WATCH TOGETHER"
@@ -8079,18 +8363,6 @@ msgstr "Cette image est trop lourde pour le serveur."
 #: web/src/profile.rs
 msgid "The server refused this name or picture."
 msgstr "Le serveur a refusé ce nom ou cette image."
-
-#: web/src/profile.rs
-msgid "The name can't contain line breaks or control characters."
-msgstr "Le nom ne peut pas contenir de retours à la ligne ni de caractères de contrôle."
-
-#: web/src/profile.rs
-msgid "The name can't be empty."
-msgstr "Le nom ne peut pas être vide."
-
-#: web/src/profile.rs
-msgid "The name is too long ({max} characters at most)."
-msgstr "Le nom est trop long ({max} caractères au maximum)."
 
 #: web/src/profile.rs
 msgid "Built-in avatars"
@@ -8860,10 +9132,6 @@ msgid "You can use the rest of the app meanwhile: this page shows where it is wh
 msgstr "Vous pouvez utiliser le reste de l'appli en attendant : cette page affichera où en est l'opération à votre retour."
 
 #: desktop/ui/app.slint
-msgid "Reset"
-msgstr "Réinitialiser"
-
-#: desktop/ui/app.slint
 msgid "The name of this profile on this computer."
 msgstr "Le nom de ce profil sur cet ordinateur."
 
@@ -9108,6 +9376,85 @@ msgid "They get an invitation and join directly."
 msgstr "Les invités reçoivent une invitation et rejoignent le salon directement."
 
 #: server/src/account_api.rs
+#: server/src/invites.rs
+msgid "internal error"
+msgstr "erreur interne"
+
+#: server/src/account_api.rs
+#: server/src/api.rs
+#: server/src/invites.rs
+msgid "too many attempts, try again in a few minutes"
+msgstr "trop de tentatives, réessayez dans quelques minutes"
+
+#: server/src/account_api.rs
+msgid "the password needs at least {n} characters"
+msgstr "le mot de passe doit contenir au moins {n} caractères"
+
+#: server/src/account_api.rs
+msgid "this password is too long"
+msgstr "ce mot de passe est trop long"
+
+#: server/src/account_api.rs
+msgid "a username has 3 to 32 letters, digits, dots, dashes or underscores"
+msgstr "un nom d'utilisateur compte 3 à 32 lettres, chiffres, points, tirets ou tirets bas"
+
+#: server/src/account_api.rs
+msgid "this username is taken"
+msgstr "ce nom d'utilisateur est déjà pris"
+
+#: server/src/account_api.rs
+msgid "sign in to your AlwyWatch account"
+msgstr "connectez-vous à votre compte AlwyWatch"
+
+#: server/src/account_api.rs
+msgid "this sign-in has ended, sign in again"
+msgstr "cette connexion a pris fin, reconnectez-vous"
+
+#: server/src/account_api.rs
+#: server/src/api.rs
+msgid "administrators only"
+msgstr "réservé aux administrateurs"
+
+#: server/src/account_api.rs
+#: server/src/invites.rs
+#: server/src/server_settings.rs
+msgid "'{address}' is not an email address"
+msgstr "« {address} » n'est pas une adresse e-mail"
+
+#: server/src/account_api.rs
+msgid "new accounts are not open on this server"
+msgstr "la création de comptes n'est pas ouverte sur ce serveur"
+
+#: server/src/account_api.rs
+#: server/src/invites.rs
+msgid "this invitation is unknown, used up or expired"
+msgstr "cette invitation est inconnue, épuisée ou expirée"
+
+#: server/src/account_api.rs
+msgid "wrong username or password"
+msgstr "nom d'utilisateur ou mot de passe incorrect"
+
+#: server/src/account_api.rs
+msgid "the password is wrong"
+msgstr "le mot de passe est incorrect"
+
+#: server/src/account_api.rs
+msgid "no such account"
+msgstr "compte introuvable"
+
+#: server/src/account_api.rs
+msgid "Plex and Jellyfin sign-ins are turned off for this AlwyWatch account: sign in to the account itself"
+msgstr "Les connexions Plex et Jellyfin sont désactivées pour ce compte AlwyWatch : connectez-vous directement au compte"
+
+#: server/src/account_api.rs
+msgid "add a password, passkey or Pocket ID first: it would be your only way in"
+msgstr "ajoutez d'abord un mot de passe, une clé d'accès ou Pocket ID : ce serait votre seul moyen de connexion"
+
+#: server/src/account_api.rs
+msgid "this server can't send emails: ask the person who runs it to set a new password for you"
+msgstr "ce serveur ne peut pas envoyer d'e-mails : demandez à la personne qui le gère de vous définir un nouveau mot de passe"
+
+#: server/src/account_api.rs
 msgid "Set a new AlwyWatch password"
 msgstr "Choisir un nouveau mot de passe AlwyWatch"
 
@@ -9123,6 +9470,278 @@ msgstr "Ce lien fonctionne une fois, pendant une heure. Les appareils connectés
 msgid "Not you? Ignore this email: your password stays as it is."
 msgstr "Ce n'était pas vous ? Ignorez cet e-mail : votre mot de passe reste le même."
 
+#: server/src/account_api.rs
+#: server/src/invites.rs
+msgid "{button}: {link}"
+msgstr "{button} : {link}"
+
+#: server/src/account_api.rs
+msgid "this link was already used or has expired: ask for a new one"
+msgstr "ce lien a déjà servi ou a expiré : demandez-en un nouveau"
+
+#: server/src/account_api.rs
+msgid "the current password is wrong"
+msgstr "le mot de passe actuel est incorrect"
+
+#: server/src/account_api.rs
+msgid "choose a username first"
+msgstr "choisissez d'abord un nom d'utilisateur"
+
+#: server/src/account_api.rs
+msgid "no such session"
+msgstr "connexion introuvable"
+
+#: server/src/account_api.rs
+#: server/src/api.rs
+#: server/src/server_sign_in.rs
+msgid "this server is not served here"
+msgstr "ce serveur n'est pas pris en charge ici"
+
+#: server/src/account_api.rs
+msgid "that sign-in was refused (wrong or expired token)"
+msgstr "cette connexion a été refusée (jeton incorrect ou expiré)"
+
+#: server/src/account_api.rs
+#: server/src/api.rs
+msgid "media server unreachable"
+msgstr "serveur multimédia injoignable"
+
+#: server/src/account_api.rs
+msgid "passkeys need ALWYWATCH_PUBLIC_URL on the server"
+msgstr "les clés d'accès nécessitent ALWYWATCH_PUBLIC_URL sur le serveur"
+
+#: server/src/account_api.rs
+msgid "this took too long, try again"
+msgstr "cela a pris trop de temps, réessayez"
+
+#: server/src/account_api.rs
+msgid "passkey refused: {reason}"
+msgstr "clé d'accès refusée : {reason}"
+
+#: server/src/account_api.rs
+msgid "this passkey is not known here"
+msgstr "cette clé d'accès est inconnue ici"
+
+#: server/src/account_api.rs
+msgid "not your passkey flow"
+msgstr "cette demande de clé d'accès n'est pas la vôtre"
+
+#: server/src/account_api.rs
+msgid "this passkey is already registered"
+msgstr "cette clé d'accès est déjà enregistrée"
+
+#: server/src/account_api.rs
+msgid "give it a name"
+msgstr "donnez-lui un nom"
+
+#: server/src/account_api.rs
+msgid "no such passkey"
+msgstr "clé d'accès introuvable"
+
+#: server/src/account_api.rs
+msgid "this is your only way to sign in: add a password, passkey or Pocket ID first"
+msgstr "c'est votre seul moyen de connexion : ajoutez d'abord un mot de passe, une clé d'accès ou Pocket ID"
+
+#: server/src/account_api.rs
+msgid "Pocket ID is not set up on this server"
+msgstr "Pocket ID n'est pas configuré sur ce serveur"
+
+#: server/src/account_api.rs
+msgid "this link has expired, try again"
+msgstr "ce lien a expiré, réessayez"
+
+#: server/src/account_api.rs
+msgid "Pocket ID can't be reached right now, try again later"
+msgstr "Pocket ID est injoignable pour le moment, réessayez plus tard"
+
+#: server/src/account_api.rs
+msgid "Pocket ID refused the sign-in"
+msgstr "Pocket ID a refusé la connexion"
+
+#: server/src/account_api.rs
+msgid "Pocket ID's answer was incomplete"
+msgstr "la réponse de Pocket ID était incomplète"
+
+#: server/src/account_api.rs
+msgid "Pocket ID's answer could not be used, try again later"
+msgstr "la réponse de Pocket ID est inutilisable, réessayez plus tard"
+
+#: server/src/account_api.rs
+msgid "something went wrong"
+msgstr "un problème est survenu"
+
+#: server/src/account_api.rs
+msgid "this Pocket ID is already used by another account"
+msgstr "ce Pocket ID est déjà utilisé par un autre compte"
+
+#: server/src/account_api.rs
+msgid "AlwyWatch user"
+msgstr "Utilisateur AlwyWatch"
+
+#: server/src/account_api.rs
+msgid "this Pocket ID link was started from another account"
+msgstr "cette association Pocket ID a été lancée depuis un autre compte"
+
+#: server/src/api.rs
+msgid "server error, try again later"
+msgstr "erreur du serveur, réessayez plus tard"
+
+#: server/src/api.rs
+msgid "missing bearer token"
+msgstr "jeton d'authentification manquant"
+
+#: server/src/api.rs
+msgid "invalid token or no access to this server"
+msgstr "jeton invalide ou pas d'accès à ce serveur"
+
+#: server/src/api.rs
+msgid "sign in with a Jellyfin administrator or the Plex owner's login for server settings"
+msgstr "connectez-vous avec un administrateur Jellyfin ou les identifiants du propriétaire Plex pour les paramètres du serveur"
+
+#: server/src/api.rs
+msgid "unknown or closed room"
+msgstr "salon inconnu ou fermé"
+
+#: server/src/api.rs
+msgid "too many rooms open, try again later"
+msgstr "trop de salons ouverts, réessayez plus tard"
+
+#: server/src/api.rs
+msgid "this room is full"
+msgstr "ce salon est complet"
+
+#: server/src/api.rs
+msgid "only the host can do this, or not your seat"
+msgstr "seul l'hôte peut faire cela, ou ce n'est pas votre place"
+
+#: server/src/api.rs
+msgid "the host doesn't let others do this in this room"
+msgstr "l'hôte ne permet pas aux autres de faire cela dans ce salon"
+
+#: server/src/api.rs
+msgid "choose what to watch first"
+msgstr "choisissez d'abord quoi regarder"
+
+#: server/src/api.rs
+msgid "this TV is not there any more"
+msgstr "cette TV n'est plus là"
+
+#: server/src/api.rs
+msgid "too many TVs, try again later"
+msgstr "trop de TV, réessayez plus tard"
+
+#: server/src/api.rs
+msgid "device is required"
+msgstr "l'appareil est obligatoire"
+
+#: server/src/api.rs
+msgid "invite 1 to {max} people at a time"
+msgstr "invitez de 1 à {max} personnes à la fois"
+
+#: server/src/api.rs
+msgid "unknown user"
+msgstr "utilisateur inconnu"
+
+#: server/src/api.rs
+msgid "too many transfers in progress, try again later"
+msgstr "trop de transferts en cours, réessayez plus tard"
+
+#: server/src/api.rs
+msgid "unknown or expired code"
+msgstr "code inconnu ou expiré"
+
+#: server/src/api.rs
+msgid "this code was already used"
+msgstr "ce code a déjà servi"
+
+#: server/src/api.rs
+msgid "the other sign-in was refused (wrong or expired token, or no access to that server)"
+msgstr "l'autre connexion a été refusée (jeton incorrect ou expiré, ou pas d'accès à ce serveur)"
+
+#: server/src/api.rs
+msgid "your AlwyWatch account already has another sign-in on {server}; unlink it first"
+msgstr "votre compte AlwyWatch a déjà une autre connexion sur {server} ; dissociez-la d'abord"
+
+#: server/src/api.rs
+msgid "not one of your sign-ins"
+msgstr "ce n'est pas une de vos connexions"
+
+#: server/src/api.rs
+msgid "this sign-in holds your AlwyWatch account's data and cannot be unlinked; unlink the other sign-ins instead"
+msgstr "cette connexion contient les données de votre compte AlwyWatch et ne peut pas être dissociée ; dissociez plutôt les autres connexions"
+
+#: server/src/api.rs
+msgid "send a JPEG, PNG or WebP picture, or a built-in avatar"
+msgstr "envoyez une image JPEG, PNG ou WebP, ou un avatar intégré"
+
+#: server/src/api.rs
+msgid "invalid request"
+msgstr "requête invalide"
+
+#: server/src/api.rs
+msgid "unknown built-in avatar"
+msgstr "avatar intégré inconnu"
+
+#: server/src/api.rs
+msgid "the picture is too large (512 KiB at most)"
+msgstr "l'image est trop lourde (512 Kio au maximum)"
+
+#: server/src/api.rs
+msgid "this file is not the picture type it claims to be"
+msgstr "ce fichier n'est pas du type d'image annoncé"
+
+#: server/src/api.rs
+msgid "no picture"
+msgstr "aucune image"
+
+#: server/src/api.rs
+msgid "setting too long"
+msgstr "paramètre trop long"
+
+#: server/src/api.rs
+msgid "too many settings"
+msgstr "trop de paramètres"
+
+#: server/src/api.rs
+msgid "no such item"
+msgstr "élément introuvable"
+
+#: server/src/api.rs
+msgid "this title isn't in the library that deletions are managed for"
+msgstr "ce titre n'est pas dans la bibliothèque dont les suppressions sont gérées"
+
+#: server/src/api.rs
+msgid "this Seerr user manages Seerr: sign in with a Jellyfin administrator or the Plex owner's login to link someone to it"
+msgstr "cet utilisateur Seerr administre Seerr : connectez-vous avec un administrateur Jellyfin ou les identifiants du propriétaire Plex pour y associer quelqu'un"
+
+#: server/src/api.rs
+msgid "Seerr is not available here"
+msgstr "Seerr n'est pas disponible ici"
+
+#: server/src/api.rs
+msgid "no Seerr account for you; ask the administrator"
+msgstr "vous n'avez pas de compte Seerr ; demandez à l'administrateur"
+
+#: server/src/api.rs
+msgid "this AlwyWatch server is in read-only test mode"
+msgstr "ce serveur AlwyWatch est en mode test, en lecture seule"
+
+#: server/src/api.rs
+msgid "Seerr can't be reached right now, try again later"
+msgstr "Seerr est injoignable pour le moment, réessayez plus tard"
+
+#: server/src/api.rs
+msgid "not available through the bridge"
+msgstr "non disponible via la passerelle"
+
+#: server/src/api.rs
+msgid "webhooks disabled"
+msgstr "webhooks désactivés"
+
+#: server/src/api.rs
+msgid "not found"
+msgstr "introuvable"
+
 #: server/src/invites.rs
 msgid "This invitation works once and expires in {n} day."
 msgid_plural "This invitation works once and expires in {n} days."
@@ -9130,8 +9749,40 @@ msgstr[0] "Cette invitation ne fonctionne qu'une fois et expire dans {n} jour."
 msgstr[1] "Cette invitation ne fonctionne qu'une fois et expire dans {n} jours."
 
 #: server/src/invites.rs
+msgid "this Jellyfin server has no API key: add it again in Server settings"
+msgstr "ce serveur Jellyfin n'a pas de clé API : ajoutez-le à nouveau dans « Paramètres du serveur »"
+
+#: server/src/invites.rs
+msgid "{server} can't be reached right now"
+msgstr "{server} est injoignable pour le moment"
+
+#: server/src/invites.rs
+msgid "choose a Jellyfin user who is not an administrator to copy access from"
+msgstr "choisissez un utilisateur Jellyfin non administrateur dont copier les accès"
+
+#: server/src/invites.rs
+msgid "choose at least one library"
+msgstr "choisissez au moins une bibliothèque"
+
+#: server/src/invites.rs
+msgid "set up email first: Settings → Admin → Server settings → Email"
+msgstr "configurez d'abord l'e-mail : Paramètres → Admin → Paramètres du serveur → E-mail"
+
+#: server/src/invites.rs
+msgid "set this site's address first (Server settings): the email links to it"
+msgstr "indiquez d'abord l'adresse de ce site (« Paramètres du serveur ») : l'e-mail contient un lien vers elle"
+
+#: server/src/invites.rs
+msgid "too many invitations sent, try again in an hour"
+msgstr "trop d'invitations envoyées, réessayez dans une heure"
+
+#: server/src/invites.rs
 msgid "{name} via AlwyWatch"
 msgstr "{name} via AlwyWatch"
+
+#: server/src/invites.rs
+msgid "The email could not be sent ({reason}). Check Server settings → Email."
+msgstr "Impossible d'envoyer l'e-mail ({reason}). Vérifiez Paramètres du serveur → E-mail."
 
 #: server/src/invites.rs
 msgid "{name} invites you to watch on {server}"
@@ -9164,6 +9815,290 @@ msgstr "Créer mon compte"
 #: server/src/invites.rs
 msgid "Not expecting this? You can ignore this email."
 msgstr "Vous n'attendiez pas ce message ? Vous pouvez ignorer cet e-mail."
+
+#: server/src/invites.rs
+msgid "no such invitation"
+msgstr "invitation introuvable"
+
+#: server/src/invites.rs
+msgid "this invitation's Jellyfin server is not set up here any more: ask for a new one"
+msgstr "le serveur Jellyfin de cette invitation n'est plus configuré ici : demandez-en une nouvelle"
+
+#: server/src/invites.rs
+msgid "{server} can't be reached right now: try again in a moment"
+msgstr "{server} est injoignable pour le moment : réessayez dans un instant"
+
+#: server/src/invites.rs
+msgid "this username is taken on {server}: choose another"
+msgstr "ce nom d'utilisateur est déjà pris sur {server} : choisissez-en un autre"
+
+#: server/src/invites.rs
+msgid "this invitation's Jellyfin access can't be given any more: ask for a new one"
+msgstr "l'accès Jellyfin de cette invitation ne peut plus être accordé : demandez-en une nouvelle"
+
+#: server/src/keep.rs
+msgid "you can keep for at most {n} day"
+msgid_plural "you can keep for at most {n} days"
+msgstr[0] "vous pouvez garder un titre {n} jour au maximum"
+msgstr[1] "vous pouvez garder un titre {n} jours au maximum"
+
+#: server/src/keep.rs
+msgid "you can keep at most {n} item forever"
+msgid_plural "you can keep at most {n} items forever"
+msgstr[0] "vous pouvez garder au maximum {n} titre pour toujours"
+msgstr[1] "vous pouvez garder au maximum {n} titres pour toujours"
+
+#: server/src/keep.rs
+msgid "only movies and shows can be kept"
+msgstr "seuls les films et les séries peuvent être gardés"
+
+#: server/src/keep.rs
+msgid "keep it for at least one day"
+msgstr "gardez-le au moins un jour"
+
+#: server/src/keep.rs
+msgid "keeping forever is disabled for your account"
+msgstr "la conservation pour toujours est désactivée pour votre compte"
+
+#: server/src/lang.rs
+msgid "it refused the key or sign-in"
+msgstr "il a refusé la clé ou la connexion"
+
+#: server/src/lang.rs
+msgid "nothing answers at this address"
+msgstr "rien ne répond à cette adresse"
+
+#: server/src/lang.rs
+msgid "it answered with an error (HTTP {status})"
+msgstr "il a répondu par une erreur (HTTP {status})"
+
+#: server/src/lang.rs
+msgid "it can't be reached"
+msgstr "il est injoignable"
+
+#: server/src/lang.rs
+msgid "its answer can't be read: check the address points to this service"
+msgstr "sa réponse est illisible : vérifiez que l'adresse mène bien à ce service"
+
+#: server/src/lang.rs
+msgid "it is still waiting for an answer"
+msgstr "il attend toujours une réponse"
+
+#: server/src/server_settings.rs
+msgid "this server is already set up: sign in"
+msgstr "ce serveur est déjà configuré : connectez-vous"
+
+#: server/src/server_settings.rs
+msgid "too many wrong codes: restart the AlwyWatch server for a new one"
+msgstr "trop de codes erronés : redémarrez le serveur AlwyWatch pour en obtenir un nouveau"
+
+#: server/src/server_settings.rs
+msgid "wrong setup code: it is in the server's log (docker logs alwywatch-server)"
+msgstr "code de configuration incorrect : il figure dans le journal du serveur (docker logs alwywatch-server)"
+
+#: server/src/server_settings.rs
+msgid "keep at least one media server: without one, nobody can sign in"
+msgstr "gardez au moins un serveur multimédia : sans lui, personne ne peut se connecter"
+
+#: server/src/server_settings.rs
+msgid "{name} is already set up at {url}: remove it first to move it"
+msgstr "{name} est déjà configuré à {url} : supprimez-le d'abord pour le déplacer"
+
+#: server/src/server_settings.rs
+msgid "Can't use Jellyfin at {url}: {reason}"
+msgstr "Impossible d'utiliser Jellyfin à {url} : {reason}"
+
+#: server/src/server_settings.rs
+msgid "Wrong Jellyfin username or password."
+msgstr "Nom d'utilisateur ou mot de passe Jellyfin incorrect."
+
+#: server/src/server_settings.rs
+msgid "This Jellyfin login is not an administrator: use one that can manage the server."
+msgstr "Ces identifiants Jellyfin ne sont pas ceux d'un administrateur : utilisez-en qui peuvent gérer le serveur."
+
+#: server/src/server_settings.rs
+msgid "Jellyfin did not make the API key"
+msgstr "Jellyfin n'a pas créé la clé API"
+
+#: server/src/server_settings.rs
+msgid "Can't use Plex at {url}: {reason}"
+msgstr "Impossible d'utiliser Plex à {url} : {reason}"
+
+#: server/src/server_settings.rs
+msgid "This Plex sign-in can't be checked: sign in to Plex again"
+msgstr "Impossible de vérifier cette connexion Plex : reconnectez-vous à Plex"
+
+#: server/src/server_settings.rs
+msgid "Only the Plex account that owns this server can add it."
+msgstr "Seul le compte Plex propriétaire de ce serveur peut l'ajouter."
+
+#: server/src/server_settings.rs
+msgid "too many tests: try again later"
+msgstr "trop de tests : réessayez plus tard"
+
+#: server/src/server_settings.rs
+msgid "{service} at {url}: {reason}"
+msgstr "{service} à {url} : {reason}"
+
+#: server/src/server_settings.rs
+msgid "no such server"
+msgstr "serveur introuvable"
+
+#: server/src/server_settings.rs
+msgid "No API key: add the server again with an administrator's login"
+msgstr "Pas de clé API : ajoutez à nouveau le serveur avec les identifiants d'un administrateur"
+
+#: server/src/server_settings.rs
+msgid "Jellyfin {version} answers, and the API key works"
+msgstr "Jellyfin {version} répond et la clé API fonctionne"
+
+#: server/src/server_settings.rs
+msgid "Plex answers"
+msgstr "Plex répond"
+
+#: server/src/server_settings.rs
+msgid "Maintainerr is off"
+msgstr "Maintainerr est désactivé"
+
+#: server/src/server_settings.rs
+msgid "Maintainerr {version} answers"
+msgstr "Maintainerr {version} répond"
+
+#: server/src/server_settings.rs
+msgid "Maintainerr {version} answers, but this version of AlwyWatch only works with Maintainerr 3.x"
+msgstr "Maintainerr {version} répond, mais cette version d'AlwyWatch ne fonctionne qu'avec Maintainerr 3.x"
+
+#: server/src/server_settings.rs
+msgid "Tautulli is off"
+msgstr "Tautulli est désactivé"
+
+#: server/src/server_settings.rs
+msgid "Tautulli needs its API key"
+msgstr "Tautulli a besoin de sa clé API"
+
+#: server/src/server_settings.rs
+msgid "Tautulli {version} answers, and the API key works"
+msgstr "Tautulli {version} répond et la clé API fonctionne"
+
+#: server/src/server_settings.rs
+msgid "Tautulli refused the API key"
+msgstr "Tautulli a refusé la clé API"
+
+#: server/src/server_settings.rs
+msgid "Requests through AlwyWatch are off"
+msgstr "Les demandes via AlwyWatch sont désactivées"
+
+#: server/src/server_settings.rs
+msgid "Seerr needs its API key"
+msgstr "Seerr a besoin de sa clé API"
+
+#: server/src/server_settings.rs
+msgid "Seerr refused the API key"
+msgstr "Seerr a refusé la clé API"
+
+#: server/src/server_settings.rs
+msgid "Seerr answers, and the API key works (set up for Plex)"
+msgstr "Seerr répond et la clé API fonctionne (configuré pour Plex)"
+
+#: server/src/server_settings.rs
+msgid "Seerr answers, and the API key works (set up for Jellyfin)"
+msgstr "Seerr répond et la clé API fonctionne (configuré pour Jellyfin)"
+
+#: server/src/server_settings.rs
+msgid "Seerr answers, and the API key works (set up for Emby)"
+msgstr "Seerr répond et la clé API fonctionne (configuré pour Emby)"
+
+#: server/src/server_settings.rs
+msgid "Seerr answers, and the API key works"
+msgstr "Seerr répond et la clé API fonctionne"
+
+#: server/src/server_settings.rs
+msgid "Email is off"
+msgstr "L'e-mail est désactivé"
+
+#: server/src/server_settings.rs
+msgid "{server}: {reason}"
+msgstr "{server} : {reason}"
+
+#: server/src/server_settings.rs
+msgid "{server} accepts the sign-in"
+msgstr "{server} accepte la connexion"
+
+#: server/src/server_settings.rs
+msgid "Emails from AlwyWatch reach you."
+msgstr "Les e-mails d'AlwyWatch vous parviennent."
+
+#: server/src/server_settings.rs
+msgid "AlwyWatch: test email"
+msgstr "AlwyWatch : e-mail de test"
+
+#: server/src/server_settings.rs
+msgid "Sending to {address}: {reason}"
+msgstr "Envoi à {address} : {reason}"
+
+#: server/src/server_settings.rs
+msgid "Sent a test email to {address}"
+msgstr "E-mail de test envoyé à {address}"
+
+#: server/src/server_settings.rs
+msgid "Pocket ID is off"
+msgstr "Pocket ID est désactivé"
+
+#: server/src/server_settings.rs
+msgid "Pocket ID answers"
+msgstr "Pocket ID répond"
+
+#: server/src/server_settings.rs
+msgid "This address doesn't look like Pocket ID"
+msgstr "Cette adresse ne semble pas être celle de Pocket ID"
+
+#: server/src/server_settings.rs
+msgid "unknown test"
+msgstr "test inconnu"
+
+#: server/src/server_sign_in.rs
+msgid "no sign-in of yours is linked on this server"
+msgstr "aucune de vos connexions n'est associée sur ce serveur"
+
+#: server/src/server_sign_in.rs
+msgid "{reason}: sign in on this device instead"
+msgstr "{reason} : connectez-vous plutôt sur cet appareil"
+
+#: server/src/server_sign_in.rs
+msgid "a Quick Connect code is needed"
+msgstr "un code de Connexion rapide est nécessaire"
+
+#: server/src/server_sign_in.rs
+msgid "This server has no API key"
+msgstr "Ce serveur n'a pas de clé API"
+
+#: server/src/server_sign_in.rs
+msgid "Jellyfin can't be reached"
+msgstr "Jellyfin est injoignable"
+
+#: server/src/server_sign_in.rs
+msgid "the Quick Connect code expired, try again"
+msgstr "le code de Connexion rapide a expiré, réessayez"
+
+#: server/src/server_sign_in.rs
+msgid "Jellyfin refused (is Quick Connect on?)"
+msgstr "Jellyfin a refusé (la Connexion rapide est-elle activée ?)"
+
+#: server/src/server_sign_in.rs
+msgid "The owner has not signed this server in to AlwyWatch"
+msgstr "Le propriétaire n'a pas connecté ce serveur à AlwyWatch"
+
+#: server/src/server_sign_in.rs
+msgid "plex.tv can't be reached"
+msgstr "plex.tv est injoignable"
+
+#: server/src/server_sign_in.rs
+msgid "plex.tv refused the owner's sign-in"
+msgstr "plex.tv a refusé la connexion du propriétaire"
+
+#: server/src/server_sign_in.rs
+msgid "this server is no longer shared with your Plex account"
+msgstr "ce serveur n'est plus partagé avec votre compte Plex"
 
 #: ios/AlwyWatch/DetailView.swift
 msgid "Play from the start"
@@ -9201,6 +10136,27 @@ msgstr "Met en pause quand l'écran n'a pas été touché pendant cette durée."
 #: ios/AlwyWatch/Sync.swift
 msgid "Keep AlwyWatch open until it ends: iOS pauses it shortly after you leave the app."
 msgstr "Gardez AlwyWatch ouvert jusqu'à la fin : iOS le met en pause peu après que vous quittez l'appli."
+
+#~ msgid "{copied} titles, {failed} failed"
+#~ msgstr "{copied} titres, {failed} en échec"
+
+#~ msgid "{count} downloaded"
+#~ msgstr "{count} téléchargés"
+
+#~ msgid "{count} to mark as watched"
+#~ msgstr "{count} à marquer comme vus"
+
+#~ msgid "All done, thanks! {count} sorted."
+#~ msgstr "C'est fini, merci ! {count} triés."
+
+#~ msgid "{collection}: {reset} restarted, {skipped} skipped"
+#~ msgstr "{collection} : {reset} relancés, {skipped} ignorés"
+
+#~ msgid "kept by {people}"
+#~ msgstr "gardé par {people}"
+
+#~ msgid "Playing now"
+#~ msgstr "En cours de lecture"
 
 #~ msgid "No account yet?"
 #~ msgstr "Pas encore de compte ?"
@@ -9607,9 +10563,6 @@ msgstr "Gardez AlwyWatch ouvert jusqu'à la fin : iOS le met en pause peu aprè
 
 #~ msgid "{name} · switch profile"
 #~ msgstr "{name} · changer de profil"
-
-#~ msgid "Profile"
-#~ msgstr "Profil"
 
 #~ msgid "You have an invitation"
 #~ msgstr "Vous avez une invitation"
