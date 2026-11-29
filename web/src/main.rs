@@ -333,13 +333,16 @@ fn TopSearch() -> impl IntoView {
     }
 }
 
-/// The pages the menu and tab bar lead to: no Back button there.
+/// The pages the menu and tab bar lead to: no Back button there. Settings' sections are its
+/// tabs (`/settings/playback`); a page inside one (`/settings/account/password`) has Back.
 fn top_level(path: &str) -> bool {
     let p = path.trim_end_matches('/');
     matches!(
         p,
         "" | "/list" | "/leaving" | "/requests" | "/together" | "/search" | "/settings" | "/signin"
     ) || p.starts_with("/library/")
+        || p.strip_prefix("/settings/")
+            .is_some_and(|s| !s.is_empty() && !s.contains('/'))
 }
 
 thread_local! {
@@ -440,5 +443,32 @@ fn Expired() -> impl IntoView {
                 <button class="small subtle" on:click=move |_| c2.expired.set(None)>{tr!("Dismiss")}</button>
             </div>
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::top_level;
+
+    #[test]
+    fn tabs_and_settings_sections_have_no_back() {
+        for p in [
+            "/",
+            "/leaving",
+            "/settings",
+            "/settings/",
+            "/settings/playback",
+            "/library/a/b",
+        ] {
+            assert!(top_level(p), "{p}");
+        }
+        for p in [
+            "/settings/account/password",
+            "/settings/admin/server",
+            "/item/a/b",
+            "/leaving/sort",
+        ] {
+            assert!(!top_level(p), "{p}");
+        }
     }
 }
