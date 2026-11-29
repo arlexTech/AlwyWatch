@@ -795,7 +795,8 @@ class PlayerActivity : ComponentActivity() {
                         p.prepare()
                     }
                 } else {
-                    Toast.makeText(this@PlayerActivity, tr("Playback failed: {error}", "error" to error.errorCodeName), Toast.LENGTH_LONG).show()
+                    android.util.Log.w(TAG, "playback failed: ${error.errorCodeName}")
+                    Toast.makeText(this@PlayerActivity, playbackFailure(error.errorCode), Toast.LENGTH_LONG).show()
                     // Not a spinner for ever: the controls, to go back or try another version.
                     ui.buffering = false
                     ui.poke()
@@ -2236,3 +2237,17 @@ private const val DISPLAY_RESYNC_MS = 5000L
 private val FULL_SIZE =
     be.alwyapps.watch.core.media
         .Quality(maxBitrate = 120_000_000uL, maxHeight = 2160u)
+
+/** What went wrong, in a few words the viewer understands (the code itself goes to the log). */
+private fun playbackFailure(code: Int): String =
+    when (code) {
+        PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
+        PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
+        in 3000..3999, // Parsing: the container or manifest.
+        -> tr("Playback failed: this file's format isn't supported on this device.")
+        in 4000..5999 -> tr("Playback failed: this device couldn't decode the file.") // Decoders, audio output.
+        PlaybackException.ERROR_CODE_TIMEOUT,
+        in 2000..2999, // Input/output: network, HTTP status, file.
+        -> tr("Playback failed: the server couldn't be reached.")
+        else -> tr("Playback failed.")
+    }
