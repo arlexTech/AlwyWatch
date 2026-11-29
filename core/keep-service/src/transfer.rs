@@ -30,12 +30,19 @@ impl std::error::Error for CryptoError {}
 
 impl std::fmt::Display for CryptoError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(match self {
-            Self::Rng => "no randomness available",
-            Self::BadKey => "invalid public key",
-            Self::Seal => "could not encrypt",
-            Self::Open => "could not decrypt (wrong key or corrupted data)",
-        })
+        // Shown as is by the apps: words for the person, in the selected language.
+        let text = match self {
+            Self::Rng | Self::Seal => {
+                i18n::tr!("This device couldn't encrypt the transfer. Try again.")
+            }
+            Self::BadKey => {
+                i18n::tr!("The other device's code doesn't work. Start again on the new device.")
+            }
+            Self::Open => i18n::tr!(
+                "The transfer couldn't be opened: it was damaged or meant for another device. Start again on the new device."
+            ),
+        };
+        f.write_str(&text)
     }
 }
 

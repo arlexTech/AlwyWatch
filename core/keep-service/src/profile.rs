@@ -133,19 +133,22 @@ pub fn avatar_initial(name: &str) -> String {
 
 /// A display name as stored: trimmed, inner whitespace collapsed to one space, 1 to 32
 /// characters, no control characters or line breaks. The error says what is wrong in plain
-/// words.
+/// words, in the selected language (English on the server).
 pub fn clean_display_name(raw: &str) -> Result<String, String> {
     if raw.chars().any(char::is_control) {
-        return Err("the name cannot contain line breaks or control characters".into());
+        return Err(i18n::tr!(
+            "The name can't contain line breaks or control characters."
+        ));
     }
     let name = raw.split_whitespace().collect::<Vec<_>>().join(" ");
     let n = name.chars().count();
     if n == 0 {
-        return Err("the name cannot be empty".into());
+        return Err(i18n::tr!("The name can't be empty."));
     }
     if n > DISPLAY_NAME_MAX {
-        return Err(format!(
-            "the name is too long ({DISPLAY_NAME_MAX} characters at most)"
+        return Err(i18n::tr!(
+            "The name is too long ({max} characters at most).",
+            max = DISPLAY_NAME_MAX
         ));
     }
     Ok(name)
