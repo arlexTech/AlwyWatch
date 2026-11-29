@@ -164,7 +164,7 @@ extension DeleteRule {
     }
 }
 
-private func gb(_ b: UInt64) -> String { tr("{size} GB", ["size": String(format: "%.1f", Double(b) / 1e9)]) }
+private func gb(_ b: UInt64) -> String { tr("{size} GB", ["size": formatDecimal(Double(b) / 1e9)]) }
 
 extension Download: Identifiable {
     var done: Bool { state == .completed }
@@ -464,7 +464,7 @@ struct ManageDownloadsView: View {
         let bytes = list.filter(\.done).reduce(UInt64(0)) { $0 + ($1.total ?? $1.downloaded) }
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 10) {
-                Text(tr("{size} GB on this device", ["size": String(format: "%.1f", Double(bytes) / 1e9)])).foregroundStyle(Palette.muted)
+                Text(tr("{size} GB on this device", ["size": formatDecimal(Double(bytes) / 1e9)])).foregroundStyle(Palette.muted)
                 if list.isEmpty { Text(tr("Nothing downloaded.")).foregroundStyle(Palette.muted) }
                 ForEach(list) { DownloadRow(dl: $0) }
             }
@@ -749,7 +749,7 @@ struct DownloadSheet: View {
             }
         } message: {
             let bytes = (ask?.list ?? []).reduce(UInt64(0)) { $0 + $1.downloaded }
-            Text(tr("{size} GB will be freed on this device.", ["size": String(format: "%.1f", Double(bytes) / 1e9)]))
+            Text(tr("{size} GB will be freed on this device.", ["size": formatDecimal(Double(bytes) / 1e9)]))
         }
     }
 

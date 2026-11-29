@@ -23,6 +23,9 @@ enum I18n {
         language = code
     }
 
+    /// The app's language as a locale, for dates and numbers ("1,5" in French).
+    static var locale: Locale { Locale(identifier: language) }
+
     static func choose(_ code: String) {
         UserDefaults.standard.set(code, forKey: key)
         apply()
@@ -41,6 +44,11 @@ private func fill(_ text: String, _ args: [String: Any]) -> String {
     var out = text
     for (k, v) in args { out = out.replacingOccurrences(of: "{\(k)}", with: "\(v)") }
     return out
+}
+
+/// `v` with `digits` decimals, written the app language's way ("1,5" in French).
+func formatDecimal(_ v: Double, _ digits: Int = 1) -> String {
+    String(format: "%.\(digits)f", locale: I18n.locale, v)
 }
 
 /// The translation of `text`, with each `{name}` replaced by its value from `args`.

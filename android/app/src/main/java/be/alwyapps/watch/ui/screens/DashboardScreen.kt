@@ -71,6 +71,7 @@ import be.alwyapps.watch.core.keep.TopTitle
 import be.alwyapps.watch.core.keep.TopUser
 import be.alwyapps.watch.ui.Accent
 import be.alwyapps.watch.ui.ActionButton
+import be.alwyapps.watch.ui.I18n
 import be.alwyapps.watch.ui.LocalCore
 import be.alwyapps.watch.ui.LocalDimens
 import be.alwyapps.watch.ui.Muted
@@ -193,7 +194,7 @@ fun DashboardScreen() {
             }
             item(key = "ram") {
                 val gb = l.ramTotalMb.toLong() / 1024.0
-                val title = if (gb > 0) "${tr("RAM")} · ${"%.0f".format(gb)} GB" else tr("RAM")
+                val title = if (gb > 0) "${tr("RAM")} · ${tr("{size} GB", "size" to "%.0f".format(gb))}" else tr("RAM")
                 TimeChart(title, l.samples, listOf(Series(tr("Server"), RemoteColor) { it.ram?.toDouble() }), max = 100.0, format = ::pct)
             }
         }
@@ -218,7 +219,7 @@ fun DashboardScreen() {
                         st.since.joinToString(" · ") {
                             val date =
                                 java.text.DateFormat
-                                    .getDateInstance()
+                                    .getDateInstance(java.text.DateFormat.MEDIUM, java.util.Locale.forLanguageTag(I18n.language))
                                     .format(java.util.Date(it.since * 1000))
                             tr("{server}: history since {date}", "server" to (names[it.serverId] ?: ""), "date" to date)
                         },
@@ -258,7 +259,8 @@ private fun problemText(p: String): String =
         else -> p
     }
 
-private fun mbps(kbps: Long): String = if (kbps >= 1000) "%.1f Mbps".format(kbps / 1000.0) else "$kbps kbps"
+private fun mbps(kbps: Long): String =
+    if (kbps >= 1000) tr("{rate} Mb/s", "rate" to "%.1f".format(kbps / 1000.0)) else tr("{rate} kb/s", "rate" to kbps)
 
 private fun pct(v: Double): String = "%.0f %%".format(v)
 

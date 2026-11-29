@@ -414,7 +414,7 @@ struct SeerrTitleView: View {
                         t.year,
                         t.mediaType == .tv ? (t.seasons.map { trn("{n} season", "{n} seasons", Int($0)) } ?? tr("Show")) : nil,
                         t.runtimeMin.map { formatRuntimeMin(Int($0)) },
-                        t.rating.map { String(format: "★ %.1f", $0) },
+                        t.rating.map { "★ " + formatDecimal(Double($0)) },
                     ].compactMap { $0 }.joined(separator: " · "))
                         .font(.subheadline).foregroundStyle(Palette.muted)
                     if let s = t.stateLabel {
