@@ -3603,8 +3603,8 @@ msgid "Done"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
-#: web/src/keep.rs
 #: desktop/ui/app.slint
+#: ios/AlwyWatch/Triage.swift
 msgid "Forever"
 msgstr ""
 
@@ -7716,12 +7716,6 @@ msgstr ""
 #: web/src/extra.rs
 msgid "Marking…"
 msgstr ""
-
-#: web/src/keep.rs
-msgid "{n} keeps it"
-msgid_plural "{n} keep it"
-msgstr[0] ""
-msgstr[1] ""
 
 #: web/src/keep.rs
 msgid "All done, thanks! {n} sorted."

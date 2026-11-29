@@ -3608,8 +3608,8 @@ msgid "Done"
 msgstr "Terminé"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
-#: web/src/keep.rs
 #: desktop/ui/app.slint
+#: ios/AlwyWatch/Triage.swift
 msgid "Forever"
 msgstr "Pour toujours"
 
@@ -7723,12 +7723,6 @@ msgid "Marking…"
 msgstr "Marquage…"
 
 #: web/src/keep.rs
-msgid "{n} keeps it"
-msgid_plural "{n} keep it"
-msgstr[0] "{n} le garde"
-msgstr[1] "{n} le gardent"
-
-#: web/src/keep.rs
 msgid "All done, thanks! {n} sorted."
 msgid_plural "All done, thanks! {n} sorted."
 msgstr[0] "C'est fini, merci ! {n} titre trié."
@@ -9248,6 +9242,11 @@ msgstr "Met en pause quand l'écran n'a pas été touché pendant cette durée."
 #: ios/AlwyWatch/Sync.swift
 msgid "Keep AlwyWatch open until it ends: iOS pauses it shortly after you leave the app."
 msgstr "Gardez AlwyWatch ouvert jusqu'à la fin : iOS le met en pause peu après que vous quittez l'app."
+
+#~ msgid "{n} keeps it"
+#~ msgid_plural "{n} keep it"
+#~ msgstr[0] "{n} le garde"
+#~ msgstr[1] "{n} le gardent"
 
 #~ msgid "The size follows the browser's own caption settings."
 #~ msgstr "La taille suit les réglages de sous-titres du navigateur."
