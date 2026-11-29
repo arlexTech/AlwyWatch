@@ -315,7 +315,8 @@ fn TitleView(
             None => tr!("Show"),
         }),
         t.runtime_min.map(runtime),
-        t.rating.map(|r| format!("★ {r:.1}")),
+        t.rating
+            .map(|r| format!("★ {}", state::decimal(f64::from(r), 1))),
         (!t.genres.is_empty()).then(|| {
             t.genres
                 .iter()
