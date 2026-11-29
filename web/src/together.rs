@@ -407,6 +407,29 @@ struct Seat {
     member: String,
 }
 
+/// Seats of tabs that went away (closed, or reloading): (code, member, when, local ms). A
+/// reloading tab takes its own back at once; one still here a few seconds later was closed and
+/// leaves its room, else the server would keep it a minute as another device of the viewer.
+const LEFT_SEATS: &str = "aw.room.left";
+/// How long a reloading tab has to take its seat back.
+const RELOAD_GRACE_MS: f64 = 8_000.0;
+/// The server drops a seat a minute after its last poll: older entries are moot.
+const SEAT_TTL_MS: f64 = 60_000.0;
+
+type LeftSeats = Vec<(String, String, f64)>;
+
+/// `list` with this seat added (once), entries the server has already dropped left out.
+fn seat_left(mut list: LeftSeats, code: &str, member: &str, now: f64) -> LeftSeats {
+    list.retain(|(c, m, at)| !(c == code && m == member) && now - at < SEAT_TTL_MS);
+    list.push((code.to_owned(), member.to_owned(), now));
+    list
+}
+
+fn seat_taken_back(mut list: LeftSeats, code: &str, member: &str) -> LeftSeats {
+    list.retain(|(c, m, _)| !(c == code && m == member));
+    list
+}
+
 /// The room this tab has a seat in. One per app: the lobby and the player share it, so moving
 /// between them keeps the seat (its long poll is the seat's heartbeat).
 #[derive(Clone, Copy)]
@@ -493,16 +516,9 @@ impl Room {
             let Some(s) = s.as_ref() else {
                 return (false, false);
             };
-            let my_key = s
-                .members
-                .iter()
-                .find(|m| Some(&m.id) == me.as_ref())
-                .map(|m| m.user_key.clone());
             let hosting = me.as_ref().is_some_and(|m| s.is_host(m));
-            let others = s
-                .members
-                .iter()
-                .any(|m| Some(&m.user_key) != my_key.as_ref());
+            // Another seat, even the viewer's own on another device: the room stays.
+            let others = s.members.iter().any(|m| Some(&m.id) != me.as_ref());
             (hosting, others)
         });
         let why = match (hosting, others) {
@@ -674,10 +690,61 @@ impl Room {
     /// At start: the seat this tab had before a reload (its long poll tells whether it's
     /// still there).
     pub fn restore(self) {
-        if let Some(seat) = state::tab_load::<Seat>(SEAT)
+        let mine = state::tab_load::<Seat>(SEAT);
+        if let Some(seat) = &mine {
+            let left = state::load::<LeftSeats>(LEFT_SEATS).unwrap_or_default();
+            state::save(LEFT_SEATS, &seat_taken_back(left, &seat.code, &seat.member));
+        }
+        if let Some(seat) = mine
             && state::ctx().keep.get_untracked().is_some()
         {
             self.open(seat.code, seat.member, None);
+        }
+        self.watch_tab();
+        self.leave_closed_tabs();
+    }
+
+    /// The tab going away keeps a note of its seat (see `LEFT_SEATS`); coming back from the
+    /// browser's back-forward cache takes it back.
+    fn watch_tab(self) {
+        let gone = window_event_listener(leptos::ev::pagehide, move |_| {
+            if let Some((code, member)) = self.ids() {
+                let left = state::load::<LeftSeats>(LEFT_SEATS).unwrap_or_default();
+                state::save(LEFT_SEATS, &seat_left(left, &code, &member, now_ms()));
+            }
+        });
+        let back = window_event_listener(leptos::ev::pageshow, move |ev| {
+            if ev.persisted()
+                && let Some((code, member)) = self.ids()
+            {
+                let left = state::load::<LeftSeats>(LEFT_SEATS).unwrap_or_default();
+                state::save(LEFT_SEATS, &seat_taken_back(left, &code, &member));
+            }
+        });
+        // The app's lifetime: never removed.
+        std::mem::forget((gone, back));
+    }
+
+    /// Seats of closed tabs (not taken back by a reload in time) leave their rooms.
+    fn leave_closed_tabs(self) {
+        let left = state::load::<LeftSeats>(LEFT_SEATS).unwrap_or_default();
+        for (code, member, at) in left {
+            spawn_local(async move {
+                let wait = (at + RELOAD_GRACE_MS - now_ms()).max(0.0);
+                state::sleep(wait as i32).await;
+                let list = state::load::<LeftSeats>(LEFT_SEATS).unwrap_or_default();
+                if !list.iter().any(|(c, m, _)| *c == code && *m == member) {
+                    return;
+                }
+                state::save(LEFT_SEATS, &seat_taken_back(list, &code, &member));
+                // Not this tab's own (a duplicated tab copies it).
+                if self.ids().is_some_and(|(c, m)| c == code && m == member) {
+                    return;
+                }
+                if let Some(k) = state::ctx().keep_client() {
+                    let _ = k.together_leave(&code, &member).await;
+                }
+            });
         }
     }
 
@@ -729,8 +796,10 @@ impl Room {
                         self.on_state(s);
                     }
                     // The seat was dropped (a minute without polling, say): it may come back
-                    // once; else the room is gone.
-                    Err(Error::NotFound) => {
+                    // once; else the room is gone. Refused (another of the viewer's seats is
+                    // still there, or the sign-in was lost): the same, instead of asking again
+                    // and again.
+                    Err(Error::NotFound | Error::Unauthorized | Error::Forbidden) => {
                         if !current() {
                             break;
                         }
@@ -2014,6 +2083,19 @@ mod tests {
         let fresh = new_invitations(&before, &[room("2", true)], &[]);
         assert_eq!(fresh.len(), 1);
         assert!(new_invitations(&after, &after, &[]).is_empty());
+    }
+
+    #[test]
+    fn seats_of_gone_tabs_are_noted_once_and_taken_back() {
+        let l = seat_left(vec![], "AB12", "m1", 1_000.0);
+        // The same tab twice (pagehide, back-forward cache, pagehide): one entry, the last time.
+        let l = seat_left(l, "AB12", "m1", 2_000.0);
+        assert_eq!(l, vec![("AB12".to_owned(), "m1".to_owned(), 2_000.0)]);
+        // Entries the server has already dropped go.
+        let l = seat_left(l, "CD34", "m2", 2_000.0 + SEAT_TTL_MS);
+        assert_eq!(l.len(), 1);
+        let l = seat_left(l, "AB12", "m3", 3_000.0 + SEAT_TTL_MS);
+        assert_eq!(seat_taken_back(l, "CD34", "m2").len(), 1);
     }
 
     #[test]
