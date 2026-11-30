@@ -569,6 +569,10 @@ code.wrap { overflow-wrap: anywhere; font-size: .85rem; background: var(--surfac
   background: #ffffff29; backdrop-filter: blur(10px); color: #fff; position: relative; }
 .pround:hover { background: #ffffff40; }
 .pround .icon { width: 30px; height: 30px; }
+/* No episode before or after: still there, dimmed, not pressable. */
+.pround:disabled, .pround:disabled:hover { opacity: .35; background: #ffffff29; cursor: default; }
+.pround .flip { display: contents; }
+.pround .flip .icon { transform: scaleX(-1); }
 .pround.big { width: 80px; height: 80px; background: #fff; color: #000; }
 .pround.big:hover { background: #fff; transform: scale(1.04); }
 .pround.big .icon { width: 44px; height: 44px; }
@@ -591,13 +595,14 @@ code.wrap { overflow-wrap: anywhere; font-size: .85rem; background: var(--surfac
 .pseek:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 .pvol { display: inline-flex; align-items: center; }
 .pvol input { width: 84px; height: 20px; margin: 0; accent-color: #fff; cursor: pointer; }
-.ppill { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 999px; border: 0;
-  background: #ffffff29; backdrop-filter: blur(10px); color: #fff; font-size: .92rem; white-space: nowrap; min-width: 0; }
-.ppill:hover { background: #ffffff40; }
-.ppill .icon { width: 20px; height: 20px; }
-.ppill.together { color: var(--accent); }
-.ppill .faces { display: inline-flex; }
-.ppill .faces > * + * { margin-left: -6px; }
+/* Watch together, the tracks: round icon buttons, their words in the tooltip. In a room, how
+   many watch in a small badge. */
+.pctl-row .pbtn { width: 40px; height: 40px; position: relative; }
+.pctl-row .pbtn .icon { width: 22px; height: 22px; }
+.pctl-row .pbtn.small { width: 36px; height: 36px; }
+.pbtn.together { color: var(--accent); }
+.pbadge { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px;
+  background: var(--accent); color: #000; font-size: .7rem; font-weight: 700; line-height: 18px; text-align: center; }
 /* Audio, subtitles & quality (and who watches together): a panel on the right. */
 .ppanel-back { position: absolute; inset: 0; background: #0006; }
 .ppanel { position: absolute; top: 0; right: 0; bottom: 0; width: min(360px, 100%); overflow-y: auto;
@@ -650,8 +655,7 @@ code.wrap { overflow-wrap: anywhere; font-size: .85rem; background: var(--surfac
   .ptime { font-size: .85rem; }
   .pvol { display: none; }
   .pctl-row { flex-wrap: nowrap; }
-  .ppill { height: 36px; padding: 0 12px; font-size: .85rem; }
-  .ppill .plabel { display: none; }
+  .pctl-row .pbtn { width: 36px; height: 36px; }
   .skip, .skip-row { bottom: 110px; }
   .toast { bottom: 110px; }
 }
