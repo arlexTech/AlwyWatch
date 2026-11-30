@@ -520,7 +520,6 @@ pub fn ServerSettingsPage() -> impl IntoView {
         });
     };
     view! {
-        <p><A href="/settings/admin" attr:class="button small subtle">"‹ "{tr!("Admin")}</A></p>
         <h2>{tr!("Server settings")}</h2>
         <p class="muted small">{tr!("What this AlwyWatch server connects to. Changes apply when you save: the server starts again, which takes a few seconds.")}</p>
         {move || match loaded.get() {

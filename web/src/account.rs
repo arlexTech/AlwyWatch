@@ -1021,7 +1021,6 @@ pub fn PasswordAndPasskeys() -> impl IntoView {
     let account = c.account;
     let explain = |e: net::Error| account::explain(&e, false);
     view! {
-        <p><A href="/settings/account" attr:class="button small subtle">"‹ "{tr!("Account")}</A></p>
         <h2>{tr!("Password & passkeys")}</h2>
         {move || error.get().map(|e| view! { <ErrorText text=e /> })}
         {move || note.get().map(|n| view! { <p class="note">{n}</p> })}
