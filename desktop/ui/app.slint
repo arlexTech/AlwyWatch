@@ -2995,13 +2995,6 @@ export component AppWindow inherits Window {
                                 Image { source: root.detail.backdrop; width: parent.width; height: parent.height; image-fit: cover; }
                                 Rectangle { background: @linear-gradient(90deg, #09090cf0 0%, #09090c90 40%, #09090c00 75%); }
                                 Rectangle { background: @linear-gradient(180deg, #09090c80 0%, #09090c00 18%, #09090c00 55%, #09090c 100%); }
-                                if root.can-go-back : IconButton {
-                                    x: 24px;
-                                    y: 20px;
-                                    icon: @image-url("icons/arrow_back.svg");
-                                    tip: @tr("Back");
-                                    clicked => { root.back(); }
-                                }
                                 VerticalLayout {
                                     x: 40px;
                                     width: min(620px, parent.width - 80px);
@@ -3238,13 +3231,8 @@ export component AppWindow inherits Window {
                                 padding-top: 72px;
                                 spacing: 16px;
                                 alignment: start;
-                                // Opened from Settings: back where it was, as the other steps.
-                                if root.add-step == "choose" && root.add-from-keep : HorizontalLayout {
-                                    spacing: 12px;
-                                    alignment: start;
-                                    if root.can-go-back : IconButton { y: (parent.height - self.height) / 2; icon: @image-url("icons/arrow_back.svg"); tip: @tr("Cancel"); clicked => { root.back(); } }
-                                    Text { text: @tr("Add a server"); color: Palette.text; font-size: 36px; font-weight: 800; vertical-alignment: center; }
-                                }
+                                // Opened from Settings: the top bar's back arrow goes back there.
+                                if root.add-step == "choose" && root.add-from-keep : Text { text: @tr("Add a server"); color: Palette.text; font-size: 36px; font-weight: 800; }
                                 if root.add-step == "choose" && root.add-from-keep && root.preset-servers.length > 0 : Text { text: @tr("From your AlwyWatch server"); color: Palette.text; font-size: 17px; font-weight: 700; }
                                 if root.add-step == "choose" && root.add-from-keep : VerticalLayout {
                                     spacing: 16px;
