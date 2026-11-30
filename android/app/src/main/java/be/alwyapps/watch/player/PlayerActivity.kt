@@ -227,6 +227,15 @@ class PlayerActivity : ComponentActivity() {
                                 lastInteraction = android.os.SystemClock.uptimeMillis()
                                 player?.play()
                             },
+                            onToggleFill = {
+                                // Fill the screen (the picture's edges cut) or fit it whole again.
+                                view.resizeMode =
+                                    if (view.resizeMode == androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM) {
+                                        androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
+                                    } else {
+                                        androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                                    }
+                            },
                             onCancelCountdown = {
                                 countdownCancelled = true
                                 ui.upNextIn = null

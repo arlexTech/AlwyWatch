@@ -246,6 +246,7 @@ fun PlayerOverlay(
     onOffsets: (be.alwyapps.watch.core.SyncOffsets) -> Unit = {},
     onStillWatching: () -> Unit = {},
     onCancelCountdown: () -> Unit = {},
+    onToggleFill: () -> Unit = {},
 ) {
     if (ui.stillWatching && !ui.pip) {
         androidx.compose.material3.AlertDialog(
@@ -343,9 +344,10 @@ fun PlayerOverlay(
             if (tv) runCatching { tracksFocus.requestFocus() }
         }
     }
-    // Touch: a double tap on the left half goes back 10 s, on the right half forward 30 s.
-    // Each further tap on the same side soon after repeats it, so taps add up (−10, −20…),
-    // counted in the bubble on that side.
+    // Touch, in thirds as on the other apps: a double tap on the left third goes back 10 s, on
+    // the right third forward 30 s, on the middle one fills the screen or fits the picture
+    // again (the phone's full screen). Each further tap on the same side soon after repeats
+    // the jump, so taps add up (−10, −20…), counted in the bubble on that side.
     val seekByTap = { forward: Boolean ->
         player()?.let { p ->
             val step = if (forward) p.seekForwardIncrement else -p.seekBackIncrement
@@ -363,11 +365,18 @@ fun PlayerOverlay(
             .fillMaxSize()
             .pointerInput(Unit) {
                 detectTapGestures(
-                    onDoubleTap = { o -> seekByTap(o.x > size.width / 2) },
+                    onDoubleTap = { o ->
+                        when {
+                            o.x < size.width / 3f -> seekByTap(false)
+                            o.x > size.width * 2 / 3f -> seekByTap(true)
+                            else -> onToggleFill()
+                        }
+                    },
                     onTap = { o ->
+                        val side = o.x < size.width / 3f || o.x > size.width * 2 / 3f
                         val forward = o.x > size.width / 2
                         when {
-                            ui.seekBubbleActive(forward) -> seekByTap(forward)
+                            side && ui.seekBubbleActive(forward) -> seekByTap(forward)
                             ui.visible -> ui.dismiss()
                             else -> ui.poke()
                         }

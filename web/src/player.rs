@@ -966,9 +966,10 @@ fn PlayerView(
         seek_by(forward);
     });
     on_cleanup(move || keys.remove());
-    // Touch: two taps on the same half of the picture seek, and each tap that follows soon
-    // after repeats it. The second tap's click is cancelled (no native seek or controls).
-    let last_tap = StoredValue::new((0f64, false));
+    // Touch, in thirds as double clicks: two taps on the left or right third seek, and each tap
+    // that follows soon after repeats it; two on the middle third enter or leave full screen.
+    // The second tap's click is cancelled (no native seek or controls).
+    let last_tap = StoredValue::new((0f64, 1u8));
     let on_touch_end = move |ev: web_sys::TouchEvent| {
         let (Some(v), Some(t)) = (video.get_untracked(), ev.changed_touches().get(0)) else {
             return;
@@ -978,23 +979,34 @@ fn PlayerView(
             f64::from(t.client_x()) - r.left(),
             f64::from(t.client_y()) - r.top(),
         );
-        // The bottom strip is the browser's control bar; the middle third pauses there.
-        if y > r.height() - 72.0 || (x > r.width() / 3.0 && x < r.width() * 2.0 / 3.0) {
+        // The bottom strip is the browser's control bar.
+        if y > r.height() - 72.0 {
             return;
         }
-        let forward = x > r.width() / 2.0;
+        let zone = third(x, r.width());
         let now = js_sys::Date::now();
-        let (at, side) = last_tap.get_value();
+        let (at, last) = last_tap.get_value();
+        if zone == 1 {
+            if last == 1 && now - at < 300.0 {
+                ev.prevent_default();
+                fullscreen();
+                last_tap.set_value((0.0, 1));
+            } else {
+                last_tap.set_value((now, 1));
+            }
+            return;
+        }
+        let forward = zone == 2;
         let following = bubble.with_untracked(|b| {
             b.as_ref()
                 .is_some_and(|b| b.forward == forward && now - b.at < SEEK_BUBBLE_MS as f64)
         });
-        if following || (side == forward && now - at < 300.0) {
+        if following || (last == zone && now - at < 300.0) {
             ev.prevent_default();
             seek_by(forward);
-            last_tap.set_value((0.0, forward));
+            last_tap.set_value((0.0, zone));
         } else {
-            last_tap.set_value((now, forward));
+            last_tap.set_value((now, zone));
         }
     };
     {
@@ -1971,9 +1983,22 @@ fn PlayerView(
             std::time::Duration::from_millis(250),
         );
     };
-    let on_double = move |_| {
+    // A double click, in thirds as double taps: back, full screen, forward.
+    let on_double = move |ev: web_sys::MouseEvent| {
         click_seq.update_value(|n| *n += 1);
-        fullscreen();
+        // Touch screens also send one: the taps were handled on their own.
+        if js_sys::Date::now() - last_touch.get_value() < 700.0 {
+            return;
+        }
+        let zone = video.get_untracked().map_or(1, |v| {
+            let r = v.get_bounding_client_rect();
+            third(f64::from(ev.client_x()) - r.left(), r.width())
+        });
+        match zone {
+            0 => seek_by(false),
+            2 => seek_by(true),
+            _ => fullscreen(),
+        }
     };
     let touch_end = move |ev: web_sys::TouchEvent| {
         last_touch.set_value(js_sys::Date::now());
@@ -2782,5 +2807,16 @@ mod seek_tests {
         assert_eq!(with_t("?room=AB12", 7), "?room=AB12&t=7");
         // Not another parameter that starts with a t.
         assert_eq!(with_t("?tab=1&t=3", 9), "?tab=1&t=9");
+    }
+}
+
+/// Which third of the picture `x` is on: 0 left, 1 middle, 2 right.
+fn third(x: f64, width: f64) -> u8 {
+    if x < width / 3.0 {
+        0
+    } else if x > width * 2.0 / 3.0 {
+        2
+    } else {
+        1
     }
 }
