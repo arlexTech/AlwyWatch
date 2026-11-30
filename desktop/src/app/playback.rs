@@ -5,6 +5,7 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
+use alwywatch_core::{Item, ItemKind, TogetherMedia};
 use i18n::tr;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
@@ -19,12 +20,81 @@ const APP_FULLSCREEN: &str = "desktop.fullscreen";
 pub(super) const VOLUME: &str = "player.volume";
 pub(super) const AUDIO_DEVICE: &str = "player.audio_device";
 
+/// What plays, on top of the player: the show (or the film) big, then "S1 · E7 · Its
+/// title" (or the film's year) below. `episode`: the previous / next buttons show.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(super) struct PlayerHeading {
+    pub title: String,
+    pub subtitle: String,
+    pub episode: bool,
+}
+
+impl PlayerHeading {
+    /// From the item (cached: works offline).
+    pub fn of_item(i: &Item) -> Self {
+        Self::new(
+            i.kind == ItemKind::Episode,
+            &i.title,
+            i.series_title.as_deref(),
+            i.season_number.zip(i.episode_number),
+            i.year,
+        )
+    }
+
+    /// From a watch together room's title (when this device has no item for it).
+    pub fn of_media(m: &TogetherMedia) -> Self {
+        Self::new(
+            m.kind == "episode",
+            &m.title,
+            m.series_title.as_deref(),
+            m.season.zip(m.episode),
+            m.year,
+        )
+    }
+
+    fn new(
+        episode: bool,
+        title: &str,
+        show: Option<&str>,
+        numbers: Option<(u32, u32)>,
+        year: Option<i32>,
+    ) -> Self {
+        if !episode {
+            return Self {
+                title: title.to_owned(),
+                subtitle: year.map(|y| y.to_string()).unwrap_or_default(),
+                episode,
+            };
+        }
+        let show = show.filter(|s| !s.trim().is_empty());
+        let numbers = numbers.map(|(s, e)| tr!("S{season} · E{episode}", season = s, episode = e));
+        // No show known: the episode's title on top, its numbers below.
+        let name = show.and(Some(title)).filter(|t| !t.trim().is_empty());
+        Self {
+            title: show.unwrap_or(title).to_owned(),
+            subtitle: numbers
+                .into_iter()
+                .chain(name.map(str::to_owned))
+                .collect::<Vec<_>>()
+                .join(" · "),
+            episode,
+        }
+    }
+
+    /// On the player's top-left corner (and the room fixture's).
+    pub fn show(&self, ui: &crate::AppWindow) {
+        ui.set_player_title(self.title.as_str().into());
+        ui.set_player_subtitle(self.subtitle.as_str().into());
+        ui.set_player_episode(self.episode);
+    }
+}
+
 impl App {
-    /// The link a new player uses to show itself in the window with `title` on top.
-    pub(super) fn player_view_link(title: String) -> ViewLink {
+    /// The link a new player uses to show itself in the window with `heading` on top.
+    pub(super) fn player_view_link(heading: PlayerHeading) -> ViewLink {
         ViewLink {
             attached: Box::new(move |m: Arc<Mpv>| {
-                let title = title.clone();
+                let heading = heading.clone();
                 let _ = slint::invoke_from_event_loop(move || {
                     if let Some(t) = APP.with(|a| a.borrow().upgrade()) {
                         {
@@ -33,7 +103,7 @@ impl App {
                             st.player_handover = false;
                         }
                         let ui = t.ui();
-                        ui.set_player_title(title.into());
+                        heading.show(&ui);
                         ui.set_player_pos(0);
                         ui.set_player_dur(0);
                         ui.set_player_skip(SharedString::default());
@@ -338,6 +408,48 @@ impl App {
 }
 
 impl App {
+    /// Test hook (headless screenshots, `ALWYWATCH_TEST_PAGE`): the player's controls over
+    /// nothing, paused, for `player` (an episode, no previous one), `player-movie` and
+    /// `player-in-room` (an episode played in a room of 3).
+    pub fn test_player(&self, step: &str) {
+        let ui = self.ui();
+        let heading = if step == "player-movie" {
+            PlayerHeading::of_media(&Self::test_media(false))
+        } else {
+            PlayerHeading::of_media(&Self::test_media(true))
+        };
+        heading.show(&ui);
+        let tracks = |labels: &[&str]| {
+            ModelRc::new(VecModel::from(
+                labels
+                    .iter()
+                    .enumerate()
+                    .map(|(i, l)| PlayerTrack {
+                        id: i.to_string().into(),
+                        label: (*l).into(),
+                        selected: i == 0,
+                    })
+                    .collect::<Vec<_>>(),
+            ))
+        };
+        ui.set_player_audio(tracks(&["English · 5.1", "French · Stereo"]));
+        ui.set_player_subtitles(tracks(&["Off", "English"]));
+        ui.set_player_dur(2_700_000);
+        ui.set_player_pos(754_000);
+        ui.set_player_ends_at("22:41".into());
+        ui.set_player_paused(true);
+        ui.set_player_has_next(step != "player-movie");
+        ui.set_player_has_previous(false);
+        ui.set_player_volume(70);
+        if step == "player-in-room" {
+            let n = 3;
+            ui.set_player_room_label(i18n::trn!("{n} watching", "{n} watching", n).into());
+        } else {
+            ui.set_player_can_together(true);
+        }
+        ui.set_player_on(true);
+    }
+
     /// Test hook (`ALWYWATCH_TEST_PLAY=file`): plays a local file in the window with a fake
     /// 30 s intro and a next episode, to check the player without a server.
     pub fn test_play(self: &Rc<Self>, file: String) {
@@ -350,7 +462,11 @@ impl App {
             start_ms: 0,
             audio_device: String::new(),
             volume: None,
-            view: Some(Self::player_view_link("Test pattern S01E01".into())),
+            view: Some(Self::player_view_link(PlayerHeading {
+                title: "Test pattern".into(),
+                subtitle: "S1 · E1 · Bars and tone".into(),
+                episode: true,
+            })),
             title: "Test pattern S01E01".into(),
             external_subs: vec![],
             tracks: TrackSetup {
@@ -389,5 +505,36 @@ impl App {
                 });
             }
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::PlayerHeading;
+
+    #[test]
+    fn heading_shows_the_show_then_the_episode() {
+        let h = PlayerHeading::new(true, "The Signal", Some("Silo"), Some((2, 7)), Some(2024));
+        assert_eq!(h.title, "Silo");
+        assert_eq!(h.subtitle, "S2 · E7 · The Signal");
+        assert!(h.episode);
+        // No show known: the episode's title on top, its numbers below.
+        let h = PlayerHeading::new(true, "The Signal", None, Some((2, 7)), None);
+        assert_eq!(
+            (h.title.as_str(), h.subtitle.as_str()),
+            ("The Signal", "S2 · E7")
+        );
+        // No numbers: the episode's title alone below.
+        let h = PlayerHeading::new(true, "Special", Some("Silo"), None, None);
+        assert_eq!((h.title.as_str(), h.subtitle.as_str()), ("Silo", "Special"));
+    }
+
+    #[test]
+    fn heading_of_a_film_has_its_year() {
+        let h = PlayerHeading::new(false, "Heat", None, None, Some(1995));
+        assert_eq!((h.title.as_str(), h.subtitle.as_str()), ("Heat", "1995"));
+        assert!(!h.episode);
+        let h = PlayerHeading::new(false, "Heat", None, None, None);
+        assert_eq!(h.subtitle, "");
     }
 }

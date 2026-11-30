@@ -876,7 +876,11 @@ component ChoiceRow inherits Focusable {
 }
 
 component PlayerOverlay inherits Rectangle {
+    // What plays: the show (or film), then "S1 · E7 · Its title" (or the film's year).
     in property <string> title;
+    in property <string> subtitle;
+    // An episode: previous / next always show (dimmed when there is none); a film has none.
+    in property <bool> episode;
     // Seconds ←/→ (and a double tap on a side) jump: Settings → Playback.
     in property <int> step-back: 10;
     in property <int> step-forward: 30;
@@ -1176,25 +1180,35 @@ component PlayerOverlay inherits Rectangle {
         x: root.side;
         y: 36px;
         width: root.width - 2 * root.side;
-        height: 48px;
+        height: 56px;
         spacing: 12px;
-        Text {
-            text: root.title;
-            color: #ffffff;
-            font-size: 20px;
-            font-weight: 600;
-            vertical-alignment: center;
-            overflow: elide;
+        VerticalLayout {
             horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px;
+            Text {
+                text: root.title;
+                color: #ffffff;
+                font-size: 26px;
+                font-weight: 700;
+                overflow: elide;
+            }
+            if root.subtitle != "" : Text {
+                text: root.subtitle;
+                color: #ffffffc0;
+                font-size: 16px;
+                overflow: elide;
+            }
         }
         PlayerButton {
+            y: 4px;
             size: 48px;
             icon: root.fullscreen ? @image-url("icons/fullscreen_exit.svg") : @image-url("icons/fullscreen.svg");
             tip: root.fullscreen ? @tr("Leave full screen") : @tr("Full screen");
             tip-below: true;
             clicked => { root.cmd("fullscreen", ""); }
         }
-        PlayerButton { size: 48px; icon: @image-url("icons/close.svg"); tip: @tr("Close"); tip-below: true; tip-end: true; clicked => { root.cmd("close", ""); } }
+        PlayerButton { y: 4px; size: 48px; icon: @image-url("icons/close.svg"); tip: @tr("Close"); tip-below: true; tip-end: true; clicked => { root.cmd("close", ""); } }
     }
 
     // Middle: previous, play/pause, next (an empty slot keeps play/pause centred).
@@ -2698,6 +2712,8 @@ export component AppWindow inherits Window {
     // The in-window player (see PlayerOverlay).
     in-out property <bool> player-on;
     in property <string> player-title;
+    in property <string> player-subtitle;
+    in property <bool> player-episode;
     in property <int> player-step-back: 10;
     in property <int> player-step-forward: 30;
     in property <int> player-pos;
@@ -5467,6 +5483,8 @@ export component AppWindow inherits Window {
         width: root.width;
         height: root.height;
         title: root.player-title;
+        subtitle: root.player-subtitle;
+        episode: root.player-episode;
         step-back: root.player-step-back;
         step-forward: root.player-step-forward;
         pos: root.player-pos;
