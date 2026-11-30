@@ -4,7 +4,9 @@
 //! mpv does this itself only for a window of its own; drawn in the app's window it doesn't, and
 //! the desktop dimmed the screen and warned about suspending in the middle of a film.
 //!
-//! Linux: the desktop portal's Inhibit (GNOME, KDE and most others; flags idle + suspend), else
+//! Linux: GNOME's session manager directly, naming the app (GNOME 48 refuses an inhibitor
+//! without an app id, and its portal still answers "done", so a film on a Debian tablet let it
+//! suspend); else the desktop portal's Inhibit (KDE and most others; flags idle + suspend), else
 //! org.freedesktop.ScreenSaver (older desktops). Windows: `SetThreadExecutionState` on the
 //! player's thread. Best effort: when nothing answers, playback goes on as before.
 
@@ -55,6 +57,8 @@ mod linux {
     use zbus::zvariant::{OwnedObjectPath, Value};
 
     pub enum Held {
+        /// GNOME's session manager: until Uninhibit with the cookie (or the connection closes).
+        Gnome(Connection, u32),
         /// The portal keeps it until its request object is closed.
         Portal(Connection, OwnedObjectPath),
         /// org.freedesktop.ScreenSaver: until UnInhibit with the cookie.
@@ -71,7 +75,23 @@ mod linux {
                 return None;
             }
         };
-        // Idle (4) + suspend (8).
+        // Suspend (4) + idle (8): the idle that dims the screen and suspends after a while.
+        let gnome = c
+            .call_method(
+                Some("org.gnome.SessionManager"),
+                "/org/gnome/SessionManager",
+                Some("org.gnome.SessionManager"),
+                "Inhibit",
+                &("be.alwyapps.watch", 0u32, REASON, 4u32 | 8u32),
+            )
+            .and_then(|r| r.body().deserialize::<u32>());
+        match gnome {
+            Ok(cookie) => return Some(Held::Gnome(c, cookie)),
+            // Not GNOME (no such name): the portal and the screensaver below.
+            Err(zbus::Error::MethodError(name, _, _))
+                if name.as_str() == "org.freedesktop.DBus.Error.ServiceUnknown" => {}
+            Err(e) => eprintln!("[awake] gnome: {e}"),
+        }
         let mut options: HashMap<&str, Value> = HashMap::new();
         options.insert("reason", Value::from(REASON));
         let portal = c
@@ -108,6 +128,15 @@ mod linux {
     impl Held {
         pub fn release(self) {
             let r = match &self {
+                Held::Gnome(c, cookie) => c
+                    .call_method(
+                        Some("org.gnome.SessionManager"),
+                        "/org/gnome/SessionManager",
+                        Some("org.gnome.SessionManager"),
+                        "Uninhibit",
+                        &(*cookie,),
+                    )
+                    .map(|_| ()),
                 Held::Portal(c, path) => c
                     .call_method(
                         Some("org.freedesktop.portal.Desktop"),
