@@ -58,11 +58,13 @@ impl ImageCache {
         std::fs::rename(&tmp, &path)?;
         // A replaced image no longer counts: the total would otherwise creep up with every
         // refreshed poster and evict far more than the cap requires.
-        if let Some(old) = self.store.image_insert(key, bytes.len() as u64)? {
-            self.sub_total(old);
-        }
-        let total =
-            self.total.fetch_add(bytes.len() as u64, Ordering::Relaxed) + bytes.len() as u64;
+        // The new size in and the replaced one out in one step: taken out first, two writers of
+        // the same image could hit the floor at zero and lose a subtraction (counted twice).
+        let old = self
+            .store
+            .image_insert(key, bytes.len() as u64)?
+            .unwrap_or(0);
+        let total = self.adjust_total(bytes.len() as u64, old);
         if total > self.cap_bytes {
             // Evict down to 90% of the cap so we do not evict on every insert.
             let target = self.cap_bytes / 10 * 9;
@@ -77,6 +79,21 @@ impl ImageCache {
             }
         }
         Ok(path)
+    }
+
+    /// Adds `add` and takes `sub` off the total at once (never below zero); the new total.
+    fn adjust_total(&self, add: u64, sub: u64) -> u64 {
+        let mut t = self.total.load(Ordering::Relaxed);
+        loop {
+            let next = (t + add).saturating_sub(sub);
+            match self
+                .total
+                .compare_exchange_weak(t, next, Ordering::Relaxed, Ordering::Relaxed)
+            {
+                Ok(_) => return next,
+                Err(now) => t = now,
+            }
+        }
     }
 
     fn sub_total(&self, n: u64) {
