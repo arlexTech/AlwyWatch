@@ -292,7 +292,7 @@ struct Loaded {
     profile: DeviceProfile,
     /// Filled in after playback started (not worth waiting for).
     segments: Vec<Segment>,
-    next: Option<Item>,
+    around: Neighbours,
 }
 
 /// What playback needs (title and file, asked at the same time); the rest comes after.
@@ -318,35 +318,70 @@ async fn load(acc: &str, id: &str) -> Result<Loaded, String> {
         info,
         profile,
         segments: Vec::new(),
-        next: None,
+        around: Neighbours::default(),
     })
 }
 
-/// Skippable parts and the next episode.
-async fn extras(srv: &AnyServer, item: &Item) -> (Vec<Segment>, Option<Item>) {
-    let next = async {
+/// The episodes either side of this one (across seasons), when it is one.
+#[derive(Clone, Default)]
+struct Neighbours {
+    previous: Option<Item>,
+    next: Option<Item>,
+}
+
+/// Skippable parts and the episodes before and after.
+async fn extras(srv: &AnyServer, item: &Item) -> (Vec<Segment>, Neighbours) {
+    let around = async {
         let (ItemKind::Episode, Some(series), Some(season)) =
             (&item.kind, &item.series_id, &item.season_id)
         else {
-            return None;
+            return Neighbours::default();
         };
         let eps = srv.episodes(series, season).await.unwrap_or_default();
         let at = eps.iter().position(|e| e.id == item.id);
-        if let Some(n) = at.and_then(|i| eps.get(i + 1)) {
-            return Some(n.clone());
+        let mut n = Neighbours {
+            previous: at
+                .and_then(|i| i.checked_sub(1))
+                .and_then(|i| eps.get(i))
+                .cloned(),
+            next: at.and_then(|i| eps.get(i + 1)).cloned(),
+        };
+        let first = at == Some(0);
+        if !first && n.next.is_some() {
+            return n;
         }
-        // Last of the season: the first of the next one.
+        // First or last of the season: the last of the one before, the first of the one after.
         let seasons = srv.seasons(series).await.unwrap_or_default();
-        let here = seasons.iter().position(|s| s.id == *season)?;
-        let s = seasons.get(here + 1)?;
-        srv.episodes(series, &s.id)
-            .await
-            .unwrap_or_default()
-            .into_iter()
-            .next()
+        let Some(here) = seasons.iter().position(|s| s.id == *season) else {
+            return n;
+        };
+        let before = async {
+            match here.checked_sub(1).and_then(|i| seasons.get(i)) {
+                // Not back into the specials (season 0) from the first episode.
+                Some(s) if first && s.season_number != Some(0) => {
+                    srv.episodes(series, &s.id).await.unwrap_or_default().pop()
+                }
+                _ => None,
+            }
+        };
+        let after = async {
+            match seasons.get(here + 1) {
+                Some(s) if n.next.is_none() => srv
+                    .episodes(series, &s.id)
+                    .await
+                    .unwrap_or_default()
+                    .into_iter()
+                    .next(),
+                _ => None,
+            }
+        };
+        let (before, after) = state::join2(before, after).await;
+        n.previous = n.previous.or(before);
+        n.next = n.next.or(after);
+        n
     };
-    let (segments, next) = state::join2(srv.segments(&item.id), next).await;
-    (segments.unwrap_or_default(), next)
+    let (segments, around) = state::join2(srv.segments(&item.id), around).await;
+    (segments.unwrap_or_default(), around)
 }
 
 /// Subtitles a browser can draw: text ones (image subtitles need the server to burn them in).
@@ -969,11 +1004,11 @@ fn PlayerView(
             let more = l.as_ref().ok().map(|l| (l.srv.clone(), l.item.clone()));
             loaded.set(Some(l));
             if let Some((srv, item)) = more {
-                let (segments, next) = extras(&srv, &item).await;
+                let (segments, around) = extras(&srv, &item).await;
                 loaded.update(|l| {
                     if let Some(Ok(l)) = l {
                         l.segments = segments;
-                        l.next = next;
+                        l.around = around;
                     }
                 });
             }
@@ -1707,42 +1742,67 @@ fn PlayerView(
     let nav2 = navigate.clone();
     let acc2 = acc.clone();
     let id2 = id.clone();
+    // Opens another episode in this one's place (with the room, when in one).
+    let open_episode = {
+        let (nav, acc) = (navigate.clone(), acc.clone());
+        move |n: Item| {
+            let href = match room.code.get_untracked().filter(|_| joined()) {
+                Some(code) => {
+                    switching.set_value(true);
+                    room.announce.set_value(true);
+                    together::play_href(&acc, &n.id, 0, &code)
+                }
+                None => format!("/play/{}/{}?t={}", acc, n.id, n.user.position_ms),
+            };
+            // In place of this one: Back leaves the player instead of replaying it.
+            nav(
+                &href,
+                leptos_router::NavigateOptions {
+                    replace: true,
+                    ..Default::default()
+                },
+            )
+        }
+    };
+    let neighbour = move |previous: bool| {
+        loaded.with_untracked(|l| {
+            l.as_ref().and_then(|l| l.as_ref().ok()).and_then(|l| {
+                if previous {
+                    l.around.previous.clone()
+                } else {
+                    l.around.next.clone()
+                }
+            })
+        })
+    };
+    let open_prev = open_episode.clone();
+    let go_prev = move || {
+        if !alive() || stopped.get_value() {
+            return;
+        }
+        if let Some(p) = neighbour(true) {
+            stop();
+            open_prev(p);
+        }
+    };
     let go_next = move || {
         if !alive() || stopped.get_value() {
             return;
         }
-        let next = loaded.with_untracked(|l| {
-            l.as_ref()
-                .and_then(|l| l.as_ref().ok())
-                .and_then(|l| l.next.clone())
-        });
+        let next = neighbour(false);
         stop();
         match next {
-            Some(n) => {
-                let href = match room.code.get_untracked().filter(|_| joined()) {
-                    Some(code) => {
-                        switching.set_value(true);
-                        room.announce.set_value(true);
-                        together::play_href(&acc2, &n.id, 0, &code)
-                    }
-                    None => format!("/play/{}/{}?t={}", acc2, n.id, n.user.position_ms),
-                };
-                // In place of the one that ended: Back leaves the player instead of replaying it.
-                nav2(
-                    &href,
-                    leptos_router::NavigateOptions {
-                        replace: true,
-                        ..Default::default()
-                    },
-                )
-            }
+            Some(n) => open_episode(n),
             // Watching together: stay with the others.
             None if joined() => {}
             None => leave(&nav2, &acc2, &id2),
         }
     };
     let go_next2 = go_next.clone();
-    let has_next = move || loaded.with(|l| matches!(l, Some(Ok(l)) if l.next.is_some()));
+    let has_next = move || loaded.with(|l| matches!(l, Some(Ok(l)) if l.around.next.is_some()));
+    let has_prev = move || loaded.with(|l| matches!(l, Some(Ok(l)) if l.around.previous.is_some()));
+    let is_episode =
+        move || loaded.with(|l| matches!(l, Some(Ok(l)) if l.item.kind == ItemKind::Episode));
     // Seconds before the next episode starts by itself (credits shown, setting on).
     let countdown = Memo::new(move |_| {
         if !auto_next || cancelled.get() || !has_next() {
@@ -2016,6 +2076,7 @@ fn PlayerView(
         });
     };
     let go_next_btn = go_next.clone();
+    let go_prev_btn = go_prev.clone();
     // More keys, as the desktop app: ↑/↓ the volume, N the next episode.
     let go_next_key = go_next.clone();
     let more_keys = window_event_listener(leptos::ev::keydown, move |ev| {
@@ -2176,8 +2237,13 @@ fn PlayerView(
                     {move || match loaded.get() {
                         Some(Ok(l)) => {
                             let i = &l.item;
-                            let sub = (i.kind == ItemKind::Episode).then(|| tr!("S{season} E{episode} · {title}",
-                                season = i.season_number.unwrap_or(0), episode = i.episode_number.unwrap_or(0), title = i.title));
+                            // An episode: where it is and its title; a movie: its year.
+                            let sub = if i.kind == ItemKind::Episode {
+                                Some(tr!("S{season} E{episode} · {title}",
+                                    season = i.season_number.unwrap_or(0), episode = i.episode_number.unwrap_or(0), title = i.title))
+                            } else {
+                                i.year.map(|y| y.to_string())
+                            };
                             let title = i.series_title.clone().filter(|_| i.kind == ItemKind::Episode).unwrap_or(i.title.clone());
                             view! { <div class="ptitles"><div class="ptitle">{title}</div><div class="psub">{sub}</div></div> }.into_any()
                         }
@@ -2192,9 +2258,18 @@ fn PlayerView(
                         title=tr!("Full screen (F)")><crate::icons::Icon path=crate::icons::FULLSCREEN /></button>
                     <button class="pbtn" on:click=back.clone() aria-label=tr!("Close") title=tr!("Close")><crate::icons::Icon path=crate::icons::CLOSE /></button>
                 </div>
-                // Center: play/pause (the loading ring around it), the next episode beside it.
+                // Center: play/pause (the loading ring around it); for an episode, the one
+                // before and the one after on its sides (dimmed when there is none).
                 <div class="pctl-center">
-                    <span class="pround-slot" />
+                    {move || is_episode().then(|| {
+                        let go = go_prev_btn.clone();
+                        view! {
+                            <button class="pround" on:click=move |_| go() prop:disabled=move || !has_prev()
+                                aria-label=tr!("Previous episode") title=tr!("Previous episode")>
+                                <span class="flip"><crate::icons::Icon path=crate::icons::SKIP_NEXT /></span>
+                            </button>
+                        }
+                    })}
                     <button class="pround big" class:loading=move || buffering.get() && failure.with(Option::is_none) && !loaded.with(|l| matches!(l, Some(Err(_))))
                         on:click=move |_| { toggle_play(); wake() }
                         aria-label=move || if playing.get() { tr!("Pause") } else { tr!("Play") }>
@@ -2204,16 +2279,17 @@ fn PlayerView(
                             view! { <crate::icons::Icon path=crate::icons::PLAY /> }.into_any()
                         }}
                     </button>
-                    {move || {
+                    {move || is_episode().then(|| {
                         let go = go_next_btn.clone();
-                        if has_next() {
-                            view! { <button class="pround" on:click=move |_| go() aria-label=tr!("Next episode") title=tr!("Next episode")><crate::icons::Icon path=crate::icons::SKIP_NEXT /></button> }.into_any()
-                        } else {
-                            view! { <span class="pround-slot" /> }.into_any()
+                        view! {
+                            <button class="pround" on:click=move |_| go() prop:disabled=move || !has_next()
+                                aria-label=tr!("Next episode") title=tr!("Next episode")>
+                                <crate::icons::Icon path=crate::icons::SKIP_NEXT />
+                            </button>
                         }
-                    }}
+                    })}
                 </div>
-                // Bottom: the seek bar, the times, then watch together and the tracks.
+                // Bottom: the seek bar; the times, then watch together, the tracks and the volume (icons).
                 <div class="pctl-bottom">
                     <input type="range" class="pseek" min="0" step="0.1" aria-label=tr!("Position")
                         prop:max=move || duration.get().max(0.0).to_string()
@@ -2238,9 +2314,37 @@ fn PlayerView(
                             {move || ends_at().map(|e| view! { <span class="pends">"  ·  "{e}</span> })}
                         </span>
                         <span class="pspacer" />
+                        {move || match room.state.get().filter(|_| { room.code.track(); joined() }) {
+                            Some(s) => {
+                                let n = together::group_members(&s).len();
+                                // Only an icon and how many: the words in its tooltip.
+                                let label = if n <= 1 { tr!("Only you so far") } else { trn!("{count} watching", "{count} watching", n, count = n) };
+                                view! {
+                                    <button class="pbtn together" on:click=move |_| room_panel.update(|o| *o = !*o) aria-expanded=move || room_panel.get().to_string()
+                                        aria-label=label.clone() title=label>
+                                        <crate::icons::Icon path=crate::icons::GROUP />
+                                        {(n > 1).then(|| view! { <span class="pbadge" aria-hidden="true">{n}</span> })}
+                                    </button>
+                                }.into_any()
+                            }
+                            None => {
+                                let can = state::ctx().keep.get().is_some() && loaded.with(|l| matches!(l, Some(Ok(l))
+                                    if matches!(l.item.kind, ItemKind::Movie | ItemKind::Episode)));
+                                (can && room.code.get().is_none()).then(|| view! {
+                                    <button class="pbtn" on:click=start_together aria-label=tr!("Watch together") title=tr!("Watch together")>
+                                        <crate::icons::Icon path=crate::icons::GROUP />
+                                    </button>
+                                }).into_any()
+                            }
+                        }}
+                        <button class="pbtn" on:click=move |_| { panel.update(|o| *o = !*o); wake() } aria-expanded=move || panel.get().to_string()
+                            aria-label=tr!("Audio, subtitles & quality") title=tr!("Audio, subtitles & quality")>
+                            <crate::icons::Icon path=crate::icons::SUBTITLES />
+                        </button>
                         <span class="pvol">
                             <button class="pbtn small" on:click=move |_| if let Some(v) = video.get_untracked() { v.set_muted(!v.muted()) }
-                                aria-label=move || if muted.get() { tr!("Sound on") } else { tr!("Mute") } class:off=move || muted.get()>
+                                aria-label=move || if muted.get() { tr!("Sound on") } else { tr!("Mute") }
+                                title=move || if muted.get() { tr!("Sound on") } else { tr!("Mute") } class:off=move || muted.get()>
                                 <crate::icons::Icon path=crate::icons::VOLUME />
                             </button>
                             <input type="range" min="0" max="1" step="0.05" aria-label=tr!("Volume")
@@ -2250,37 +2354,6 @@ fn PlayerView(
                                     v.set_muted(x == 0.0);
                                 } />
                         </span>
-                        {move || match room.state.get().filter(|_| { room.code.track(); joined() }) {
-                            Some(s) => {
-                                let people = together::group_members(&s);
-                                let n = people.len();
-                                view! {
-                                    <button class="ppill together" on:click=move |_| room_panel.update(|o| *o = !*o) aria-expanded=move || room_panel.get().to_string()>
-                                        <span class="faces">
-                                            {people.into_iter().take(4).map(|p| view! {
-                                                <Avatar user_key=p.member.user_key.clone() name=p.member.name.clone() avatar=p.member.avatar.clone() size=20 />
-                                            }).collect_view()}
-                                        </span>
-                                        {if n <= 1 { tr!("Only you so far") } else { trn!("{count} watching", "{count} watching", n, count = n) }}
-                                    </button>
-                                }.into_any()
-                            }
-                            None => {
-                                let can = state::ctx().keep.get().is_some() && loaded.with(|l| matches!(l, Some(Ok(l))
-                                    if matches!(l.item.kind, ItemKind::Movie | ItemKind::Episode)));
-                                (can && room.code.get().is_none()).then(|| view! {
-                                    <button class="ppill" on:click=start_together>
-                                        <crate::icons::Icon path=crate::icons::GROUP />{tr!("Watch together")}
-                                    </button>
-                                }).into_any()
-                            }
-                        }}
-                        <button class="ppill" on:click=move |_| { panel.update(|o| *o = !*o); wake() } aria-expanded=move || panel.get().to_string()
-                            // Its words are hidden on phones.
-                            aria-label=tr!("Audio, subtitles & quality") title=tr!("Audio, subtitles & quality")>
-                            <crate::icons::Icon path=crate::icons::SUBTITLES />
-                            <span class="plabel">{tr!("Audio, subtitles & quality")}</span>
-                        </button>
                     </div>
                 </div>
             </div>
@@ -2535,7 +2608,7 @@ fn PlayerView(
                 <together::InviteBanner compact=true />
             </Show>
             {move || current.get().filter(|_| !prompt_hidden.get()).map(|s| {
-                let has_next = loaded.with(|l| matches!(l, Some(Ok(l)) if l.next.is_some()));
+                let has_next = loaded.with(|l| matches!(l, Some(Ok(l)) if l.around.next.is_some()));
                 let go_next = go_next2.clone();
                 match s.kind {
                     SegmentKind::Credits if has_next => view! {
