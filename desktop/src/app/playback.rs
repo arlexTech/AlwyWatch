@@ -143,7 +143,9 @@ impl App {
         } else {
             SharedString::default()
         });
-        ui.set_player_room_label(self.player_room_label().into());
+        let (room, count) = self.player_room_label();
+        ui.set_player_room_label(room.into());
+        ui.set_player_room_count(count as i32);
         let label = |list: &[TrackItem]| {
             list.iter()
                 .find(|t| t.selected)
@@ -410,7 +412,8 @@ impl App {
 impl App {
     /// Test hook (headless screenshots, `ALWYWATCH_TEST_PAGE`): the player's controls over
     /// nothing, paused, for `player` (an episode, no previous one), `player-movie` and
-    /// `player-in-room` (an episode played in a room of 3).
+    /// `player-in-room` (an episode played in a room of 3), `player-end` (its next episode
+    /// counting down).
     pub fn test_player(&self, step: &str) {
         let ui = self.ui();
         let heading = if step == "player-movie" {
@@ -441,9 +444,15 @@ impl App {
         ui.set_player_has_next(step != "player-movie");
         ui.set_player_has_previous(false);
         ui.set_player_volume(70);
+        // The end of an episode: "Keep watching" / "Next episode in 8 s" over the controls.
+        if step == "player-end" {
+            ui.set_player_near_end(true);
+            ui.set_player_countdown(8);
+        }
         if step == "player-in-room" {
             let n = 3;
             ui.set_player_room_label(i18n::trn!("{n} watching", "{n} watching", n).into());
+            ui.set_player_room_count(n);
         } else {
             ui.set_player_can_together(true);
         }

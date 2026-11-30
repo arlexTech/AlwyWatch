@@ -996,18 +996,19 @@ impl App {
     }
 
     /// The room's player is closed (another may follow at once: next episode, new title).
-    /// The player's room button: "3 watching" while it plays in a room, else empty.
-    pub(super) fn player_room_label(&self) -> String {
+    /// The player's room button: its tip ("3 watching") and badge (3) while it plays in a
+    /// room, else empty and 0.
+    pub(super) fn player_room_label(&self) -> (String, usize) {
         let st = self.state.borrow();
         let Some(r) = st.together.as_ref().filter(|r| r.player_open) else {
-            return String::new();
+            return (String::new(), 0);
         };
         let Some(s) = r.state.as_ref() else {
-            return String::new();
+            return (String::new(), 0);
         };
         match group_members(s, "").len() {
-            0 | 1 => tr!("Only you so far"),
-            n => trn!("{n} watching", "{n} watching", n),
+            n @ (0 | 1) => (tr!("Only you so far"), n.max(1)),
+            n => (trn!("{n} watching", "{n} watching", n), n),
         }
     }
 
