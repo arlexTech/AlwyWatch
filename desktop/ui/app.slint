@@ -1391,7 +1391,7 @@ component PlayerOverlay inherits Rectangle {
             }
             Rectangle {
                 property <length> d: vol-ta.has-hover || root.vol-drag ? 14px : 10px;
-                x: parent.width * parent.shown / 100 - self.d / 2;
+                x: max(0, min(parent.width - self.d, parent.width * parent.shown / 100 - self.d / 2));
                 y: (parent.height - self.d) / 2;
                 width: self.d;
                 height: self.d;

@@ -390,6 +390,7 @@ msgid "Picture in picture"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+#: web/src/player.rs
 #: desktop/ui/app.slint
 msgid "Previous episode"
 msgstr ""
@@ -3612,7 +3613,7 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
-#: web/src/admin.rs
+#: web/src/keep.rs
 msgid "Admin"
 msgstr ""
 
@@ -4585,8 +4586,8 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
-#: web/src/account.rs
 #: web/src/signin.rs
+#: desktop/ui/app.slint
 msgid "Account"
 msgstr ""
 
@@ -6072,6 +6073,13 @@ msgid "{value} s"
 msgstr ""
 
 #: desktop/src/app/playback.rs
+#: desktop/src/app/together.rs
+msgid "{n} watching"
+msgid_plural "{n} watching"
+msgstr[0] ""
+msgstr[1] ""
+
+#: desktop/src/app/playback.rs
 #: web/src/player.rs
 msgid "Are you still watching? Press Space to go on."
 msgstr ""
@@ -6113,12 +6121,6 @@ msgstr[1] ""
 #: desktop/src/app/together.rs
 msgid "{host} and {n} other"
 msgid_plural "{host} and {n} others"
-msgstr[0] ""
-msgstr[1] ""
-
-#: desktop/src/app/together.rs
-msgid "{n} watching"
-msgid_plural "{n} watching"
 msgstr[0] ""
 msgstr[1] ""
 
