@@ -1005,7 +1005,8 @@ component PlayerOverlay inherits Rectangle {
     property <bool> touched;
     // The last single tap on the picture: when, which half, and the controls before it.
     property <duration> tap-at: -1s;
-    property <bool> tap-right;
+    // The third of the picture the last tap was on: 0 left, 1 middle, 2 right.
+    property <int> tap-zone;
     property <int> tap-idle;
 
     function seek-step(forward: bool) {
@@ -1086,9 +1087,10 @@ component PlayerOverlay inherits Rectangle {
         }
     }
 
-    // The picture itself. Mouse: a click pauses, a double click toggles full screen.
-    // Touch: a tap shows or hides the controls; a double tap on the left half goes back 10 s,
-    // on the right half forward 30 s, and taps on that side soon after add up.
+    // The picture itself, in thirds for double clicks and double taps alike: the left goes back
+    // 10 s, the right forward 30 s (more taps on that side soon after add up), the middle
+    // enters or leaves full screen. A single click pauses (mouse); a tap shows or hides the
+    // controls (touch).
     TouchArea {
         mouse-cursor: root.show ? MouseCursor.default : MouseCursor.none;
         changed mouse-x => { if (!root.touched) { root.idle = 0; } }
@@ -1096,23 +1098,28 @@ component PlayerOverlay inherits Rectangle {
         pointer-event(e) => {
             if (e.kind == PointerEventKind.down) { root.touched = e.touch-finger-id != 0; }
         }
+        function zone() -> int { return self.mouse-x < self.width / 3 ? 0 : (self.mouse-x > self.width * 2 / 3 ? 2 : 1); }
         clicked => {
             keys.focus();
             if (root.tracks-open) {
                 root.tracks-open = false;
             } else if (root.touched) {
-                // Two taps on the same half, told by time and side only: fingers land too far
+                // Two taps on the same third, told by time and place only: fingers land too far
                 // apart for the toolkit's double click (it wants the same spot), so the second
                 // tap only showed or hid the controls. More taps while the bubble shows add up.
-                if (root.bubble-live && root.bubble-forward == (self.mouse-x > self.width / 2)) {
-                    root.seek-step(self.mouse-x > self.width / 2);
-                } else if (animation-tick() - root.tap-at < 400ms && root.tap-right == (self.mouse-x > self.width / 2)) {
+                if (self.zone() != 1 && root.bubble-live && root.bubble-forward == (self.zone() == 2)) {
+                    root.seek-step(self.zone() == 2);
+                } else if (animation-tick() - root.tap-at < 400ms && root.tap-zone == self.zone()) {
                     root.idle = root.tap-idle; // (the first tap's show/hide is undone)
                     root.tap-at = -1s;
-                    root.seek-step(self.mouse-x > self.width / 2);
+                    if (self.zone() == 1) {
+                        root.cmd("fullscreen", "");
+                    } else {
+                        root.seek-step(self.zone() == 2);
+                    }
                 } else {
                     root.tap-at = animation-tick();
-                    root.tap-right = self.mouse-x > self.width / 2;
+                    root.tap-zone = self.zone();
                     root.tap-idle = root.idle;
                     root.idle = root.show && !root.paused ? 99 : 0;
                 }
@@ -1121,12 +1128,12 @@ component PlayerOverlay inherits Rectangle {
             }
         }
         double-clicked => {
-            // Mouse (and touch screens that send mouse clicks): the outer thirds seek like a
-            // double tap, the middle goes full screen. (Its two clicks paused and resumed.)
+            // Mouse (and touch screens that send mouse clicks): the same thirds. (Its two clicks
+            // paused and resumed.)
             if (!root.touched) {
-                if (self.mouse-x < self.width / 3) {
+                if (self.zone() == 0) {
                     root.seek-step(false);
-                } else if (self.mouse-x > self.width * 2 / 3) {
+                } else if (self.zone() == 2) {
                     root.seek-step(true);
                 } else {
                     root.cmd("fullscreen", "");
