@@ -632,13 +632,16 @@ component PlayerButton inherits Rectangle {
     in property <bool> tip-below;
     /// The tip ends at the button's right edge (rightmost buttons: stays on screen).
     in property <bool> tip-end;
+    /// Off: dimmed, no hover, no click, no tip (an episode's missing previous / next).
+    in property <bool> enabled: true;
     callback clicked;
     width: root.size;
     height: root.size;
     border-radius: root.size / 2;
+    opacity: root.enabled ? 1 : 0.35;
     background: ta.has-hover ? #ffffff : (root.emphasized ? #ffffff38 : transparent);
     Image { source: root.icon; width: root.size * 0.5; height: root.size * 0.5; colorize: ta.has-hover ? #000000 : #ffffff; }
-    ta := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+    ta := TouchArea { enabled: root.enabled; mouse-cursor: root.enabled ? MouseCursor.pointer : MouseCursor.default; clicked => { root.clicked(); } }
     if root.tip != "" && ta.has-hover : Rectangle {
         y: root.tip-below ? parent.height + 6px : -self.height - 6px;
         x: root.tip-end ? parent.width - self.width : (parent.width - self.width) / 2;
@@ -1211,7 +1214,8 @@ component PlayerOverlay inherits Rectangle {
         PlayerButton { y: 4px; size: 48px; icon: @image-url("icons/close.svg"); tip: @tr("Close"); tip-below: true; tip-end: true; clicked => { root.cmd("close", ""); } }
     }
 
-    // Middle: previous, play/pause, next (an empty slot keeps play/pause centred).
+    // Middle: previous, play/pause, next. An episode always has both (dimmed when there is
+    // none: the first or last one); a film has neither.
     if root.show && root.dur > 0 : HorizontalLayout {
         x: 0;
         width: root.width;
@@ -1219,8 +1223,14 @@ component PlayerOverlay inherits Rectangle {
         height: 88px;
         spacing: 40px;
         alignment: center;
-        if root.has-previous : PlayerButton { y: 14px; size: 60px; icon: @image-url("icons/skip_previous.svg"); tip: @tr("Previous episode"); clicked => { root.cmd("previous", ""); } }
-        if !root.has-previous : Rectangle { width: 60px; }
+        if root.episode : PlayerButton {
+            y: 14px;
+            size: 60px;
+            enabled: root.has-previous;
+            icon: @image-url("icons/skip_previous.svg");
+            tip: @tr("Previous episode");
+            clicked => { root.cmd("previous", ""); }
+        }
         PlayerButton {
             size: 88px;
             emphasized: true;
@@ -1228,8 +1238,14 @@ component PlayerOverlay inherits Rectangle {
             tip: root.paused ? @tr("Play") : @tr("Pause");
             clicked => { root.cmd("pause", ""); }
         }
-        if root.has-next : PlayerButton { y: 14px; size: 60px; icon: @image-url("icons/skip_next.svg"); tip: @tr("Next episode"); clicked => { root.cmd("next", ""); } }
-        if !root.has-next : Rectangle { width: 60px; }
+        if root.episode : PlayerButton {
+            y: 14px;
+            size: 60px;
+            enabled: root.has-next;
+            icon: @image-url("icons/skip_next.svg");
+            tip: @tr("Next episode");
+            clicked => { root.cmd("next", ""); }
+        }
     }
 
     if root.dur == 0 : Text {
