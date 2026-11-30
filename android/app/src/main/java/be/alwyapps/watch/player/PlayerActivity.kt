@@ -2058,10 +2058,7 @@ class PlayerActivity : ComponentActivity() {
             .Builder()
             .setAspectRatio(ratio)
             .setActions(pipActions())
-            .apply {
-                // Android 12+: the swipe home glides into the small window while playing.
-                if (android.os.Build.VERSION.SDK_INT >= 31) setAutoEnterEnabled(player?.isPlaying == true)
-            }.build()
+            .build()
     }
 
     /** The small window's buttons: back 10 s, play/pause, forward 30 s. */
@@ -2130,12 +2127,6 @@ class PlayerActivity : ComponentActivity() {
         runCatching { enterPictureInPictureMode(pipParams()) }
     }
 
-    // Home button while a video plays: keep watching in a small window.
-    override fun onUserLeaveHint() {
-        super.onUserLeaveHint()
-        if (player?.isPlaying == true) enterPip()
-    }
-
     override fun onPictureInPictureModeChanged(
         isInPictureInPictureMode: Boolean,
         newConfig: android.content.res.Configuration,
@@ -2143,6 +2134,8 @@ class PlayerActivity : ComponentActivity() {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         ui.pip = isInPictureInPictureMode
         if (!isInPictureInPictureMode) ui.poke()
+        // The small window was closed (not opened full screen again): the player closes.
+        if (!isInPictureInPictureMode && lifecycle.currentState == androidx.lifecycle.Lifecycle.State.CREATED) finish()
     }
 
     override fun onDestroy() {
@@ -2178,6 +2171,21 @@ class PlayerActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         TogetherInbox.activityStopped(player = true)
+        // Phone or tablet, another app or the app list in front (or the screen locked): the
+        // film pauses and waits here, in the app's own task. The TV, a closed small window,
+        // leaving, or a "watch together" room: the player closes as before.
+        if (!services.isTv && !isFinishing && !isInPictureInPictureMode && !ui.pip && !together) {
+            player?.pause()
+            report(PlaybackEvent.PAUSE)
+            services.scope.launch {
+                kotlinx.coroutines.delay(500)
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    be.alwyapps.watch.ui.ItemsChanged
+                        .bump()
+                }
+            }
+            return
+        }
         if (services.isTv) {
             remoteJob?.cancel()
             be.alwyapps.watch.remote.RemoteTv
