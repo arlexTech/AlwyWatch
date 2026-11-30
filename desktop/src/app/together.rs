@@ -1382,7 +1382,7 @@ impl App {
         }
     }
 
-    fn room_state(&self) -> Option<TogetherState> {
+    pub(super) fn room_state(&self) -> Option<TogetherState> {
         self.state.borrow().together.as_ref()?.state.clone()
     }
 
@@ -1824,7 +1824,7 @@ impl App {
 /// Test hooks (headless screenshots, `ALWYWATCH_TEST_PAGE`): pages with made-up rooms and
 /// people, nothing sent anywhere.
 impl App {
-    fn test_media(series: bool) -> TogetherMedia {
+    pub(super) fn test_media(series: bool) -> TogetherMedia {
         TogetherMedia {
             kind: if series { "episode" } else { "movie" }.into(),
             title: if series { "The Signal" } else { "Heat" }.into(),
@@ -1896,7 +1896,7 @@ impl App {
         self.navigate(Route::Room);
         if step == "player-room" {
             let ui = self.ui();
-            ui.set_player_title("Monsters, Inc.".into());
+            super::playback::PlayerHeading::of_media(&Self::test_media(true)).show(&ui);
             ui.set_player_dur(5_520_000);
             ui.set_player_pos(1_834_000);
             ui.set_player_paused(true);

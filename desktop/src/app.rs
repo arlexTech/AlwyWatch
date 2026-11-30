@@ -3831,6 +3831,15 @@ impl App {
         let start_ms =
             start.unwrap_or_else(|| item.as_ref().map(|i| i.user.position_ms).unwrap_or(0));
         let title = item.as_ref().map(|i| i.title.clone()).unwrap_or_default();
+        // On top of the player: from the item, else (a room's title not cached here) the room's.
+        let heading = match &item {
+            Some(i) => playback::PlayerHeading::of_item(i),
+            None => self
+                .room_state()
+                .filter(|_| together != TogetherPlay::Alone)
+                .map(|s| playback::PlayerHeading::of_media(&s.media))
+                .unwrap_or_default(),
+        };
         let title_key = item
             .clone()
             .map_or_else(|| id.clone(), alwywatch_core::track_title_key);
@@ -4049,7 +4058,7 @@ impl App {
             let req = PlayRequest {
                 media: converted.map_or_else(|| src.direct.clone(), |(t, _)| t),
                 start_ms,
-                view: Some(Self::player_view_link(title.clone())),
+                view: Some(Self::player_view_link(heading)),
                 title,
                 external_subs: subs,
                 tracks: TrackSetup {

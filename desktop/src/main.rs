@@ -253,6 +253,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         Ok("detail") => app.test_detail(),
         Ok(step @ ("room" | "room-guest" | "room-picker" | "player-room")) => app.test_room(step),
         Ok("invitation") => app.test_invitation(),
+        Ok(step @ ("player" | "player-movie" | "player-in-room")) => app.test_player(step),
         Ok(step @ ("welcome" | "avatars" | "account" | "crop")) => app.test_account(step),
         Ok(step @ ("links" | "links-ask" | "links-unlink")) => app.test_links(step),
         Ok(step @ ("receive" | "send")) => app.test_transfer(step),
