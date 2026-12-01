@@ -40,6 +40,11 @@ object RemoteTv {
     private var core: AlwyWatch? = null
     private var context: Context? = null
 
+    /** Set by the app's screens: whether they show the home with nothing under it, and going there. */
+    @Volatile var atHome: (() -> Boolean)? = null
+
+    @Volatile var home: (() -> Unit)? = null
+
     /** The AlwyWatch screen in front (the phone's keys go there). */
     private var front: java.lang.ref.WeakReference<android.app.Activity>? = null
 
@@ -191,8 +196,8 @@ object RemoteTv {
 
     /**
      * A key from the phone, as if pressed on the TV's remote in the AlwyWatch screen in front
-     * (down then up, so Back acts on its release like a real press). Home leaves to the TV's
-     * home screen.
+     * (down then up, so Back acts on its release like a real press). Home goes to
+     * AlwyWatch's home.
      */
     private fun press(
         ctx: Context,
@@ -205,18 +210,20 @@ object RemoteTv {
                 be.alwyapps.watch.core.keep.RemoteKey.LEFT -> android.view.KeyEvent.KEYCODE_DPAD_LEFT
                 be.alwyapps.watch.core.keep.RemoteKey.RIGHT -> android.view.KeyEvent.KEYCODE_DPAD_RIGHT
                 be.alwyapps.watch.core.keep.RemoteKey.OK -> android.view.KeyEvent.KEYCODE_DPAD_CENTER
-                be.alwyapps.watch.core.keep.RemoteKey.BACK -> android.view.KeyEvent.KEYCODE_BACK
+                be.alwyapps.watch.core.keep.RemoteKey.BACK -> {
+                    // Never out of AlwyWatch from the phone: on its home, Back does nothing
+                    // (the TV's "Quit?" question would take the TV's own remote to answer).
+                    if (front?.get() !is be.alwyapps.watch.player.PlayerActivity && atHome?.invoke() == true) return
+                    android.view.KeyEvent.KEYCODE_BACK
+                }
                 be.alwyapps.watch.core.keep.RemoteKey.HOME -> {
-                    ctx.startActivity(
-                        Intent(Intent.ACTION_MAIN)
-                            .addCategory(Intent.CATEGORY_HOME)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
+                    // AlwyWatch's home (out of the player first), not the TV's.
+                    (front?.get() as? be.alwyapps.watch.player.PlayerActivity)?.finish()
+                    home?.invoke()
                     return
                 }
                 be.alwyapps.watch.core.keep.RemoteKey.VOLUME_UP -> return volume(ctx, android.media.AudioManager.ADJUST_RAISE)
                 be.alwyapps.watch.core.keep.RemoteKey.VOLUME_DOWN -> return volume(ctx, android.media.AudioManager.ADJUST_LOWER)
-                be.alwyapps.watch.core.keep.RemoteKey.MUTE -> return volume(ctx, android.media.AudioManager.ADJUST_TOGGLE_MUTE)
                 be.alwyapps.watch.core.keep.RemoteKey.UNKNOWN -> return
             }
         val activity = front?.get()?.takeIf { !it.isFinishing && !it.isDestroyed } ?: return

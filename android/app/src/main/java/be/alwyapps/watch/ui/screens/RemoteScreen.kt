@@ -35,8 +35,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.repeatOnLifecycle
 import be.alwyapps.watch.core.CoreException
@@ -288,7 +286,6 @@ fun RemoteScreen(deviceId: String?) {
                             )
                         }
                     }
-                    if (r.keys) VolumeRow { keys.trySend(it) }
                     skipLabel(r.skip)?.let { label ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                             ActionButton(label, { send(RemoteAction.SKIP) }, icon = Icons.SkipNext)
@@ -488,52 +485,7 @@ private fun RemoteKeypad(onKey: (RemoteKey) -> Unit) {
             KeyButton(Icons.Back, tr("Back")) { press(RemoteKey.BACK) }
             KeyButton(Icons.Home, tr("Home")) { press(RemoteKey.HOME) }
         }
-        VolumeRow(onKey)
     }
-}
-
-/** The TV's sound: −, mute, + in one pill (the phone's volume buttons do − and + too). */
-@Composable
-private fun VolumeRow(onKey: (RemoteKey) -> Unit) {
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val press: (RemoteKey) -> Unit = {
-        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-        onKey(it)
-    }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-        Row(
-            Modifier
-                .clip(CircleShape)
-                .background(be.alwyapps.watch.ui.SurfaceColor),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            VolumeKey(tr("Volume down"), { press(RemoteKey.VOLUME_DOWN) }) {
-                Text("\u2212", style = MaterialTheme.typography.headlineSmall)
-            }
-            VolumeKey(tr("Mute"), { press(RemoteKey.MUTE) }) {
-                androidx.compose.material3.Icon(Icons.Volume, null, Modifier.size(24.dp))
-            }
-            VolumeKey(tr("Volume up"), { press(RemoteKey.VOLUME_UP) }) {
-                Text("+", style = MaterialTheme.typography.headlineSmall)
-            }
-        }
-    }
-}
-
-@Composable
-private fun VolumeKey(
-    label: String,
-    onClick: () -> Unit,
-    content: @Composable () -> Unit,
-) {
-    androidx.compose.foundation.layout.Box(
-        Modifier
-            .size(width = 76.dp, height = 56.dp)
-            .clip(CircleShape)
-            .clickable(onClickLabel = label, onClick = onClick)
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) { content() }
 }
 
 /** One arrow of the D-pad: a large touch area on its side of the circle. */
