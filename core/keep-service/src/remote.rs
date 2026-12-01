@@ -65,7 +65,26 @@ pub enum RemoteAction {
     SubtitleOffset,
     /// Sound played `offset_ms` later (negative: earlier).
     AudioOffset,
+    /// Press `key` on the TV (its menus, while nothing plays).
+    Key,
     /// An action of a newer app: ignored.
+    #[serde(other)]
+    Unknown,
+}
+
+/// A remote's key, pressed from the phone (a TV remote's D-pad, Back and Home).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
+pub enum RemoteKey {
+    Up,
+    Down,
+    Left,
+    Right,
+    Ok,
+    Back,
+    Home,
+    /// A key of a newer app: ignored.
     #[serde(other)]
     Unknown,
 }
@@ -94,6 +113,10 @@ record! {
         #[serde(default)]
         #[cfg_attr(feature = "uniffi", uniffi(default = None))]
         pub offset_ms: Option<i32>,
+        /// Key: the key pressed.
+        #[serde(default)]
+        #[cfg_attr(feature = "uniffi", uniffi(default = None))]
+        pub key: Option<RemoteKey>,
     }
 }
 
@@ -171,6 +194,10 @@ pub struct RemoteReport {
     #[serde(default)]
     #[cfg_attr(feature = "uniffi", uniffi(default = false))]
     pub audio_offset_locked: bool,
+    /// The TV takes Key (the phone then shows a D-pad while nothing plays).
+    #[serde(default)]
+    #[cfg_attr(feature = "uniffi", uniffi(default = false))]
+    pub keys: bool,
 }
 
 record! {

@@ -38,8 +38,8 @@ pub use error::{CoreError, Result};
 pub use history::{HistoryChange, HistoryCopyResult, HistoryPlan, HistoryProgress};
 pub use keep_service::identity::LinkedIdentity;
 pub use keep_service::remote::{
-    RemoteAction, RemoteCommand, RemoteCommands, RemoteDevice, RemoteReport, RemoteState,
-    RemoteTrack,
+    RemoteAction, RemoteCommand, RemoteCommands, RemoteDevice, RemoteKey, RemoteReport,
+    RemoteState, RemoteTrack,
 };
 pub use keep_service::together::{
     TogetherCorrection, TogetherCreate, TogetherInvite, TogetherInvitee, TogetherJoined,

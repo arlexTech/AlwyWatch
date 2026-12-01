@@ -361,6 +361,7 @@ mod tests {
             position_ms: None,
             index: None,
             offset_ms: None,
+            key: None,
         }
     }
 

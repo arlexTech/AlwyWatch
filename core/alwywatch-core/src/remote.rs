@@ -4,7 +4,7 @@
 //! AlwyWatch server this profile is connected to.
 
 use keep_service::remote::{
-    RemoteAction, RemoteCommand, RemoteCommands, RemoteDevice, RemoteReport, RemoteState,
+    RemoteAction, RemoteCommand, RemoteCommands, RemoteDevice, RemoteKey, RemoteReport, RemoteState,
 };
 
 use crate::{AlwyWatch, Result};
@@ -117,6 +117,7 @@ impl AlwyWatch {
                 position_ms,
                 index: None,
                 offset_ms: None,
+                key: None,
             };
             Ok(c.keep()?.remote_command(&device_id, &command).await?)
         })
@@ -141,6 +142,7 @@ impl AlwyWatch {
             position_ms,
             index,
             offset_ms: None,
+            key: None,
         };
         self.run(|c| async move { Ok(c.keep()?.remote_command(&device_id, &command).await?) })
             .await
@@ -167,6 +169,24 @@ impl AlwyWatch {
             position_ms: None,
             index: None,
             offset_ms: Some(offset_ms),
+            key: None,
+        };
+        self.run(|c| async move { Ok(c.keep()?.remote_command(&device_id, &command).await?) })
+            .await
+    }
+
+    /// Phone: presses `key` on the TV `device_id` (its menus, while nothing plays).
+    pub async fn remote_key(&self, device_id: String, key: RemoteKey) -> Result<()> {
+        let command = RemoteCommand {
+            seq: 0,
+            action: RemoteAction::Key,
+            media: None,
+            server_id: None,
+            item_id: None,
+            position_ms: None,
+            index: None,
+            offset_ms: None,
+            key: Some(key),
         };
         self.run(|c| async move { Ok(c.keep()?.remote_command(&device_id, &command).await?) })
             .await
