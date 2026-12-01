@@ -125,6 +125,9 @@ class PlayerUi {
     var hasNext by mutableStateOf(false)
     var hasPrevious by mutableStateOf(false)
 
+    /** Playing an episode: a missing previous or next one shows greyed (a movie has none). */
+    var episode by mutableStateOf(false)
+
     /** "Skip intro", "Skip credits"… while inside a skippable segment, else null. */
     var skipLabel by mutableStateOf<String?>(null)
 
@@ -430,6 +433,8 @@ fun PlayerOverlay(
                         // An empty slot when there is none, so play/pause stays in the middle.
                         if (ui.hasPrevious) {
                             RoundButton(Icons.SkipPrevious, tr("Previous episode"), onPrevious, size = small)
+                        } else if (ui.episode) {
+                            DimmedButton(Icons.SkipPrevious, tr("Previous episode"), small)
                         } else {
                             Spacer(Modifier.size(small.dp))
                         }
@@ -449,6 +454,8 @@ fun PlayerOverlay(
                         )
                         if (ui.hasNext) {
                             RoundButton(Icons.SkipNext, tr("Next episode"), onNext, size = small)
+                        } else if (ui.episode) {
+                            DimmedButton(Icons.SkipNext, tr("Next episode"), small)
                         } else {
                             Spacer(Modifier.size(small.dp))
                         }
@@ -747,6 +754,18 @@ private fun RoundButton(
                 strokeWidth = 3.dp,
             )
         }
+    }
+}
+
+/** A button with nothing to do (no previous or next episode): greyed, never focused. */
+@Composable
+private fun DimmedButton(
+    icon: ImageVector,
+    label: String,
+    size: Int,
+) {
+    Box(Modifier.size(size.dp), contentAlignment = Alignment.Center) {
+        Icon(icon, label, Modifier.size((size * 0.5f).dp), tint = Color.White.copy(alpha = 0.3f))
     }
 }
 
