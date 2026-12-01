@@ -202,6 +202,7 @@ impl Remotes {
         report.error = report.error.map(|s| clean(&s, 300));
         report.server_id = report.server_id.map(|s| clean(&s, 80));
         report.item_id = report.item_id.map(|s| clean(&s, 80));
+        report.skip = report.skip.map(|s| clean(&s, 20));
         for t in report.audio.iter_mut().chain(report.subtitles.iter_mut()) {
             t.label = clean(&t.label, 120);
         }
@@ -359,6 +360,7 @@ mod tests {
             item_id: None,
             position_ms: None,
             index: None,
+            offset_ms: None,
         }
     }
 

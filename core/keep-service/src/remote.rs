@@ -55,6 +55,19 @@ pub enum RemoteAction {
     Audio,
     /// Subtitle track `index` (of [`RemoteState::subtitles`]); none: subtitles off.
     Subtitles,
+    /// Skip what [`RemoteReport::skip`] names (intro, credits…).
+    Skip,
+    /// The next episode (or, at a movie's end, its suggestion).
+    Next,
+    /// The previous episode.
+    Previous,
+    /// Subtitles shown `offset_ms` later (negative: earlier).
+    SubtitleOffset,
+    /// Sound played `offset_ms` later (negative: earlier).
+    AudioOffset,
+    /// An action of a newer app: ignored.
+    #[serde(other)]
+    Unknown,
 }
 
 record! {
@@ -77,6 +90,10 @@ record! {
         pub position_ms: Option<i64>,
         #[serde(default)]
         pub index: Option<i32>,
+        /// SubtitleOffset, AudioOffset: the new offset (ms).
+        #[serde(default)]
+        #[cfg_attr(feature = "uniffi", uniffi(default = None))]
+        pub offset_ms: Option<i32>,
     }
 }
 
@@ -131,6 +148,29 @@ pub struct RemoteReport {
     /// The last Play could not be done (shown on the phone as it is).
     #[serde(default)]
     pub error: Option<String>,
+    /// Previous and next episode (next: also a movie's suggestion at its end) can be played.
+    /// A TV that does not send them does not take Previous and Next.
+    #[serde(default)]
+    #[cfg_attr(feature = "uniffi", uniffi(default = false))]
+    pub has_previous: bool,
+    #[serde(default)]
+    #[cfg_attr(feature = "uniffi", uniffi(default = false))]
+    pub has_next: bool,
+    /// What Skip skips now: "intro", "credits", "recap", "preview" or "commercial".
+    #[serde(default)]
+    #[cfg_attr(feature = "uniffi", uniffi(default = None))]
+    pub skip: Option<String>,
+    /// The offsets in use (ms); None: the TV does not take them.
+    #[serde(default)]
+    #[cfg_attr(feature = "uniffi", uniffi(default = None))]
+    pub subtitle_offset_ms: Option<i32>,
+    #[serde(default)]
+    #[cfg_attr(feature = "uniffi", uniffi(default = None))]
+    pub audio_offset_ms: Option<i32>,
+    /// The audio offset can't apply on this TV now (tunneled playback).
+    #[serde(default)]
+    #[cfg_attr(feature = "uniffi", uniffi(default = false))]
+    pub audio_offset_locked: bool,
 }
 
 record! {
@@ -203,6 +243,7 @@ mod tests {
                 audio_index: None,
                 subtitle_index: None,
                 error: None,
+                ..Default::default()
             },
         };
         assert_eq!(s.position_now(), 12_000);
@@ -219,5 +260,9 @@ mod tests {
         assert_eq!(c.seq, 0);
         let r: RemoteReport = serde_json::from_str("{}").unwrap();
         assert!(r.title.is_empty());
+        assert!(!r.has_next && r.skip.is_none() && r.audio_offset_ms.is_none());
+        // A newer app's action reaches an older TV as Unknown, not as a broken queue.
+        let c: RemoteCommand = serde_json::from_str(r#"{"action":"rewind_time"}"#).unwrap();
+        assert_eq!(c.action, RemoteAction::Unknown);
     }
 }

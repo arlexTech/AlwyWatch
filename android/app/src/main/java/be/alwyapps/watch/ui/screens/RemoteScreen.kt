@@ -26,6 +26,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.repeatOnLifecycle
@@ -105,6 +106,10 @@ fun RemoteScreen(deviceId: String?) {
     var playing by remember(id) { mutableStateOf(false) }
     var dragging by remember { mutableStateOf<Float?>(null) }
     var picking by remember { mutableStateOf<RemoteAction?>(null) }
+    // An offset changed here, until the TV reports it (shown meanwhile; sent once taps stop).
+    var subOffset by remember(id) { mutableStateOf<Int?>(null) }
+    var audioOffset by remember(id) { mutableStateOf<Int?>(null) }
+    var offsetJob by remember(id) { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     // Only while the app is in front: the long poll and the clock ran in the background too.
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(id) {
@@ -155,7 +160,27 @@ fun RemoteScreen(deviceId: String?) {
         scope.launch { runCatching { core.remoteControl(id, action, position, index) } }
     }
 
+    fun offset(
+        audio: Boolean,
+        ms: Int,
+    ) {
+        if (audio) audioOffset = ms else subOffset = ms
+        offsetJob?.cancel()
+        offsetJob =
+            scope.launch {
+                delay(300)
+                runCatching { core.remoteOffset(id, audio, ms) }
+                // No report with it (an older TV, a lost command): the TV's value again.
+                delay(5_000)
+                if (audio) audioOffset = null else subOffset = null
+            }
+    }
+
     val r = state?.report
+    LaunchedEffect(r?.subtitleOffsetMs, r?.audioOffsetMs) {
+        if (r?.subtitleOffsetMs == subOffset) subOffset = null
+        if (r?.audioOffsetMs == audioOffset) audioOffset = null
+    }
     Column(
         Modifier
             .fillMaxSize()
@@ -194,14 +219,25 @@ fun RemoteScreen(deviceId: String?) {
                             Text(formatTime(r.durationMs), color = Muted, style = MaterialTheme.typography.bodySmall)
                         }
                     }
+                    // Previous and next episode: for an episode on a TV that takes them (it
+                    // reports its offsets), dimmed when there is none; a movie's suggestion too.
+                    val episodes = r.subtitleOffsetMs != null && (r.subtitle != null || r.hasNext)
                     Row(
                         Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+                        horizontalArrangement = Arrangement.spacedBy(if (episodes) 8.dp else 16.dp, Alignment.CenterHorizontally),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        if (episodes) {
+                            IconAction(
+                                Icons.SkipPrevious,
+                                tr("Previous episode"),
+                                { if (r.hasPrevious) send(RemoteAction.PREVIOUS) },
+                                Modifier.alpha(if (r.hasPrevious) 1f else 0.35f),
+                            )
+                        }
                         IconAction(Icons.Replay10, tr("Back 10 seconds"), { send(RemoteAction.SEEK, (now - 10_000).coerceAtLeast(0)) })
                         // A fixed width: the jump buttons stay put when Pause turns into Play.
-                        androidx.compose.foundation.layout.Box(Modifier.width(150.dp), contentAlignment = Alignment.Center) {
+                        androidx.compose.foundation.layout.Box(Modifier.width(if (episodes) 132.dp else 150.dp), contentAlignment = Alignment.Center) {
                             if (playing) {
                                 ActionButton(tr("Pause"), { send(RemoteAction.PAUSE) }, primary = true, icon = Icons.Pause)
                             } else {
@@ -209,29 +245,64 @@ fun RemoteScreen(deviceId: String?) {
                             }
                         }
                         IconAction(Icons.Forward30, tr("Forward 30 seconds"), { send(RemoteAction.SEEK, (now + 30_000).coerceAtMost(r.durationMs)) })
+                        if (episodes) {
+                            IconAction(
+                                Icons.SkipNext,
+                                tr("Next episode"),
+                                { if (r.hasNext) send(RemoteAction.NEXT) },
+                                Modifier.alpha(if (r.hasNext) 1f else 0.35f),
+                            )
+                        }
+                    }
+                    skipLabel(r.skip)?.let { label ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                            ActionButton(label, { send(RemoteAction.SKIP) }, icon = Icons.SkipNext)
+                        }
                     }
                     Group(null) {
                         if (r.audio.size > 1) {
+                            // The track under its name: a long one no longer squeezes the name out.
                             ListRow(
                                 tr("Audio"),
+                                subtitle = r.audio.firstOrNull { it.index == r.audioIndex }?.label,
                                 icon = Icons.Volume,
                                 onClick = { picking = RemoteAction.AUDIO },
-                                trailing = {
-                                    Value(
-                                        r.audio
-                                            .firstOrNull { it.index == r.audioIndex }
-                                            ?.label
-                                            .orEmpty(),
-                                    )
-                                },
                             )
                         }
                         ListRow(
                             tr("Subtitles"),
+                            subtitle = r.subtitles.firstOrNull { it.index == r.subtitleIndex }?.label ?: tr("Off"),
                             icon = Icons.Subtitles,
                             onClick = { picking = RemoteAction.SUBTITLES },
-                            trailing = { Value(r.subtitles.firstOrNull { it.index == r.subtitleIndex }?.label ?: tr("Off")) },
                         )
+                        val subMs = subOffset ?: r.subtitleOffsetMs
+                        if (subMs != null && r.subtitleIndex != null) {
+                            ListRow(
+                                tr("Subtitle offset"),
+                                icon = Icons.Subtitles,
+                                onClick = { picking = RemoteAction.SUBTITLE_OFFSET },
+                                trailing = {
+                                    Value(
+                                        be.alwyapps.watch.player
+                                            .offsetLabel(subMs),
+                                    )
+                                },
+                            )
+                        }
+                        val audioMs = audioOffset ?: r.audioOffsetMs
+                        if (audioMs != null) {
+                            ListRow(
+                                tr("Audio offset"),
+                                icon = Icons.Volume,
+                                onClick = { picking = RemoteAction.AUDIO_OFFSET },
+                                trailing = {
+                                    Value(
+                                        be.alwyapps.watch.player
+                                            .offsetLabel(audioMs),
+                                    )
+                                },
+                            )
+                        }
                         ListRow(tr("Stop"), icon = Icons.Close, onClick = { send(RemoteAction.STOP) })
                     }
                 }
@@ -267,9 +338,49 @@ fun RemoteScreen(deviceId: String?) {
                     onDismiss = { picking = null },
                 )
             }
+        RemoteAction.SUBTITLE_OFFSET, RemoteAction.AUDIO_OFFSET ->
+            if (report != null) {
+                val audio = picking == RemoteAction.AUDIO_OFFSET
+                val ms = (if (audio) audioOffset ?: report.audioOffsetMs else subOffset ?: report.subtitleOffsetMs) ?: 0
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { picking = null },
+                    text = {
+                        if (audio) {
+                            be.alwyapps.watch.player.OffsetRow(
+                                tr("Audio offset"),
+                                if (report.audioOffsetLocked) {
+                                    tr("Not available with tunneled playback: turn it off in Settings → Playback")
+                                } else {
+                                    tr("+ plays the sound later")
+                                },
+                                ms,
+                                enabled = !report.audioOffsetLocked,
+                            ) { offset(true, it) }
+                        } else {
+                            be.alwyapps.watch.player.OffsetRow(tr("Subtitle offset"), tr("+ shows them later"), ms, enabled = true) {
+                                offset(false, it)
+                            }
+                        }
+                    },
+                    confirmButton = { ActionButton(tr("Close"), { picking = null }) },
+                    containerColor = be.alwyapps.watch.ui.Background,
+                )
+            }
         else -> {}
     }
 }
+
+/** "Skip intro" for what the TV says Skip skips now (null: nothing to skip). */
+private fun skipLabel(kind: String?): String? =
+    when (kind) {
+        null -> null
+        "intro" -> tr("Skip intro")
+        "credits" -> tr("Skip credits")
+        "recap" -> tr("Skip recap")
+        "preview" -> tr("Skip preview")
+        "commercial" -> tr("Skip ad")
+        else -> tr("Skip")
+    }
 
 /** "Where to play?": this phone or one of my TVs (shown while [RemotePhone.asking] is set). */
 @Composable
