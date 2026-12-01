@@ -693,7 +693,97 @@ impl Core {
             .await?)
     }
 
+    /// What the player stopped on shows in the cached home at once: the title at the head of
+    /// "continue watching" at its new place, or, watched, gone with its show's next episode
+    /// (from the cached episode list) in its place. The server's answer replaces it on the
+    /// next refresh (the home is marked stale). Nothing when the home isn't cached.
+    pub(crate) fn note_stop(&self, account: &str, report: &ProgressReport) -> Result<()> {
+        let k = key(account, &["home"]);
+        let Some(store::Cached {
+            value: mut home, ..
+        }) = self.store.cache_get::<Home>(&k)?
+        else {
+            return Ok(());
+        };
+        let id = &report.item_id;
+        let found = home
+            .resume
+            .iter()
+            .chain(&home.next_up)
+            .chain(home.latest.iter().flat_map(|r| &r.items))
+            .find(|i| &i.id == id)
+            .cloned()
+            .or_else(|| {
+                self.store
+                    .cache_get::<Item>(&key(account, &["item", id]))
+                    .ok()
+                    .flatten()
+                    .map(|c| c.value)
+            });
+        let Some(mut item) = found else {
+            return Ok(());
+        };
+        let duration = report
+            .duration_ms
+            .filter(|d| *d > 0)
+            .or(item.runtime_ms)
+            .unwrap_or(0);
+        let share = if duration > 0 {
+            report.position_ms as f64 / duration as f64
+        } else {
+            0.0
+        };
+        // Servers don't keep a place in the first 5 % (Jellyfin's default): nothing changes.
+        if share < 0.05 {
+            return Ok(());
+        }
+        let watched = share >= WATCHED_AT;
+        let now = unix_now();
+        if watched {
+            item.user.played = true;
+            item.user.position_ms = 0;
+        } else {
+            item.user.position_ms = report.position_ms;
+        }
+        item.user.last_played_at = Some(now);
+        for i in home.latest.iter_mut().flat_map(|r| r.items.iter_mut()) {
+            if &i.id == id {
+                i.user = item.user.clone();
+            }
+        }
+        home.resume.retain(|i| &i.id != id);
+        let show = item
+            .series_id
+            .clone()
+            .filter(|_| item.kind == ItemKind::Episode);
+        if let Some(s) = &show {
+            home.next_up.retain(|i| i.series_id.as_ref() != Some(s));
+        } else {
+            home.next_up.retain(|i| &i.id != id);
+        }
+        if !watched {
+            home.resume.insert(0, item);
+        } else if let (Some(series), Some(season)) = (&show, &item.season_id) {
+            let next = self
+                .store
+                .cache_get::<Vec<Item>>(&key(account, &["episodes", series, season]))?
+                .and_then(|eps| {
+                    let at = eps.value.iter().position(|e| &e.id == id)?;
+                    eps.value.get(at + 1).cloned()
+                });
+            if let Some(mut next) = next {
+                next.user.last_played_at = Some(now);
+                home.next_up.insert(0, next);
+            }
+        }
+        self.store.cache_put(&k, &home)?;
+        Ok(())
+    }
+
     async fn report_progress(&self, account: &str, report: ProgressReport) -> Result<()> {
+        if report.event == PlaybackEvent::Stop {
+            let _ = self.note_stop(account, &report);
+        }
         let result = match self.server(account) {
             Ok(srv) => srv.report_progress(&report).await.map_err(CoreError::from),
             Err(e) => Err(e),
@@ -1768,6 +1858,15 @@ impl AlwyWatch {
     }
 
     /// Reports playback state. Offline, start/pause/stop reports are queued and sent later.
+    /// Shows a stop in the cached home right away (a quick local write), before
+    /// [`Self::report_progress`] sends it: "continue watching" follows without waiting for the
+    /// server. `report_progress` does it too; calling both is harmless.
+    pub fn note_stop(&self, account_id: String, report: ProgressReport) -> Result<()> {
+        self.core.note_stop(&account_id, &report)?;
+        // Kept for the next refresh, which a fetch started before this mustn't overwrite.
+        self.core.watch_state_changed(&account_id)
+    }
+
     pub async fn report_progress(&self, account_id: String, report: ProgressReport) -> Result<()> {
         self.run(|c| async move {
             let stop = report.event == PlaybackEvent::Stop;

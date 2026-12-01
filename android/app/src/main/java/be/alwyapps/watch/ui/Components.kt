@@ -191,6 +191,14 @@ object ItemsChanged {
         version++
     }
 
+    /** Bumped when only the local cache changed (the player stopped): lists show it at once. */
+    var local by androidx.compose.runtime.mutableIntStateOf(0)
+        private set
+
+    fun bumpLocal() {
+        local++
+    }
+
     /**
      * Back to the app after a while: progress may have moved on another device (or another
      * app), and the screens only refreshed when they opened. Skipped when something just

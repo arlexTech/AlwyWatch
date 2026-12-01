@@ -994,3 +994,62 @@ fn iso_days_ago(days: i64) -> String {
     let y = yoe + era * 400 + i64::from(m <= 2);
     format!("{y:04}-{m:02}-{d:02}T12:00:00Z")
 }
+
+#[test]
+fn a_stop_shows_in_continue_watching_before_the_server_answers() {
+    let env = Env::new();
+    let s = env.sign_in();
+    let app = env.app();
+    let acct = s.account.id.clone();
+    env.mount(Mock::given(path("/UserViews")).respond_with(
+        ResponseTemplate::new(200).set_body_json(json!({"Items": [
+            {"Id": "m", "Name": "Films", "CollectionType": "movies"}
+        ]})),
+    ));
+    env.mount(Mock::given(path("/UserItems/Resume")).respond_with(
+        ResponseTemplate::new(200).set_body_json(json!({"Items": [
+            {"Id": "old", "Name": "Old", "Type": "Movie", "RunTimeTicks": 60_000_000_000i64,
+             "UserData": {"PlaybackPositionTicks": 6_000_000_000i64, "LastPlayedDate": "2026-01-01T00:00:00Z"}}
+        ]})),
+    ));
+    env.mount(
+        Mock::given(path("/Shows/NextUp"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({"Items": []}))),
+    );
+    env.mount(
+        Mock::given(path("/Items/Latest")).respond_with(ResponseTemplate::new(200).set_body_json(
+            json!([{"Id": "new", "Name": "New", "Type": "Movie", "RunTimeTicks": 60_000_000_000i64}]),
+        )),
+    );
+    env.block(app.refresh_home(acct.clone(), true)).unwrap();
+    let stop = |id: &str, at: u64| ProgressReport {
+        item_id: id.into(),
+        media_source_id: None,
+        play_session_id: None,
+        position_ms: at,
+        duration_ms: Some(6_000_000),
+        event: PlaybackEvent::Stop,
+        audio_index: None,
+        subtitle_index: None,
+        play_method: PlayMethod::Direct,
+    };
+    let ids = |app: &AlwyWatch| -> Vec<String> {
+        app.cached_home(acct.clone())
+            .unwrap()
+            .unwrap()
+            .continue_watching
+            .into_iter()
+            .map(|i| i.id)
+            .collect()
+    };
+    // Stopped halfway through a new film: first, at its place.
+    app.note_stop(acct.clone(), stop("new", 3_000_000)).unwrap();
+    assert_eq!(ids(&app), ["new", "old"]);
+    let home = app.cached_home(acct.clone()).unwrap().unwrap();
+    assert_eq!(home.continue_watching[0].user.position_ms, 3_000_000);
+    // A barely started one changes nothing; a finished one leaves.
+    app.note_stop(acct.clone(), stop("old", 1_000)).unwrap();
+    assert_eq!(ids(&app), ["new", "old"]);
+    app.note_stop(acct.clone(), stop("new", 5_900_000)).unwrap();
+    assert_eq!(ids(&app), ["old"]);
+}

@@ -27,6 +27,13 @@ class Swr<T : Any>(
     internal var nonce by mutableIntStateOf(0)
     internal var force = false
 
+    internal var cached: (() -> T?)? = null
+
+    /** Shows the cache again (changed locally), without asking the server. */
+    fun showCached() {
+        runCatching { cached?.invoke() }.getOrNull()?.let { value = it }
+    }
+
     /** User-triggered refresh (pull, retry button): bypasses the freshness TTL. */
     fun reload() {
         force = true
@@ -45,6 +52,7 @@ fun <T : Any> rememberSwr(
     refresh: suspend (force: Boolean) -> T,
 ): Swr<T> {
     val state = remember(*keys) { Swr(runCatching(cached).getOrNull()) }
+    state.cached = cached
     LaunchedEffect(state, state.nonce) {
         state.refreshing = true
         try {
