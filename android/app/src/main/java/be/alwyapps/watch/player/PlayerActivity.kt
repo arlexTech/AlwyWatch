@@ -1384,7 +1384,23 @@ class PlayerActivity : ComponentActivity() {
                 var nudged = false
                 while (true) {
                     val r = remoteReport()
-                    val key = listOf(r.title, r.playing, r.loading, r.audioIndex, r.subtitleIndex, r.audio, r.subtitles, r.durationMs)
+                    val key =
+                        listOf(
+                            r.title,
+                            r.playing,
+                            r.loading,
+                            r.audioIndex,
+                            r.subtitleIndex,
+                            r.audio,
+                            r.subtitles,
+                            r.durationMs,
+                            r.hasPrevious,
+                            r.hasNext,
+                            r.skip,
+                            r.subtitleOffsetMs,
+                            r.audioOffsetMs,
+                            r.audioOffsetLocked,
+                        )
                     val now = android.os.SystemClock.uptimeMillis()
                     // Play, pause and seeks at once (the player's events); other changes within
                     // a second; the position every few seconds (the phone moves it on itself).
@@ -1455,6 +1471,24 @@ class PlayerActivity : ComponentActivity() {
             audioIndex = audioNow,
             subtitleIndex = subNow,
             error = null,
+            hasPrevious = ui.hasPrevious,
+            hasNext = ui.hasNext || (ui.movieEnding && upNextMovie != null),
+            skip =
+                if (ui.skipLabel == null || p == null) {
+                    null
+                } else {
+                    when (prompt(p).skip?.kind) {
+                        SegmentKind.INTRO -> "intro"
+                        SegmentKind.CREDITS -> "credits"
+                        SegmentKind.RECAP -> "recap"
+                        SegmentKind.PREVIEW -> "preview"
+                        SegmentKind.COMMERCIAL -> "commercial"
+                        null -> null
+                    }
+                },
+            subtitleOffsetMs = ui.offsets.subtitleMs,
+            audioOffsetMs = ui.offsets.audioMs,
+            audioOffsetLocked = ui.tunneling,
         )
     }
 
@@ -1471,8 +1505,18 @@ class PlayerActivity : ComponentActivity() {
             be.alwyapps.watch.core.keep.RemoteAction.STOP -> finish()
             be.alwyapps.watch.core.keep.RemoteAction.AUDIO -> cmd.index?.let { remoteTrack(C.TRACK_TYPE_AUDIO, it) }
             be.alwyapps.watch.core.keep.RemoteAction.SUBTITLES -> remoteTrack(C.TRACK_TYPE_TEXT, cmd.index)
-            be.alwyapps.watch.core.keep.RemoteAction.PLAY -> {}
+            be.alwyapps.watch.core.keep.RemoteAction.SKIP -> skipSegment()
+            be.alwyapps.watch.core.keep.RemoteAction.NEXT -> playNext()
+            be.alwyapps.watch.core.keep.RemoteAction.PREVIOUS -> playPrevious()
+            be.alwyapps.watch.core.keep.RemoteAction.SUBTITLE_OFFSET ->
+                cmd.offsetMs?.let { changeOffsets(ui.offsets.copy(subtitleMs = it)) }
+            be.alwyapps.watch.core.keep.RemoteAction.AUDIO_OFFSET ->
+                cmd.offsetMs?.takeIf { !ui.tunneling }?.let { changeOffsets(ui.offsets.copy(audioMs = it)) }
+            be.alwyapps.watch.core.keep.RemoteAction.PLAY,
+            be.alwyapps.watch.core.keep.RemoteAction.UNKNOWN,
+            -> {}
         }
+        remoteNudge.trySend(Unit)
     }
 
     /** A track picked on the phone: as if picked in the menu here (and remembered the same). */

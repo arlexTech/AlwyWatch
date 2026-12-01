@@ -488,16 +488,21 @@ sign-in): for anyone else a device id answers 404, like an unknown one.
 | Method | Path | Who | Body → answer |
 |---|---|---|---|
 | GET | `/v1/remote/listen?device=&name=&after=` | TV | → `{last_seq, commands}`: commands past `after` as soon as there are any, or empty after 25 s. `after=0` (a TV just there) answers at once with `last_seq` and no commands: nothing sent before counts |
-| PUT | `/v1/remote/devices/{id}/state` | TV | `RemoteReport` (title, subtitle, server_id, item_id, playing, loading, position_ms, duration_ms, audio, subtitles, audio_index, subtitle_index, error) → 204 |
+| PUT | `/v1/remote/devices/{id}/state` | TV | `RemoteReport` (title, subtitle, server_id, item_id, playing, loading, position_ms, duration_ms, audio, subtitles, audio_index, subtitle_index, error, has_previous, has_next, skip, subtitle_offset_ms, audio_offset_ms, audio_offset_locked) → 204 |
 | DELETE | `/v1/remote/devices/{id}` | TV | → 204: gone (background, other profile) |
 | GET | `/v1/remote/devices` | phone | → `[{id, name, title}]`: my TVs there now |
-| POST | `/v1/remote/devices/{id}/commands` | phone | `{action, media?, server_id?, item_id?, position_ms?, index?}` → 204; 404 when the TV is gone |
+| POST | `/v1/remote/devices/{id}/commands` | phone | `{action, media?, server_id?, item_id?, position_ms?, index?, offset_ms?}` → 204; 404 when the TV is gone |
 | GET | `/v1/remote/devices/{id}/state?after=` | phone | → `{version, at_ms, now_ms, report}` once `version` differs from `after`, or after 25 s; 404 when gone |
 
 * `action`: `play` (with `media`, the title as every server can find it, and the phone's
   `server_id`/`item_id`: the TV uses them directly when signed in to the same server, else finds
   the title by its ids, then name), `pause`, `resume`, `seek` (`position_ms`), `stop`, `audio`
-  and `subtitles` (`index` in the report's track lists; none: subtitles off).
+  and `subtitles` (`index` in the report's track lists; none: subtitles off), `skip` (what the
+  report's `skip` names: intro, credits, recap, preview, commercial), `next` and `previous`
+  (episodes; `next` also takes a movie's suggestion at its end), `subtitle_offset` and
+  `audio_offset` (`offset_ms`, positive: later). An action a TV doesn't know reads as
+  `unknown` and is ignored; phones show the newer buttons only to a TV that reports the
+  fields they need (the offsets, `has_next`, `skip`).
 * A command not picked up within 30 s is dropped; 20 wait at most per TV. 10 TVs per person,
   1000 in all.
 * Phones move the position on from the report while it plays: `position_ms + now_ms - at_ms`

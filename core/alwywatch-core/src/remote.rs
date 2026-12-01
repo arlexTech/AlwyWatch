@@ -116,6 +116,7 @@ impl AlwyWatch {
                 item_id: Some(item_id),
                 position_ms,
                 index: None,
+                offset_ms: None,
             };
             Ok(c.keep()?.remote_command(&device_id, &command).await?)
         })
@@ -139,6 +140,33 @@ impl AlwyWatch {
             item_id: None,
             position_ms,
             index,
+            offset_ms: None,
+        };
+        self.run(|c| async move { Ok(c.keep()?.remote_command(&device_id, &command).await?) })
+            .await
+    }
+
+    /// Phone: the subtitle (`audio` false) or audio offset of what the TV `device_id` plays,
+    /// in ms (positive: later).
+    pub async fn remote_offset(
+        &self,
+        device_id: String,
+        audio: bool,
+        offset_ms: i32,
+    ) -> Result<()> {
+        let command = RemoteCommand {
+            seq: 0,
+            action: if audio {
+                RemoteAction::AudioOffset
+            } else {
+                RemoteAction::SubtitleOffset
+            },
+            media: None,
+            server_id: None,
+            item_id: None,
+            position_ms: None,
+            index: None,
+            offset_ms: Some(offset_ms),
         };
         self.run(|c| async move { Ok(c.keep()?.remote_command(&device_id, &command).await?) })
             .await

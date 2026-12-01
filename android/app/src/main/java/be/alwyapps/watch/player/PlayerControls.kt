@@ -1143,7 +1143,7 @@ fun offsetLabel(ms: Int): String {
  * zero. Disabled: dimmed, no buttons, [hint] saying why.
  */
 @Composable
-private fun OffsetRow(
+internal fun OffsetRow(
     label: String,
     hint: String,
     ms: Int,
