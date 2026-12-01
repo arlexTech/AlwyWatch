@@ -4172,6 +4172,20 @@ msgid "OK"
 msgstr "OK"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
+msgid "Volume down"
+msgstr "Baisser le volume"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
+#: web/src/player.rs
+#: desktop/ui/app.slint
+msgid "Mute"
+msgstr "Couper le son"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
+msgid "Volume up"
+msgstr "Monter le volume"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
 #: ios/AlwyWatch/Remote.swift
 msgid "Play on"
 msgstr "Lire sur"
@@ -8313,11 +8327,6 @@ msgstr "Position"
 #: desktop/ui/app.slint
 msgid "Sound on"
 msgstr "Activer le son"
-
-#: web/src/player.rs
-#: desktop/ui/app.slint
-msgid "Mute"
-msgstr "Couper le son"
 
 #: web/src/player.rs
 msgid "Volume"
