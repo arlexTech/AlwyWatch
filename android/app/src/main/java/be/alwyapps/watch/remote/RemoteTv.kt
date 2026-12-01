@@ -214,6 +214,9 @@ object RemoteTv {
                     )
                     return
                 }
+                be.alwyapps.watch.core.keep.RemoteKey.VOLUME_UP -> return volume(ctx, android.media.AudioManager.ADJUST_RAISE)
+                be.alwyapps.watch.core.keep.RemoteKey.VOLUME_DOWN -> return volume(ctx, android.media.AudioManager.ADJUST_LOWER)
+                be.alwyapps.watch.core.keep.RemoteKey.MUTE -> return volume(ctx, android.media.AudioManager.ADJUST_TOGGLE_MUTE)
                 be.alwyapps.watch.core.keep.RemoteKey.UNKNOWN -> return
             }
         val activity = front?.get()?.takeIf { !it.isFinishing && !it.isDestroyed } ?: return
@@ -221,5 +224,17 @@ object RemoteTv {
         val src = android.view.InputDevice.SOURCE_DPAD
         activity.dispatchKeyEvent(android.view.KeyEvent(t, t, android.view.KeyEvent.ACTION_DOWN, code, 0, 0, -1, 0, 0, src))
         activity.dispatchKeyEvent(android.view.KeyEvent(t, t + 1, android.view.KeyEvent.ACTION_UP, code, 0, 0, -1, 0, 0, src))
+    }
+
+    /**
+     * The sound, as the remote's volume keys do: on a TV box with fixed volume (HDMI), Android
+     * passes it on to the TV or amplifier through HDMI-CEC; the volume bar shows on the TV.
+     */
+    private fun volume(
+        ctx: Context,
+        direction: Int,
+    ) {
+        val audio = ctx.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager ?: return
+        audio.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, direction, android.media.AudioManager.FLAG_SHOW_UI)
     }
 }

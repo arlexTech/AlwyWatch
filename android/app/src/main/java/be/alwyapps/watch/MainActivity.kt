@@ -56,6 +56,13 @@ class MainActivity : ComponentActivity() {
     // Some remotes (Chromecast with Google TV) send Back twice per press, ~20 ms apart: drop
     // the echo, or one press would go back two screens.
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        // A TV's remote is open: the volume keys are the TV's (each press and held repeat).
+        val tvVolume = be.alwyapps.watch.remote.RemotePhone.volumeKeys
+        val up = event.keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP
+        if (tvVolume != null && (up || event.keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN)) {
+            if (event.action == android.view.KeyEvent.ACTION_DOWN) tvVolume(up)
+            return true
+        }
         if (event.keyCode == android.view.KeyEvent.KEYCODE_BACK) {
             if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
                 echoDown = event.eventTime - lastBackAt < 300

@@ -1489,6 +1489,7 @@ class PlayerActivity : ComponentActivity() {
             subtitleOffsetMs = ui.offsets.subtitleMs,
             audioOffsetMs = ui.offsets.audioMs,
             audioOffsetLocked = ui.tunneling,
+            keys = true,
         )
     }
 

@@ -84,6 +84,10 @@ pub enum RemoteKey {
     Ok,
     Back,
     Home,
+    /// The TV's sound (its own, or its TV's or amplifier's through HDMI).
+    VolumeUp,
+    VolumeDown,
+    Mute,
     /// A key of a newer app: ignored.
     #[serde(other)]
     Unknown,
@@ -194,7 +198,7 @@ pub struct RemoteReport {
     #[serde(default)]
     #[cfg_attr(feature = "uniffi", uniffi(default = false))]
     pub audio_offset_locked: bool,
-    /// The TV takes Key (the phone then shows a D-pad while nothing plays).
+    /// The TV takes Key: the phone shows the volume, and a D-pad while nothing plays.
     #[serde(default)]
     #[cfg_attr(feature = "uniffi", uniffi(default = false))]
     pub keys: bool,

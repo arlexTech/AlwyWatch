@@ -30,6 +30,9 @@ object RemotePhone {
 
     var asking by mutableStateOf<Pending?>(null)
 
+    /** While a TV's remote is open: the phone's volume keys change that TV's sound (true: up). */
+    @Volatile var volumeKeys: ((Boolean) -> Unit)? = null
+
     /** Polls while the app is in front (called in a repeatOnLifecycle(STARTED) block). */
     suspend fun poll(core: AlwyWatch) {
         while (true) {
