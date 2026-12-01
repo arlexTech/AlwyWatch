@@ -106,6 +106,7 @@ fun play(
         .start(ctx, account, item.id, if (fromStart) 0L else item.user.positionMs.toLong())
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun DetailScreen(
     itemId: String,
@@ -429,323 +430,374 @@ fun DetailScreen(
     val config = LocalConfiguration.current
     val heroH = if (d.isTv) (config.screenHeightDp * 0.66f).dp else (config.screenWidthDp * 1.2f).coerceAtMost(560f).dp
 
+    // TV: the page stays at its top while the focus is on something that shows there in full
+    // (the buttons, the track chips…); further down, the focused row sits a third from the top.
+    val listState =
+        androidx.compose.foundation.lazy
+            .rememberLazyListState()
+    val rowSpec = androidx.compose.foundation.gestures.LocalBringIntoViewSpec.current
+    val pageSpec = remember(listState) { TopFirstScrollSpec(listState) }
     Box(Modifier.fillMaxSize().ambientGlow(item?.ambient())) {
-        LazyColumn(Modifier.fillMaxSize()) {
-            item(key = "hero") {
-                // Phones: at least the artwork's height, taller when its content needs it (it
-                // grew upwards under the back button and onto bright artwork).
-                Box(Modifier.fillMaxWidth().then(if (d.isTv) Modifier.height(heroH) else Modifier.heightIn(min = heroH))) {
-                    if (item != null) {
-                        RemoteImage(
-                            item.id,
-                            item.backdrop() ?: item.poster(),
-                            1280.dp,
-                            Modifier.matchParentSize().fadeEdges(bottomFrom = 0.5f, leftTo = if (d.isTv) 0.45f else 0f),
-                            background = Color.Transparent,
-                        )
-                    }
-                    // Top: status bar legibility. Bottom: the title and buttons stay readable on
-                    // bright artwork.
-                    Box(
-                        Modifier.matchParentSize().background(
-                            Brush.verticalGradient(
-                                0f to Color.Black.copy(alpha = 0.5f),
-                                0.2f to Color.Transparent,
-                                0.3f to Color.Transparent,
-                                0.5f to
-                                    be.alwyapps.watch.ui.Background
-                                        .copy(alpha = 0.8f),
-                                1f to
-                                    be.alwyapps.watch.ui.Background
-                                        .copy(alpha = 0.95f),
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides (if (d.isTv) pageSpec else rowSpec),
+        ) {
+            LazyColumn(Modifier.fillMaxSize(), state = listState) {
+                item(key = "hero") {
+                    // Phones: at least the artwork's height, taller when its content needs it (it
+                    // grew upwards under the back button and onto bright artwork).
+                    Box(Modifier.fillMaxWidth().then(if (d.isTv) Modifier.height(heroH) else Modifier.heightIn(min = heroH))) {
+                        if (item != null) {
+                            RemoteImage(
+                                item.id,
+                                item.backdrop() ?: item.poster(),
+                                1280.dp,
+                                Modifier.matchParentSize().fadeEdges(bottomFrom = 0.5f, leftTo = if (d.isTv) 0.45f else 0f),
+                                background = Color.Transparent,
+                            )
+                        }
+                        // Top: status bar legibility. Bottom: the title and buttons stay readable on
+                        // bright artwork.
+                        Box(
+                            Modifier.matchParentSize().background(
+                                Brush.verticalGradient(
+                                    0f to Color.Black.copy(alpha = 0.5f),
+                                    0.2f to Color.Transparent,
+                                    0.3f to Color.Transparent,
+                                    0.5f to
+                                        be.alwyapps.watch.ui.Background
+                                            .copy(alpha = 0.8f),
+                                    1f to
+                                        be.alwyapps.watch.ui.Background
+                                            .copy(alpha = 0.95f),
+                                ),
                             ),
-                        ),
-                    )
-                    if (item != null) {
-                        Column(
-                            Modifier
-                                .align(Alignment.BottomStart)
-                                .fillMaxWidth(if (d.isTv) 0.75f else 1f)
-                                .padding(horizontal = d.gutter, vertical = if (d.isTv) 24.dp else 8.dp)
-                                // Phones: below the back button and the top of the artwork.
-                                .padding(top = if (d.isTv) 0.dp else heroH * 0.4f),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            if (item.kind == ItemKind.EPISODE) {
-                                // The show first (like Plex): its name or logo, leading to the
-                                // episode's season. The episode's own title comes second.
-                                val sid = item.seriesId
-                                Row(
-                                    Modifier.then(
-                                        if (sid != null) Modifier.clickable { nav.push(Route.Detail(sid, item.seasonId, account)) } else Modifier,
-                                    ),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Box(Modifier.weight(1f, fill = false)) { TitleArt(item, if (d.isTv) 340.dp else 280.dp) }
-                                    if (sid != null) Icon(Icons.ChevronRight, tr("Open the show"), Modifier.size(32.dp), tint = Muted)
+                        )
+                        if (item != null) {
+                            Column(
+                                Modifier
+                                    .align(Alignment.BottomStart)
+                                    .fillMaxWidth(if (d.isTv) 0.75f else 1f)
+                                    .padding(horizontal = d.gutter, vertical = if (d.isTv) 24.dp else 8.dp)
+                                    // Phones: below the back button and the top of the artwork.
+                                    .padding(top = if (d.isTv) 0.dp else heroH * 0.4f),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                if (item.kind == ItemKind.EPISODE) {
+                                    // The show first (like Plex): its name or logo, leading to the
+                                    // episode's season. The episode's own title comes second.
+                                    val sid = item.seriesId
+                                    Row(
+                                        Modifier.then(
+                                            if (sid != null) Modifier.clickable { nav.push(Route.Detail(sid, item.seasonId, account)) } else Modifier,
+                                        ),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Box(Modifier.weight(1f, fill = false)) { TitleArt(item, if (d.isTv) 340.dp else 280.dp) }
+                                        if (sid != null) Icon(Icons.ChevronRight, tr("Open the show"), Modifier.size(32.dp), tint = Muted)
+                                    }
+                                    Text(item.title, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                } else {
+                                    TitleArt(item, if (d.isTv) 340.dp else 300.dp)
                                 }
-                                Text(item.title, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            } else {
-                                TitleArt(item, if (d.isTv) 340.dp else 300.dp)
-                            }
-                            HeroMeta(item)
-                            // What Play starts: this movie/episode, or the show's episode to continue.
-                            val target: Item? = if (playable) item else nextEp
-                            val resumable = target != null && target.user.positionMs > 0u
-                            val at =
-                                target?.let {
-                                    be.alwyapps.watch.player
-                                        .formatTime(it.user.positionMs.toLong())
-                                }
-                            val epLabel =
-                                target?.takeIf { !playable }?.let {
-                                    tr("S{season} · E{episode}", "season" to (it.seasonNumber ?: 1), "episode" to (it.episodeNumber ?: 1))
-                                }
-                            val playLabel: String? =
-                                when {
-                                    target == null -> null
-                                    resumable && epLabel != null -> tr("Resume {episode} from {time}", "episode" to epLabel, "time" to at)
-                                    resumable -> tr("Resume from {time}", "time" to at)
-                                    epLabel != null -> tr("Play {episode}", "episode" to epLabel)
-                                    else -> tr("Play")
-                                }
-                            val playAction: (() -> Unit)? = target?.let { t -> { play(ctx, account, t, fromStart = false) } }
-                            val fromStart: (() -> Unit)? = target?.takeIf { resumable }?.let { t -> { play(ctx, account, t, fromStart = true) } }
-                            // Opens a private room with it (never the player): the host invites, then starts.
-                            val watchTogether: (() -> Unit)? =
-                                target?.takeIf { togetherOn }?.let { t ->
-                                    {
-                                        if (!creatingRoom) {
-                                            creatingRoom = true
-                                            scope.launch {
-                                                try {
-                                                    createRoom(core, nav, account, t.id, t.user.positionMs.toLong())
-                                                } catch (e: be.alwyapps.watch.core.CoreException) {
-                                                    android.widget.Toast
-                                                        .makeText(
-                                                            ctx,
-                                                            be.alwyapps.watch.together
-                                                                .friendly(e),
-                                                            android.widget.Toast.LENGTH_LONG,
-                                                        ).show()
-                                                } finally {
-                                                    creatingRoom = false
+                                HeroMeta(item)
+                                // What Play starts: this movie/episode, or the show's episode to continue.
+                                val target: Item? = if (playable) item else nextEp
+                                val resumable = target != null && target.user.positionMs > 0u
+                                val at =
+                                    target?.let {
+                                        be.alwyapps.watch.player
+                                            .formatTime(it.user.positionMs.toLong())
+                                    }
+                                val epLabel =
+                                    target?.takeIf { !playable }?.let {
+                                        tr("S{season} · E{episode}", "season" to (it.seasonNumber ?: 1), "episode" to (it.episodeNumber ?: 1))
+                                    }
+                                val playLabel: String? =
+                                    when {
+                                        target == null -> null
+                                        resumable && epLabel != null -> tr("Resume {episode} from {time}", "episode" to epLabel, "time" to at)
+                                        resumable -> tr("Resume from {time}", "time" to at)
+                                        epLabel != null -> tr("Play {episode}", "episode" to epLabel)
+                                        else -> tr("Play")
+                                    }
+                                val playAction: (() -> Unit)? = target?.let { t -> { play(ctx, account, t, fromStart = false) } }
+                                val fromStart: (() -> Unit)? = target?.takeIf { resumable }?.let { t -> { play(ctx, account, t, fromStart = true) } }
+                                // Opens a private room with it (never the player): the host invites, then starts.
+                                val watchTogether: (() -> Unit)? =
+                                    target?.takeIf { togetherOn }?.let { t ->
+                                        {
+                                            if (!creatingRoom) {
+                                                creatingRoom = true
+                                                scope.launch {
+                                                    try {
+                                                        createRoom(core, nav, account, t.id, t.user.positionMs.toLong())
+                                                    } catch (e: be.alwyapps.watch.core.CoreException) {
+                                                        android.widget.Toast
+                                                            .makeText(
+                                                                ctx,
+                                                                be.alwyapps.watch.together
+                                                                    .friendly(e),
+                                                                android.widget.Toast.LENGTH_LONG,
+                                                            ).show()
+                                                    } finally {
+                                                        creatingRoom = false
+                                                    }
                                                 }
                                             }
                                         }
                                     }
-                                }
-                            val toggleWatched = {
-                                if (item.kind == ItemKind.SERIES) {
-                                    markAll = item
-                                } else {
-                                    scope.launch {
-                                        // Done: this page and the home's rails show it (bump reloads both).
-                                        runCatching { core.setPlayed(account, item.id, !item.user.played) }
-                                            .onSuccess {
-                                                be.alwyapps.watch.ui.ItemsChanged
-                                                    .bump()
-                                            }.onFailure {
-                                                android.widget.Toast
-                                                    .makeText(ctx, tr("Couldn't change it: {error}", "error" to it.message), android.widget.Toast.LENGTH_LONG)
-                                                    .show()
-                                            }
-                                    }
-                                }
-                                Unit
-                            }
-                            if (d.isTv) {
-                                // Past the column if needed: the focused icon spells out its label.
-                                Row(
-                                    Modifier.wrapContentWidth(Alignment.Start, unbounded = true),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    // Back on this page (from a room left, the trailer…): the button
-                                    // that opened it has the focus again; opened anew, Play.
-                                    if (playLabel != null && playAction != null) {
-                                        ActionButton(
-                                            playLabel,
-                                            playAction,
-                                            Modifier.rememberFocus(focusKey, "play", default = true),
-                                            primary = true,
-                                            icon = Icons.Play,
-                                        )
-                                    }
-                                    fromStart?.let { ActionButton(tr("From start"), it, Modifier.rememberFocus(focusKey, "start")) }
-                                    watchTogether?.let {
-                                        IconAction(
-                                            Icons.Group,
-                                            if (be.alwyapps.watch.together.TogetherSession.seat != null &&
-                                                be.alwyapps.watch.together.TogetherSession
-                                                    .isHost()
-                                            ) {
-                                                tr("Watch in your room")
-                                            } else {
-                                                tr("Watch together")
-                                            },
-                                            it,
-                                            Modifier.rememberFocus(focusKey, "together"),
-                                        )
-                                    }
-                                    if (item.kind == ItemKind.MOVIE || item.kind == ItemKind.SERIES) {
-                                        IconAction(
-                                            if (watchlisted) Icons.BookmarkFilled else Icons.Bookmark,
-                                            if (watchlisted) tr("Remove from my list") else tr("Add to my list"),
-                                            toggleList,
-                                            Modifier.rememberFocus(focusKey, "list"),
-                                            active = watchlisted,
-                                        )
-                                    }
-                                    IconAction(
-                                        Icons.Check,
-                                        when {
-                                            item.kind == ItemKind.SERIES -> tr("Watched or not")
-                                            item.user.played -> tr("Mark unwatched")
-                                            else -> tr("Mark watched")
-                                        },
-                                        toggleWatched,
-                                        Modifier
-                                            .rememberFocus(focusKey, "watched")
-                                            .then(if (item.kind == ItemKind.SERIES) Modifier.focusRequester(markFocus) else Modifier),
-                                        active = item.user.played,
-                                    )
-                                    removeContinue?.let {
-                                        IconAction(
-                                            Icons.Close,
-                                            tr("Remove from Continue watching"),
-                                            it,
-                                            Modifier.rememberFocus(focusKey, "continue"),
-                                        )
-                                    }
-                                }
-                            } else {
-                                // Phones, like Plex: one wide play button, then labelled actions.
-                                if (playLabel != null && playAction != null) {
-                                    ActionButton(playLabel, playAction, Modifier.fillMaxWidth(), primary = true, icon = Icons.Play)
-                                }
-                                Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                                    if (fromStart != null) {
-                                        CaptionAction(tr("From start"), fromStart) {
-                                            Icon(Icons.Refresh, null, Modifier.size(22.dp))
+                                val toggleWatched = {
+                                    if (item.kind == ItemKind.SERIES) {
+                                        markAll = item
+                                    } else {
+                                        scope.launch {
+                                            // Done: this page and the home's rails show it (bump reloads both).
+                                            runCatching { core.setPlayed(account, item.id, !item.user.played) }
+                                                .onSuccess {
+                                                    be.alwyapps.watch.ui.ItemsChanged
+                                                        .bump()
+                                                }.onFailure {
+                                                    android.widget.Toast
+                                                        .makeText(
+                                                            ctx,
+                                                            tr("Couldn't change it: {error}", "error" to it.message),
+                                                            android.widget.Toast.LENGTH_LONG,
+                                                        ).show()
+                                                }
                                         }
                                     }
-                                    watchTogether?.let {
-                                        CaptionAction(tr("Together"), it) { Icon(Icons.Group, null, Modifier.size(22.dp)) }
-                                    }
-                                    if (item.kind == ItemKind.MOVIE || item.kind == ItemKind.SERIES) {
-                                        CaptionAction(if (watchlisted) tr("In my list") else tr("My list"), toggleList, highlighted = watchlisted) {
-                                            Icon(
+                                    Unit
+                                }
+                                if (d.isTv) {
+                                    // Past the column if needed: the focused icon spells out its label.
+                                    Row(
+                                        Modifier.wrapContentWidth(Alignment.Start, unbounded = true),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        // Back on this page (from a room left, the trailer…): the button
+                                        // that opened it has the focus again; opened anew, Play.
+                                        if (playLabel != null && playAction != null) {
+                                            ActionButton(
+                                                playLabel,
+                                                playAction,
+                                                Modifier.rememberFocus(focusKey, "play", default = true),
+                                                primary = true,
+                                                icon = Icons.Play,
+                                            )
+                                        }
+                                        fromStart?.let { ActionButton(tr("From start"), it, Modifier.rememberFocus(focusKey, "start")) }
+                                        watchTogether?.let {
+                                            IconAction(
+                                                Icons.Group,
+                                                if (be.alwyapps.watch.together.TogetherSession.seat != null &&
+                                                    be.alwyapps.watch.together.TogetherSession
+                                                        .isHost()
+                                                ) {
+                                                    tr("Watch in your room")
+                                                } else {
+                                                    tr("Watch together")
+                                                },
+                                                it,
+                                                Modifier.rememberFocus(focusKey, "together"),
+                                            )
+                                        }
+                                        if (item.kind == ItemKind.MOVIE || item.kind == ItemKind.SERIES) {
+                                            IconAction(
                                                 if (watchlisted) Icons.BookmarkFilled else Icons.Bookmark,
-                                                null,
-                                                Modifier.size(22.dp),
-                                                tint = if (watchlisted) Color.Black else OnSurface,
+                                                if (watchlisted) tr("Remove from my list") else tr("Add to my list"),
+                                                toggleList,
+                                                Modifier.rememberFocus(focusKey, "list"),
+                                                active = watchlisted,
+                                            )
+                                        }
+                                        IconAction(
+                                            Icons.Check,
+                                            when {
+                                                item.kind == ItemKind.SERIES -> tr("Watched or not")
+                                                item.user.played -> tr("Mark unwatched")
+                                                else -> tr("Mark watched")
+                                            },
+                                            toggleWatched,
+                                            Modifier
+                                                .rememberFocus(focusKey, "watched")
+                                                .then(if (item.kind == ItemKind.SERIES) Modifier.focusRequester(markFocus) else Modifier),
+                                            active = item.user.played,
+                                        )
+                                        removeContinue?.let {
+                                            IconAction(
+                                                Icons.Close,
+                                                tr("Remove from Continue watching"),
+                                                it,
+                                                Modifier.rememberFocus(focusKey, "continue"),
                                             )
                                         }
                                     }
-                                    CaptionAction(if (item.user.played) tr("Watched") else tr("Mark watched"), toggleWatched, highlighted = item.user.played) {
-                                        Icon(Icons.Check, null, Modifier.size(22.dp), tint = if (item.user.played) Color.Black else OnSurface)
+                                } else {
+                                    // Phones, like Plex: one wide play button, then labelled actions.
+                                    if (playLabel != null && playAction != null) {
+                                        ActionButton(playLabel, playAction, Modifier.fillMaxWidth(), primary = true, icon = Icons.Play)
                                     }
-                                    removeContinue?.let {
-                                        CaptionAction(tr("Remove from Continue"), it) { Icon(Icons.Close, null, Modifier.size(22.dp)) }
+                                    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                        if (fromStart != null) {
+                                            CaptionAction(tr("From start"), fromStart) {
+                                                Icon(Icons.Refresh, null, Modifier.size(22.dp))
+                                            }
+                                        }
+                                        watchTogether?.let {
+                                            CaptionAction(tr("Together"), it) { Icon(Icons.Group, null, Modifier.size(22.dp)) }
+                                        }
+                                        if (item.kind == ItemKind.MOVIE || item.kind == ItemKind.SERIES) {
+                                            CaptionAction(if (watchlisted) tr("In my list") else tr("My list"), toggleList, highlighted = watchlisted) {
+                                                Icon(
+                                                    if (watchlisted) Icons.BookmarkFilled else Icons.Bookmark,
+                                                    null,
+                                                    Modifier.size(22.dp),
+                                                    tint = if (watchlisted) Color.Black else OnSurface,
+                                                )
+                                            }
+                                        }
+                                        CaptionAction(
+                                            if (item.user.played) tr("Watched") else tr("Mark watched"),
+                                            toggleWatched,
+                                            highlighted = item.user.played,
+                                        ) {
+                                            Icon(Icons.Check, null, Modifier.size(22.dp), tint = if (item.user.played) Color.Black else OnSurface)
+                                        }
+                                        removeContinue?.let {
+                                            CaptionAction(tr("Remove from Continue"), it) { Icon(Icons.Close, null, Modifier.size(22.dp)) }
+                                        }
+                                        when (item.kind) {
+                                            ItemKind.MOVIE -> DownloadAction(item, dls[item.id], toggle = true) {}
+                                            // Episode or show: the sheet (this one, a season, the show, next N).
+                                            ItemKind.EPISODE -> DownloadAction(item, dls[item.id], toggle = false) { sheet = true }
+                                            ItemKind.SERIES ->
+                                                SeriesDownloadAction(
+                                                    item,
+                                                    dls.values.filter { it.episode?.seriesId == item.id },
+                                                ) { sheet = true }
+                                            else -> {}
+                                        }
                                     }
-                                    when (item.kind) {
-                                        ItemKind.MOVIE -> DownloadAction(item, dls[item.id], toggle = true) {}
-                                        // Episode or show: the sheet (this one, a season, the show, next N).
-                                        ItemKind.EPISODE -> DownloadAction(item, dls[item.id], toggle = false) { sheet = true }
-                                        ItemKind.SERIES -> SeriesDownloadAction(item, dls.values.filter { it.episode?.seriesId == item.id }) { sheet = true }
-                                        else -> {}
+                                }
+                                // Version, audio and subtitles of what Play starts (like Plex), and file info.
+                                target?.let { t -> TrackPills(account, t) }
+                                target?.remaining()?.let { left ->
+                                    Text(left, style = MaterialTheme.typography.bodySmall, color = Muted)
+                                }
+                                // Phones: under the buttons. TV: first below (the hero has a fixed height).
+                                if (!d.isTv) upNext?.takeIf { watchedMovie }?.let { UpNextAction(it) }
+                            }
+                        }
+                        if (!d.isTv) {
+                            IconAction(
+                                Icons.Back,
+                                tr("Back"),
+                                { nav.pop() },
+                                Modifier.align(Alignment.TopStart).statusBarsPadding().padding(12.dp),
+                            )
+                        }
+                    }
+                }
+                res.error?.let { msg -> item { ErrorBanner(msg) { res.reload() } } }
+                if (item != null) {
+                    item(key = "overview") {
+                        Column(
+                            Modifier.padding(horizontal = d.gutter, vertical = 12.dp).fillMaxWidth(if (d.isTv) 0.6f else 1f),
+                            verticalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            if (d.isTv) upNext?.takeIf { watchedMovie }?.let { UpNextAction(it) }
+                            item.overview?.let { Overview(item.title, it) }
+                            if (item.genres.isNotEmpty()) {
+                                androidx.compose.foundation.layout.FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    for (g in item.genres.take(5)) Chip(g)
+                                }
+                            }
+                            // About the title rather than actions on it: the trailer and the saga.
+                            if (playTrailer != null || saga != null) {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    playTrailer?.let { ActionButton(tr("Trailer"), it, Modifier.rememberFocus(focusKey, "trailer"), icon = Icons.Movie) }
+                                    saga?.let { c ->
+                                        ActionButton(sagaLabel(c.name), { nav.push(Route.SeerrSaga(c.id, c.name)) }, icon = Icons.Library)
                                     }
                                 }
                             }
-                            // Version, audio and subtitles of what Play starts (like Plex), and file info.
-                            target?.let { t -> TrackPills(account, t) }
-                            target?.remaining()?.let { left ->
-                                Text(left, style = MaterialTheme.typography.bodySmall, color = Muted)
+                            if (keepOn && keepKnown) {
+                                KeepPanel(item.id, keepEntry, { core.keepEntry(item) }) { keepEntry = it }
                             }
-                            // Phones: under the buttons. TV: first below (the hero has a fixed height).
-                            if (!d.isTv) upNext?.takeIf { watchedMovie }?.let { UpNextAction(it) }
-                        }
-                    }
-                    if (!d.isTv) {
-                        IconAction(
-                            Icons.Back,
-                            tr("Back"),
-                            { nav.pop() },
-                            Modifier.align(Alignment.TopStart).statusBarsPadding().padding(12.dp),
-                        )
-                    }
-                }
-            }
-            res.error?.let { msg -> item { ErrorBanner(msg) { res.reload() } } }
-            if (item != null) {
-                item(key = "overview") {
-                    Column(
-                        Modifier.padding(horizontal = d.gutter, vertical = 12.dp).fillMaxWidth(if (d.isTv) 0.6f else 1f),
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        if (d.isTv) upNext?.takeIf { watchedMovie }?.let { UpNextAction(it) }
-                        item.overview?.let { Overview(item.title, it) }
-                        if (item.genres.isNotEmpty()) {
-                            androidx.compose.foundation.layout.FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                for (g in item.genres.take(5)) Chip(g)
-                            }
-                        }
-                        // About the title rather than actions on it: the trailer and the saga.
-                        if (playTrailer != null || saga != null) {
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                playTrailer?.let { ActionButton(tr("Trailer"), it, Modifier.rememberFocus(focusKey, "trailer"), icon = Icons.Movie) }
-                                saga?.let { c ->
-                                    ActionButton(sagaLabel(c.name), { nav.push(Route.SeerrSaga(c.id, c.name)) }, icon = Icons.Library)
+                            // "Directed by …", like Plex.
+                            people
+                                .filter { it.kind == be.alwyapps.watch.core.media.PersonKind.DIRECTOR }
+                                .take(2)
+                                .takeIf { it.isNotEmpty() }
+                                ?.let { dirs ->
+                                    Text(
+                                        tr("Directed by {names}", "names" to dirs.joinToString(", ") { it.name }),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Muted,
+                                    )
                                 }
+                        }
+                    }
+                    if (item.kind == ItemKind.SERIES && shownSeason != null) {
+                        item(key = "seasons") {
+                            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides rowSpec) {
+                                SeasonPicker(
+                                    seasonList,
+                                    shownSeason,
+                                    onMark = { markAll = it },
+                                    markFocus = seasonMarkFocus,
+                                    onMore = if (canRequestMore) ({ requestingSeasons = true }) else null,
+                                    moreFocus = moreFocus,
+                                    direct = moreDirect,
+                                ) { pickedSeason = it.id }
                             }
                         }
-                        if (keepOn && keepKnown) {
-                            KeepPanel(item.id, keepEntry, { core.keepEntry(item) }) { keepEntry = it }
+                        item(key = "eps-top") { Spacer(Modifier.height(7.dp)) }
+                        items(episodes?.value.orEmpty(), key = { "ep:" + it.id }) { ep ->
+                            EpisodeRow(ep, dls[ep.id]) { episodeMenu = ep }
                         }
-                        // "Directed by …", like Plex.
-                        people
-                            .filter { it.kind == be.alwyapps.watch.core.media.PersonKind.DIRECTOR }
-                            .take(2)
-                            .takeIf { it.isNotEmpty() }
-                            ?.let { dirs ->
-                                Text(
-                                    tr("Directed by {names}", "names" to dirs.joinToString(", ") { it.name }),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Muted,
-                                )
+                        item(key = "eps-end") { Spacer(Modifier.height(7.dp)) }
+                    }
+                    val cast = people.filter { it.kind == be.alwyapps.watch.core.media.PersonKind.ACTOR }.take(20)
+                    if (cast.isNotEmpty()) {
+                        item(key = "cast") {
+                            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides rowSpec) {
+                                CastRow(cast)
                             }
+                        }
                     }
                 }
-                if (item.kind == ItemKind.SERIES && shownSeason != null) {
-                    item(key = "seasons") {
-                        SeasonPicker(
-                            seasonList,
-                            shownSeason,
-                            onMark = { markAll = it },
-                            markFocus = seasonMarkFocus,
-                            onMore = if (canRequestMore) ({ requestingSeasons = true }) else null,
-                            moreFocus = moreFocus,
-                            direct = moreDirect,
-                        ) { pickedSeason = it.id }
-                    }
-                    item(key = "eps-top") { Spacer(Modifier.height(7.dp)) }
-                    items(episodes?.value.orEmpty(), key = { "ep:" + it.id }) { ep ->
-                        EpisodeRow(ep, dls[ep.id]) { episodeMenu = ep }
-                    }
-                    item(key = "eps-end") { Spacer(Modifier.height(7.dp)) }
-                }
-                val cast = people.filter { it.kind == be.alwyapps.watch.core.media.PersonKind.ACTOR }.take(20)
-                if (cast.isNotEmpty()) item(key = "cast") { CastRow(cast) }
+                item { Spacer(Modifier.height(40.dp)) }
             }
-            item { Spacer(Modifier.height(40.dp)) }
         }
+    }
+}
+
+/**
+ * A TV page's scrolling: back to the very top when the focused element fits on screen with the
+ * page there (nothing cut off at the top for the buttons under the artwork); otherwise none when
+ * it is already in full view, else the focused element a third from the top (as Android TV does).
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private class TopFirstScrollSpec(
+    private val list: androidx.compose.foundation.lazy.LazyListState,
+) : androidx.compose.foundation.gestures.BringIntoViewSpec {
+    override fun calculateScrollDistance(
+        offset: Float,
+        size: Float,
+        containerSize: Float,
+    ): Float {
+        val scrolled = if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset.toFloat() else null
+        if (scrolled != null && offset + scrolled + size <= containerSize) return -scrolled
+        if (offset >= 0f && offset + size <= containerSize) return 0f
+        return offset - containerSize * 0.3f
     }
 }
 
