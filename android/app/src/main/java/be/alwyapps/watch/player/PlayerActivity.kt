@@ -904,6 +904,7 @@ class PlayerActivity : ComponentActivity() {
             previousStartMs = adj.previous?.let(::resumeAt) ?: 0L
             ui.hasNext = nextEpisodeId != null
             ui.hasPrevious = previousEpisodeId != null
+            if (adj.next != null || adj.previous != null) ui.episode = true
         }
     }
 
@@ -2067,6 +2068,7 @@ class PlayerActivity : ComponentActivity() {
 
     private fun showItem(item: be.alwyapps.watch.core.media.Item) {
         val series = item.seriesId
+        ui.episode = item.kind == ItemKind.EPISODE
         pageRoute =
             if (item.kind == ItemKind.EPISODE && series != null) {
                 be.alwyapps.watch.ui.Route
