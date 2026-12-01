@@ -69,7 +69,8 @@ struct PosterCard: View {
                 }
                 .overlay(alignment: .bottom) { ProgressLine(progress: item.progress).padding(8) }
                 .overlay(alignment: .topTrailing) {
-                    if item.user.played {
+                    // Rewatching (a position): the progress line only, not the watched check.
+                    if item.user.played && item.progress == nil {
                         Image(systemName: "checkmark.circle.fill")
                             .foregroundStyle(Palette.accent, Color.black.opacity(0.6))
                             .padding(6)

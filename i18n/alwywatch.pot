@@ -545,6 +545,7 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
+#: ios/AlwyWatch/Remote.swift
 msgid "+ shows them later"
 msgstr ""
 
@@ -556,27 +557,33 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
+#: ios/AlwyWatch/Remote.swift
 msgid "Not available with tunneled playback: turn it off in Settings → Playback"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
+#: ios/AlwyWatch/Remote.swift
 msgid "+ plays the sound later"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+#: ios/AlwyWatch/Remote.swift
 msgid "{n} ms"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+#: ios/AlwyWatch/Remote.swift
 msgid "{n} s"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+#: ios/AlwyWatch/Remote.swift
 msgid "Earlier"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+#: ios/AlwyWatch/Remote.swift
 msgid "Later"
 msgstr ""
 
@@ -4131,6 +4138,7 @@ msgid "This TV isn't there anymore: AlwyWatch was closed on it."
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
+#: ios/AlwyWatch/Remote.swift
 msgid "Nothing playing. Browse the TV from here, or pick a title, then Play and this TV."
 msgstr ""
 
@@ -4153,22 +4161,27 @@ msgid "Forward 30 seconds"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
+#: ios/AlwyWatch/Remote.swift
 msgid "Up"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
+#: ios/AlwyWatch/Remote.swift
 msgid "Down"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
+#: ios/AlwyWatch/Remote.swift
 msgid "Left"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
+#: ios/AlwyWatch/Remote.swift
 msgid "Right"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
+#: ios/AlwyWatch/Remote.swift
 msgid "OK"
 msgstr ""
 
