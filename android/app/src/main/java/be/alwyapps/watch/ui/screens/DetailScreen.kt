@@ -1581,7 +1581,8 @@ private fun EpisodeRow(
                                 .background(Accent),
                         )
                     }
-                    if (ep.user.played) {
+                    // Rewatching (a position): the progress bar only, not the watched check.
+                    if (ep.user.played && ep.progress() == null) {
                         Icon(
                             Icons.Check,
                             tr("Watched"),

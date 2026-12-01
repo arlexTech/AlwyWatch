@@ -475,7 +475,8 @@ fun PosterCard(
             RemoteImage(item.id, item.poster(), width, Modifier.fillMaxWidth().aspectRatio(2f / 3f), contentDescription = item.title)
             ItemServerBadge(item)
             item.progress()?.let { ProgressBar(it, Modifier.align(Alignment.BottomCenter).padding(8.dp)) }
-            if (item.user.played) {
+            // Rewatching (a position): the progress bar only, not the watched check.
+            if (item.user.played && item.progress() == null) {
                 Box(
                     Modifier
                         .align(Alignment.TopEnd)
