@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package be.alwyapps.watch.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,8 +12,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -29,11 +33,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.repeatOnLifecycle
 import be.alwyapps.watch.core.CoreException
 import be.alwyapps.watch.core.keep.RemoteAction
+import be.alwyapps.watch.core.keep.RemoteKey
 import be.alwyapps.watch.core.keep.RemoteState
 import be.alwyapps.watch.player.formatTime
 import be.alwyapps.watch.remote.RemotePhone
@@ -163,6 +169,12 @@ fun RemoteScreen(deviceId: String?) {
         scope.launch { runCatching { core.remoteControl(id, action, position, index) } }
     }
 
+    // Keys go one after the other, in the order pressed.
+    val keys = remember(id) { kotlinx.coroutines.channels.Channel<RemoteKey>(kotlinx.coroutines.channels.Channel.UNLIMITED) }
+    LaunchedEffect(id) {
+        for (k in keys) runCatching { core.remoteKey(id, k) }
+    }
+
     fun offset(
         audio: Boolean,
         ms: Int,
@@ -198,7 +210,13 @@ fun RemoteScreen(deviceId: String?) {
             else -> {
                 r.error?.let { Text(it, color = Accent) }
                 if (r.title.isEmpty()) {
-                    Text(tr("Nothing playing. Pick a title, then Play and this TV."), color = Muted)
+                    if (r.keys) {
+                        // Nothing plays: a remote for the TV's menus, like Google TV's.
+                        Text(tr("Nothing playing. Browse the TV from here, or pick a title, then Play and this TV."), color = Muted)
+                        RemoteKeypad { key -> keys.trySend(key) }
+                    } else {
+                        Text(tr("Nothing playing. Pick a title, then Play and this TV."), color = Muted)
+                    }
                 } else {
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         RemotePoster(r.serverId, r.itemId)
@@ -417,6 +435,87 @@ private fun RemotePoster(
                         .RoundedCornerShape(8.dp),
                 ),
         )
+    }
+}
+
+/** The D-pad (arrows around OK), then Back and Home, as on a TV remote. */
+@Composable
+private fun RemoteKeypad(onKey: (RemoteKey) -> Unit) {
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val press: (RemoteKey) -> Unit = {
+        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+        onKey(it)
+    }
+    Column(
+        Modifier.fillMaxWidth().padding(top = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(28.dp),
+    ) {
+        androidx.compose.foundation.layout.Box(
+            Modifier
+                .size(264.dp)
+                .clip(CircleShape)
+                .background(be.alwyapps.watch.ui.SurfaceColor),
+        ) {
+            KeyArrow(Icons.ChevronUp, tr("Up"), Alignment.TopCenter, 0f) { press(RemoteKey.UP) }
+            KeyArrow(Icons.ChevronDown, tr("Down"), Alignment.BottomCenter, 0f) { press(RemoteKey.DOWN) }
+            KeyArrow(Icons.ChevronRight, tr("Left"), Alignment.CenterStart, 180f) { press(RemoteKey.LEFT) }
+            KeyArrow(Icons.ChevronRight, tr("Right"), Alignment.CenterEnd, 0f) { press(RemoteKey.RIGHT) }
+            androidx.compose.foundation.layout.Box(
+                Modifier
+                    .align(Alignment.Center)
+                    .size(104.dp)
+                    .clip(CircleShape)
+                    .background(be.alwyapps.watch.ui.SurfaceHigh)
+                    .clickable { press(RemoteKey.OK) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(tr("OK"), style = MaterialTheme.typography.titleMedium)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(48.dp)) {
+            KeyButton(Icons.Back, tr("Back")) { press(RemoteKey.BACK) }
+            KeyButton(Icons.Home, tr("Home")) { press(RemoteKey.HOME) }
+        }
+    }
+}
+
+/** One arrow of the D-pad: a large touch area on its side of the circle. */
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.KeyArrow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    at: Alignment,
+    turn: Float,
+    onClick: () -> Unit,
+) {
+    androidx.compose.foundation.layout.Box(
+        Modifier
+            .align(at)
+            .size(80.dp)
+            .clip(CircleShape)
+            .clickable(onClickLabel = label, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.material3.Icon(icon, label, Modifier.size(36.dp).rotate(turn))
+    }
+}
+
+@Composable
+private fun KeyButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
+    androidx.compose.foundation.layout.Box(
+        Modifier
+            .size(64.dp)
+            .clip(CircleShape)
+            .background(be.alwyapps.watch.ui.SurfaceColor)
+            .clickable(onClickLabel = label, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.material3.Icon(icon, label, Modifier.size(28.dp))
     }
 }
 

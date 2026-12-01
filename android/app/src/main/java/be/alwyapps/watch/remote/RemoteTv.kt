@@ -40,6 +40,9 @@ object RemoteTv {
     private var core: AlwyWatch? = null
     private var context: Context? = null
 
+    /** The AlwyWatch screen in front (the phone's keys go there). */
+    private var front: java.lang.ref.WeakReference<android.app.Activity>? = null
+
     /** What the player said last (sent again with each report, and cleared when it closes). */
     @Volatile private var last: RemoteReport? = null
     private val sending = kotlinx.coroutines.sync.Mutex()
@@ -50,6 +53,7 @@ object RemoteTv {
         core: AlwyWatch?,
     ) {
         context = ctx.applicationContext
+        if (ctx is android.app.Activity) front = java.lang.ref.WeakReference(ctx)
         if (core != null) this.core = core
         started++
         ensure()
@@ -86,8 +90,11 @@ object RemoteTv {
         }
     }
 
+    /** Nothing plays: the phone shows its D-pad for this TV's menus. */
+    private fun idle(error: String? = null) = RemoteReport("", null, null, null, false, false, 0, 0, emptyList(), emptyList(), null, null, error, keys = true)
+
     /** The player closed. */
-    fun stopped() = report(RemoteReport("", null, null, null, false, false, 0, 0, emptyList(), emptyList(), null, null, null))
+    fun stopped() = report(idle())
 
     /** "Living room TV": the name set in the TV's settings, else its model. */
     private fun deviceName(ctx: Context): String =
@@ -118,6 +125,8 @@ object RemoteTv {
                     failures = 0
                     // The first answer only says where the queue stands: nothing old is replayed.
                     val fresh = after != 0uL
+                    // Just there (again): the phones learn it takes keys while nothing plays.
+                    if (!fresh && last?.title.isNullOrEmpty()) report(last ?: idle(), force = true)
                     after = r.lastSeq
                     if (fresh) r.commands.forEach { take(c, ctx, it) }
                 }
@@ -129,6 +138,10 @@ object RemoteTv {
         ctx: Context,
         cmd: RemoteCommand,
     ) {
+        if (cmd.action == RemoteAction.KEY) {
+            cmd.key?.let { press(ctx, it) }
+            return
+        }
         if (cmd.action != RemoteAction.PLAY) {
             commandFlow.tryEmit(cmd)
             return
@@ -157,6 +170,7 @@ object RemoteTv {
                     null,
                     be.alwyapps.watch.ui
                         .tr("Not on this TV's servers"),
+                    keys = true,
                 ),
             )
             return
@@ -173,5 +187,39 @@ object RemoteTv {
                 .intent(ctx, play.accountId, play.itemId, start)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
+    }
+
+    /**
+     * A key from the phone, as if pressed on the TV's remote in the AlwyWatch screen in front
+     * (down then up, so Back acts on its release like a real press). Home leaves to the TV's
+     * home screen.
+     */
+    private fun press(
+        ctx: Context,
+        key: be.alwyapps.watch.core.keep.RemoteKey,
+    ) {
+        val code =
+            when (key) {
+                be.alwyapps.watch.core.keep.RemoteKey.UP -> android.view.KeyEvent.KEYCODE_DPAD_UP
+                be.alwyapps.watch.core.keep.RemoteKey.DOWN -> android.view.KeyEvent.KEYCODE_DPAD_DOWN
+                be.alwyapps.watch.core.keep.RemoteKey.LEFT -> android.view.KeyEvent.KEYCODE_DPAD_LEFT
+                be.alwyapps.watch.core.keep.RemoteKey.RIGHT -> android.view.KeyEvent.KEYCODE_DPAD_RIGHT
+                be.alwyapps.watch.core.keep.RemoteKey.OK -> android.view.KeyEvent.KEYCODE_DPAD_CENTER
+                be.alwyapps.watch.core.keep.RemoteKey.BACK -> android.view.KeyEvent.KEYCODE_BACK
+                be.alwyapps.watch.core.keep.RemoteKey.HOME -> {
+                    ctx.startActivity(
+                        Intent(Intent.ACTION_MAIN)
+                            .addCategory(Intent.CATEGORY_HOME)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                    return
+                }
+                be.alwyapps.watch.core.keep.RemoteKey.UNKNOWN -> return
+            }
+        val activity = front?.get()?.takeIf { !it.isFinishing && !it.isDestroyed } ?: return
+        val t = android.os.SystemClock.uptimeMillis()
+        val src = android.view.InputDevice.SOURCE_DPAD
+        activity.dispatchKeyEvent(android.view.KeyEvent(t, t, android.view.KeyEvent.ACTION_DOWN, code, 0, 0, -1, 0, 0, src))
+        activity.dispatchKeyEvent(android.view.KeyEvent(t, t + 1, android.view.KeyEvent.ACTION_UP, code, 0, 0, -1, 0, 0, src))
     }
 }

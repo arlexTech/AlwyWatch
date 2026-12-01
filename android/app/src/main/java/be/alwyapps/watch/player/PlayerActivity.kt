@@ -1513,6 +1513,7 @@ class PlayerActivity : ComponentActivity() {
             be.alwyapps.watch.core.keep.RemoteAction.AUDIO_OFFSET ->
                 cmd.offsetMs?.takeIf { !ui.tunneling }?.let { changeOffsets(ui.offsets.copy(audioMs = it)) }
             be.alwyapps.watch.core.keep.RemoteAction.PLAY,
+            be.alwyapps.watch.core.keep.RemoteAction.KEY,
             be.alwyapps.watch.core.keep.RemoteAction.UNKNOWN,
             -> {}
         }

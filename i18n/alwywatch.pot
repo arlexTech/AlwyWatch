@@ -160,32 +160,32 @@ msgid "This device can't decode this file: using the server's converted version"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerActivity.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
 #: desktop/src/player.rs
-#: web/src/player.rs
 msgid "Skip credits"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerActivity.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
 #: desktop/src/player.rs
-#: web/src/player.rs
 msgid "Skip intro"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerActivity.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
 #: desktop/src/player.rs
-#: web/src/player.rs
 msgid "Skip recap"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerActivity.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
 #: desktop/src/player.rs
-#: web/src/player.rs
 msgid "Skip preview"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerActivity.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
 #: desktop/src/player.rs
-#: web/src/player.rs
 msgid "Skip ad"
 msgstr ""
 
@@ -390,14 +390,14 @@ msgid "Picture in picture"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
 #: web/src/player.rs
-#: desktop/ui/app.slint
 msgid "Previous episode"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
 #: web/src/player.rs
-#: desktop/ui/app.slint
 msgid "Next episode"
 msgstr ""
 
@@ -538,25 +538,29 @@ msgid "Timing"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
 #: web/src/player.rs
-#: desktop/ui/app.slint
 msgid "Subtitle offset"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
 msgid "+ shows them later"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
 #: desktop/ui/app.slint
 msgid "Audio offset"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
 msgid "Not available with tunneled playback: turn it off in Settings → Playback"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/player/PlayerControls.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
 msgid "+ plays the sound later"
 msgstr ""
 
@@ -877,8 +881,8 @@ msgid "Search"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/Scaffold.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
-#: web/src/main.rs
 msgid "Home"
 msgstr ""
 
@@ -1060,8 +1064,8 @@ msgid "This is how others see you"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AccountProfile.kt
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
 #: web/src/profile.rs
-#: desktop/ui/app.slint
 msgid "Skip"
 msgstr ""
 
@@ -4121,6 +4125,10 @@ msgid "This TV isn't there anymore: AlwyWatch was closed on it."
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
+msgid "Nothing playing. Browse the TV from here, or pick a title, then Play and this TV."
+msgstr ""
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
 #: desktop/src/app/remote.rs
 #: ios/AlwyWatch/Remote.swift
 msgid "Nothing playing. Pick a title, then Play and this TV."
@@ -4136,6 +4144,26 @@ msgstr ""
 #: desktop/ui/app.slint
 #: ios/AlwyWatch/Remote.swift
 msgid "Forward 30 seconds"
+msgstr ""
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
+msgid "Up"
+msgstr ""
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
+msgid "Down"
+msgstr ""
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
+msgid "Left"
+msgstr ""
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
+msgid "Right"
+msgstr ""
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
+msgid "OK"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
