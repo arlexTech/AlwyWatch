@@ -155,7 +155,8 @@ fun LibraryScreen(
     val core = LocalCore.current
     val account = LocalAccount.current
     val d = LocalDimens.current
-    val tabKey = "ui.libtab.$account.$id"
+    // "See all" of Recently added has its own: Back from it finds the library's tab as it was.
+    val tabKey = "ui.libtab.$account.$id" + if (recent) ".recent" else ""
     // Opened anew (menu, home): Recommended, focus on it. Back from a title or a category:
     // the tab (and the focused title) it was on.
     val nav = LocalNavigator.current

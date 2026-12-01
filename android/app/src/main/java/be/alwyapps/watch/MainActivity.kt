@@ -425,7 +425,11 @@ private fun Root(core: AlwyWatch) {
                                 Route.SeerrConnect -> SeerrConnectScreen(onDone = { nav.pop() })
                                 // Combined home: a page of another account's server runs as that account.
                                 is Route.Library ->
-                                    CompositionLocalProvider(LocalAccount provides (r.account ?: acct)) { LibraryScreen(r.id, r.title, r.recent) }
+                                    CompositionLocalProvider(LocalAccount provides (r.account ?: acct)) {
+                                        // Its own state per route: "Recently added → See all" opens the
+                                        // same library again, newest first, over the one it came from.
+                                        androidx.compose.runtime.key(r) { LibraryScreen(r.id, r.title, r.recent) }
+                                    }
                                 Route.ContinueWatching ->
                                     be.alwyapps.watch.ui.screens
                                         .ContinueWatchingScreen()

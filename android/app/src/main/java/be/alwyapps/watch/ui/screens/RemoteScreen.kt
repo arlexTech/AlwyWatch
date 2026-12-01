@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.repeatOnLifecycle
@@ -49,6 +51,7 @@ import be.alwyapps.watch.ui.Muted
 import be.alwyapps.watch.ui.PageTitle
 import be.alwyapps.watch.ui.Route
 import be.alwyapps.watch.ui.Value
+import be.alwyapps.watch.ui.poster
 import be.alwyapps.watch.ui.tr
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -197,10 +200,13 @@ fun RemoteScreen(deviceId: String?) {
                 if (r.title.isEmpty()) {
                     Text(tr("Nothing playing. Pick a title, then Play and this TV."), color = Muted)
                 } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(r.title, style = MaterialTheme.typography.headlineSmall)
-                        r.subtitle?.let { Text(it, color = Muted, style = MaterialTheme.typography.bodyMedium) }
-                        if (r.loading) Text(tr("Loading…"), color = Muted, style = MaterialTheme.typography.bodySmall)
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        RemotePoster(r.serverId, r.itemId)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(r.title, style = MaterialTheme.typography.headlineSmall)
+                            r.subtitle?.let { Text(it, color = Muted, style = MaterialTheme.typography.bodyMedium) }
+                            if (r.loading) Text(tr("Loading…"), color = Muted, style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                     val duration = r.durationMs.coerceAtLeast(1)
                     Column {
@@ -367,6 +373,50 @@ fun RemoteScreen(deviceId: String?) {
                 )
             }
         else -> {}
+    }
+}
+
+/**
+ * The poster of what the TV plays (an episode: its show's), beside its title: when this phone
+ * is signed in to the TV's server (from the cache, else asked once); nothing otherwise.
+ */
+@Composable
+private fun RemotePoster(
+    serverId: String?,
+    itemId: String?,
+) {
+    if (serverId == null || itemId == null) return
+    val core = LocalCore.current
+    var found by remember(serverId, itemId) { mutableStateOf<Pair<String, be.alwyapps.watch.core.media.Item>?>(null) }
+    LaunchedEffect(serverId, itemId) {
+        found =
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val account = runCatching { core.accounts().firstOrNull { it.serverId == serverId }?.id }.getOrNull()
+                if (account == null) {
+                    null
+                } else {
+                    val item =
+                        runCatching { core.cachedItem(account, itemId)?.item }.getOrNull()
+                            ?: runCatching { core.refreshItem(account, itemId, false).item }.getOrNull()
+                    item?.let { account to it }
+                }
+            }
+    }
+    val (account, item) = found ?: return
+    val ref = item.poster() ?: return
+    androidx.compose.runtime.CompositionLocalProvider(be.alwyapps.watch.ui.LocalAccount provides account) {
+        be.alwyapps.watch.ui.RemoteImage(
+            item.id,
+            ref,
+            88.dp,
+            Modifier
+                .width(88.dp)
+                .aspectRatio(2f / 3f)
+                .clip(
+                    androidx.compose.foundation.shape
+                        .RoundedCornerShape(8.dp),
+                ),
+        )
     }
 }
 
