@@ -1048,6 +1048,12 @@ class PlayerActivity : ComponentActivity() {
                     },
                 playMethod = if (transcoding) PlayMethod.TRANSCODE else PlayMethod.DIRECT,
             )
+        if (event == PlaybackEvent.STOP) {
+            // Continue watching shows it at once, without waiting for the server.
+            runCatching { core.noteStop(account, report) }
+            be.alwyapps.watch.ui.ItemsChanged
+                .bumpLocal()
+        }
         return services.scope.launch { runCatching { core.reportProgress(account, report) } }
     }
 

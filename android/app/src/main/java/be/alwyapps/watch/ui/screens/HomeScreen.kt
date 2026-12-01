@@ -131,6 +131,9 @@ fun HomeScreen() {
     // Watched state changed from an item's menu: the rails follow.
     val changed = be.alwyapps.watch.ui.ItemsChanged.version
     LaunchedEffect(changed) { if (changed > 0) reload() }
+    // The player stopped: its place shows at once from the cache (the server's answer follows).
+    val local = be.alwyapps.watch.ui.ItemsChanged.local
+    LaunchedEffect(local) { if (local > 0) homes.forEach { it.showCached() } }
     // "Fully drawn" = rails on screen (from cache or network), for startup benchmarks.
     androidx.activity.compose.ReportDrawnWhen { merged != null || error != null }
     androidx.compose.runtime.CompositionLocalProvider(
