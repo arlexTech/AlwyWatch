@@ -371,7 +371,7 @@ struct GridPoster: View {
                 .clipShape(RoundedRectangle(cornerRadius: 10))
                 .overlay(alignment: .bottom) { ProgressLine(progress: item.progress).padding(8) }
                 .overlay(alignment: .topTrailing) {
-                    if item.user.played {
+                    if item.user.played && item.progress == nil {
                         Image(systemName: "checkmark.circle.fill")
                             .foregroundStyle(Palette.accent, Color.black.opacity(0.6))
                             .padding(6)

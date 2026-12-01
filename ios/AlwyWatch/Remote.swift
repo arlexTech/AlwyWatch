@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import AVFoundation
+import MediaPlayer
 import SwiftUI
+import UIKit
 
 /// Play on the TV, the phone side (docs/keep-protocol.md "Play on the TV"), as on Android: my
 /// TVs with AlwyWatch open (asked every 20 s while the app is in front), Play asking "This
@@ -167,6 +170,19 @@ private struct RemoteControls: View {
     @State private var dragging: Double?
     @State private var clock = RemoteClock()
     @State private var playing = false
+    @StateObject private var volume = VolumeButtons()
+    /// Offsets changed here, until the TV reports them (sent once taps stop).
+    @State private var subOffset: Int32?
+    @State private var audioOffset: Int32?
+    @State private var offsetJob: Task<Void, Never>?
+    @State private var editing: OffsetKind?
+    /// Keys go one after the other, in the order pressed.
+    @State private var keyQueue: Task<Void, Never>?
+
+    enum OffsetKind: String, Identifiable {
+        case subtitles, audio
+        var id: String { rawValue }
+    }
 
     var body: some View {
         ScrollView {
@@ -175,7 +191,12 @@ private struct RemoteControls: View {
                     Text(tr("This TV isn't there anymore: AlwyWatch was closed on it.")).foregroundStyle(Palette.muted)
                 } else if let r = state?.report {
                     if let e = r.error { Text(e).foregroundStyle(Palette.accent) }
-                    if r.title.isEmpty {
+                    if r.title.isEmpty && r.keys {
+                        // Nothing plays: a remote for the TV's menus, like Google TV's.
+                        Text(tr("Nothing playing. Browse the TV from here, or pick a title, then Play and this TV."))
+                            .foregroundStyle(Palette.muted)
+                        RemoteKeypad { press($0) }
+                    } else if r.title.isEmpty {
                         Text(tr("Nothing playing. Pick a title, then Play and this TV.")).foregroundStyle(Palette.muted)
                     } else {
                         playing(r)
@@ -189,6 +210,23 @@ private struct RemoteControls: View {
         .navigationTitle(name)
         .navigationBarTitleDisplayMode(.inline)
         .task(id: deviceId) { await follow() }
+        // The phone's volume buttons: the TV's sound, while this remote is open on a TV that takes keys.
+        .onAppear { volume.onPress = { up in press(up ? .volumeUp : .volumeDown) } }
+        .onChange(of: state?.report.keys ?? false) { takes in
+            if takes { volume.start() } else { volume.stop() }
+        }
+        .onDisappear { volume.stop() }
+        .background(VolumeButtonsView(catcher: volume).frame(width: 1, height: 1).opacity(0.01))
+        .sheet(item: $editing) { which in
+            OffsetSheet(
+                audio: which == .audio,
+                ms: (which == .audio ? audioOffset ?? state?.report.audioOffsetMs : subOffset ?? state?.report.subtitleOffsetMs) ?? 0,
+                locked: which == .audio && (state?.report.audioOffsetLocked ?? false)
+            ) { offset(which == .audio, $0) }
+            .presentationDetents([.height(220)])
+        }
+        .onChange(of: state?.report.subtitleOffsetMs) { v in if v == subOffset { subOffset = nil } }
+        .onChange(of: state?.report.audioOffsetMs) { v in if v == audioOffset { audioOffset = nil } }
         .task(id: deviceId) {
             while !Task.isCancelled {
                 now = clock.now()
@@ -200,10 +238,13 @@ private struct RemoteControls: View {
 
     @ViewBuilder private func playing(_ r: RemoteReport) -> some View {
         let duration = Double(max(r.durationMs, 1))
-        VStack(alignment: .leading, spacing: 4) {
-            Text(r.title).font(.title2.weight(.bold))
-            if let s = r.subtitle { Text(s).foregroundStyle(Palette.muted) }
-            if r.loading { Text(tr("Loading…")).font(.caption).foregroundStyle(Palette.muted) }
+        HStack(spacing: 16) {
+            RemotePoster(serverId: r.serverId, itemId: r.itemId)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(r.title).font(.title2.weight(.bold))
+                if let s = r.subtitle { Text(s).foregroundStyle(Palette.muted) }
+                if r.loading { Text(tr("Loading…")).font(.caption).foregroundStyle(Palette.muted) }
+            }
         }
         VStack(spacing: 2) {
             Slider(
@@ -222,8 +263,16 @@ private struct RemoteControls: View {
             }
             .font(.caption).foregroundStyle(Palette.muted)
         }
-        HStack(spacing: 28) {
+        // Previous and next episode: for an episode on a TV that takes them (it reports its
+        // offsets), dimmed when there is none; a movie's suggestion too.
+        let episodes = r.subtitleOffsetMs != nil && (r.subtitle != nil || r.hasNext)
+        HStack(spacing: episodes ? 20 : 28) {
             Spacer()
+            if episodes {
+                Button { send(.previous) } label: { Image(systemName: "backward.end.fill").font(.title2) }
+                    .disabled(!r.hasPrevious).opacity(r.hasPrevious ? 1 : 0.35)
+                    .accessibilityLabel(tr("Previous episode"))
+            }
             Button { send(.seek, position: max(now - 10000, 0)) } label: { Image(systemName: "gobackward.10").font(.title) }
                 .accessibilityLabel(tr("Back 10 seconds"))
             Button { send(playing ? .pause : .resume) } label: {
@@ -232,9 +281,22 @@ private struct RemoteControls: View {
             .accessibilityLabel(playing ? tr("Pause") : tr("Play"))
             Button { send(.seek, position: min(now + 30000, r.durationMs)) } label: { Image(systemName: "goforward.30").font(.title) }
                 .accessibilityLabel(tr("Forward 30 seconds"))
+            if episodes {
+                Button { send(.next) } label: { Image(systemName: "forward.end.fill").font(.title2) }
+                    .disabled(!r.hasNext).opacity(r.hasNext ? 1 : 0.35)
+                    .accessibilityLabel(tr("Next episode"))
+            }
             Spacer()
         }
         .foregroundStyle(Palette.onSurface)
+        if let label = skipLabel(r.skip) {
+            HStack {
+                Spacer()
+                Button { send(.skip) } label: { Label(label, systemImage: "forward.end") }
+                    .buttonStyle(.borderedProminent).tint(Palette.accent).foregroundStyle(.black)
+                Spacer()
+            }
+        }
         if r.audio.count > 1 {
             Menu {
                 ForEach(r.audio, id: \.index) { t in
@@ -243,7 +305,7 @@ private struct RemoteControls: View {
                     }
                 }
             } label: {
-                row(tr("Audio"), "speaker.wave.2", r.audio.first { $0.index == r.audioIndex }?.label ?? "")
+                row(tr("Audio"), "speaker.wave.2", "", below: r.audio.first { $0.index == r.audioIndex }?.label)
             }
         }
         Menu {
@@ -256,14 +318,26 @@ private struct RemoteControls: View {
                 }
             }
         } label: {
-            row(tr("Subtitles"), "captions.bubble", r.subtitles.first { $0.index == r.subtitleIndex }?.label ?? tr("Off"))
+            row(tr("Subtitles"), "captions.bubble", "", below: r.subtitles.first { $0.index == r.subtitleIndex }?.label ?? tr("Off"))
+        }
+        if let ms = subOffset ?? r.subtitleOffsetMs, r.subtitleIndex != nil {
+            Button { editing = .subtitles } label: { row(tr("Subtitle offset"), "captions.bubble", offsetLabel(ms)) }
+        }
+        if let ms = audioOffset ?? r.audioOffsetMs {
+            Button { editing = .audio } label: { row(tr("Audio offset"), "speaker.wave.2", offsetLabel(ms)) }
         }
         Button { send(.stop) } label: { row(tr("Stop"), "stop.fill", "") }
     }
 
-    private func row(_ title: String, _ icon: String, _ value: String) -> some View {
+    /// [below]: the value under the name (a track's long label no longer squeezes the name).
+    private func row(_ title: String, _ icon: String, _ value: String, below: String? = nil) -> some View {
         HStack {
-            Label(title, systemImage: icon)
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                    if let below { Text(below).font(.caption).foregroundStyle(Palette.muted).multilineTextAlignment(.leading) }
+                }
+            } icon: { Image(systemName: icon) }
             Spacer()
             Text(value).foregroundStyle(Palette.muted).lineLimit(1)
         }
@@ -282,6 +356,31 @@ private struct RemoteControls: View {
         now = clock.now()
         playing = clock.playing
         Task { try? await model.core.remoteControl(deviceId: deviceId, action: action, positionMs: position, index: index) }
+    }
+
+    private func press(_ key: RemoteKey) {
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        let previous = keyQueue
+        let core = model.core, id = deviceId
+        keyQueue = Task {
+            await previous?.value
+            try? await core.remoteKey(deviceId: id, key: key)
+        }
+    }
+
+    private func offset(_ audio: Bool, _ ms: Int32) {
+        if audio { audioOffset = ms } else { subOffset = ms }
+        offsetJob?.cancel()
+        let core = model.core, id = deviceId
+        offsetJob = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            guard !Task.isCancelled else { return }
+            try? await core.remoteOffset(deviceId: id, audio: audio, offsetMs: ms)
+            // No report with it (an older TV, a lost command): the TV's value again.
+            try? await Task.sleep(nanoseconds: 5_000_000_000)
+            guard !Task.isCancelled else { return }
+            if audio { audioOffset = nil } else { subOffset = nil }
+        }
     }
 
     @MainActor
@@ -305,6 +404,223 @@ private struct RemoteControls: View {
                 try? await Task.sleep(nanoseconds: min(failures * 2_000_000_000, 15_000_000_000))
             }
         }
+    }
+}
+
+/// "Skip intro" for what the TV says Skip skips now (nil: nothing to skip).
+private func skipLabel(_ kind: String?) -> String? {
+    switch kind {
+    case nil: return nil
+    case "intro": return tr("Skip intro")
+    case "credits": return tr("Skip credits")
+    case "recap": return tr("Skip recap")
+    case "preview": return tr("Skip preview")
+    case "commercial": return tr("Skip ad")
+    default: return tr("Skip")
+    }
+}
+
+/// "+150 ms", "0 ms", "−1.25 s".
+private func offsetLabel(_ ms: Int32) -> String {
+    let sign = ms > 0 ? "+" : (ms < 0 ? "\u{2212}" : "")
+    let a = abs(Int(ms))
+    if a < 1000 { return sign + tr("{n} ms", ["n": a]) }
+    let f = NumberFormatter()
+    f.maximumFractionDigits = 2
+    return sign + tr("{n} s", ["n": f.string(from: NSNumber(value: Double(a) / 1000)) ?? ""])
+}
+
+/// The poster of what the TV plays (an episode: its show's), when this phone is signed in to
+/// the TV's server; nothing otherwise.
+private struct RemotePoster: View {
+    @EnvironmentObject var model: AppModel
+    let serverId: String?
+    let itemId: String?
+    @State private var found: (account: String, item: Item)?
+
+    var body: some View {
+        Group {
+            if let found, let ref = found.item.poster {
+                ServerImage(account: found.account, itemId: found.item.id, image: ref, width: 88)
+                    .frame(width: 88, height: 132)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+            }
+        }
+        .task(id: "\(serverId ?? "")|\(itemId ?? "")") { await load() }
+    }
+
+    @MainActor
+    private func load() async {
+        guard let serverId, let itemId,
+              let account = (try? model.core.accounts())?.first(where: { $0.serverId == serverId })?.id
+        else { found = nil; return }
+        var item = ((try? model.core.cachedItem(accountId: account, itemId: itemId)) ?? nil)?.item
+        if item == nil { item = (try? await model.core.refreshItem(accountId: account, itemId: itemId, force: false))?.item }
+        found = item.map { (account, $0) }
+    }
+}
+
+/// An offset: its value, − and + (50 ms steps) and Reset, like the player's panel.
+private struct OffsetSheet: View {
+    let audio: Bool
+    @State var ms: Int32
+    let locked: Bool
+    let onChange: (Int32) -> Void
+
+    init(audio: Bool, ms: Int32, locked: Bool, onChange: @escaping (Int32) -> Void) {
+        self.audio = audio
+        _ms = State(initialValue: ms)
+        self.locked = locked
+        self.onChange = onChange
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Text(audio ? tr("Audio offset") : tr("Subtitle offset")).font(.headline)
+                Spacer()
+                if !locked { Text(offsetLabel(ms)).foregroundStyle(ms == 0 ? Palette.muted : Palette.accent) }
+            }
+            if !locked {
+                HStack(spacing: 10) {
+                    step("\u{2212}", -50).accessibilityLabel(tr("Earlier"))
+                    step("+", 50).accessibilityLabel(tr("Later"))
+                    if ms != 0 {
+                        Button(tr("Reset")) { set(0) }.buttonStyle(.bordered)
+                    }
+                }
+            }
+            Text(locked
+                ? tr("Not available with tunneled playback: turn it off in Settings → Playback")
+                : (audio ? tr("+ plays the sound later") : tr("+ shows them later")))
+                .font(.caption).foregroundStyle(Palette.muted)
+        }
+        .padding(20)
+        .preferredColorScheme(.dark)
+    }
+
+    private func step(_ glyph: String, _ by: Int32) -> some View {
+        Button { set(min(max(ms + by, -10_000), 10_000)) } label: {
+            Text(glyph).font(.title2).frame(maxWidth: .infinity).padding(.vertical, 6)
+        }
+        .buttonStyle(.bordered)
+    }
+
+    private func set(_ v: Int32) {
+        ms = v
+        onChange(v)
+    }
+}
+
+/// The D-pad (arrows around OK), then Back and Home, as on a TV remote.
+private struct RemoteKeypad: View {
+    let onKey: (RemoteKey) -> Void
+
+    var body: some View {
+        VStack(spacing: 28) {
+            ZStack {
+                Circle().fill(Palette.surface)
+                VStack {
+                    arrow("chevron.up", tr("Up"), .up)
+                    Spacer()
+                    arrow("chevron.down", tr("Down"), .down)
+                }
+                HStack {
+                    arrow("chevron.left", tr("Left"), .left)
+                    Spacer()
+                    arrow("chevron.right", tr("Right"), .right)
+                }
+                Button { onKey(.ok) } label: {
+                    Text(tr("OK")).font(.headline).frame(width: 104, height: 104)
+                        .background(Palette.surfaceHigh, in: Circle())
+                }
+            }
+            .frame(width: 264, height: 264)
+            HStack(spacing: 48) {
+                round("arrow.left", tr("Back"), .back)
+                round("house", tr("Home"), .home)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 8)
+        .foregroundStyle(Palette.onSurface)
+    }
+
+    private func arrow(_ icon: String, _ label: String, _ key: RemoteKey) -> some View {
+        Button { onKey(key) } label: {
+            Image(systemName: icon).font(.system(size: 28, weight: .semibold)).frame(width: 80, height: 80).contentShape(Circle())
+        }
+        .accessibilityLabel(label)
+    }
+
+    private func round(_ icon: String, _ label: String, _ key: RemoteKey) -> some View {
+        Button { onKey(key) } label: {
+            Image(systemName: icon).font(.title2).frame(width: 64, height: 64).background(Palette.surface, in: Circle())
+        }
+        .accessibilityLabel(label)
+    }
+}
+
+/// The phone's volume buttons, for the TV while its remote is open. iOS has no API for them:
+/// the system volume is watched, each change is a press, and the volume is put back (through a
+/// hidden MPVolumeView) so the phone's own sound doesn't move. Mid-level when it starts, so
+/// presses at the top or bottom still register.
+final class VolumeButtons: ObservableObject {
+    var onPress: ((Bool) -> Void)?
+    fileprivate weak var slider: UISlider?
+    private var observation: NSKeyValueObservation?
+    private var resting: Float = 0.5
+    private var restoring = false
+
+    func start() {
+        guard observation == nil else { return }
+        let session = AVAudioSession.sharedInstance()
+        // Active (the volume is only reported then), without stopping music playing on the phone.
+        try? session.setCategory(.playback, mode: .moviePlayback, options: [.mixWithOthers])
+        try? session.setActive(true)
+        resting = min(max(session.outputVolume, 0.1), 0.9)
+        observation = session.observe(\.outputVolume, options: [.new]) { [weak self] _, change in
+            guard let self, let v = change.newValue else { return }
+            DispatchQueue.main.async { self.changed(v) }
+        }
+    }
+
+    func stop() {
+        guard observation != nil else { return }
+        observation?.invalidate()
+        observation = nil
+        // Back to the player's setting (the app sets it at launch).
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playback, mode: .moviePlayback)
+        try? session.setActive(false, options: .notifyOthersOnDeactivation)
+    }
+
+    private func changed(_ v: Float) {
+        if restoring {
+            restoring = false
+            return
+        }
+        if abs(v - resting) < 0.001 { return }
+        onPress?(v > resting)
+        restoring = true
+        slider?.setValue(resting, animated: false)
+        slider?.sendActions(for: .touchUpInside)
+    }
+}
+
+/// Hosts the hidden MPVolumeView whose slider sets the volume back (and keeps iOS's volume
+/// overlay from showing while the remote takes the buttons).
+private struct VolumeButtonsView: UIViewRepresentable {
+    let catcher: VolumeButtons
+
+    func makeUIView(context: Context) -> MPVolumeView {
+        let v = MPVolumeView(frame: CGRect(x: -100, y: -100, width: 10, height: 10))
+        catcher.slider = v.subviews.compactMap { $0 as? UISlider }.first
+        return v
+    }
+
+    func updateUIView(_ v: MPVolumeView, context: Context) {
+        if catcher.slider == nil { catcher.slider = v.subviews.compactMap { $0 as? UISlider }.first }
     }
 }
 

@@ -546,7 +546,7 @@ private struct EpisodeRow: View {
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .overlay(alignment: .bottom) { ProgressLine(progress: episode.progress).padding(8) }
                 .overlay(alignment: .topTrailing) {
-                    if episode.user.played {
+                    if episode.user.played && episode.progress == nil {
                         Image(systemName: "checkmark.circle.fill")
                             .foregroundStyle(Palette.accent, Color.black.opacity(0.6))
                             .padding(4)
