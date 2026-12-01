@@ -226,6 +226,16 @@ private fun Root(core: AlwyWatch) {
     }
     val nav = remember(core) { Navigator(core, Navigator.restore(core)) }
     BackHandler(enabled = nav.stack.size > 1) { nav.pop() }
+    // The phone's remote: its Back never quits from here, its Home comes here.
+    androidx.compose.runtime.DisposableEffect(nav) {
+        val tv = be.alwyapps.watch.remote.RemoteTv
+        tv.atHome = { nav.stack.size <= 1 && nav.current == Route.Home }
+        tv.home = { nav.reset(Route.Home) }
+        onDispose {
+            tv.atHome = null
+            tv.home = null
+        }
+    }
     // Top of the stack: another tab goes back home first; home asks before quitting (setting).
     val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
     val isTv = be.alwyapps.watch.ui.LocalDimens.current.isTv

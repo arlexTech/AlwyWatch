@@ -501,7 +501,8 @@ sign-in): for anyone else a device id answers 404, like an unknown one.
   report's `skip` names: intro, credits, recap, preview, commercial), `next` and `previous`
   (episodes; `next` also takes a movie's suggestion at its end), `subtitle_offset` and
   `audio_offset` (`offset_ms`, positive: later), `key` (`key`: up, down, left, right, ok, back,
-  home; pressed in the AlwyWatch screen in front, home leaves to the TV's home screen; a TV
+  home, volume_up, volume_down; pressed in the AlwyWatch screen in front, back never leaves
+  AlwyWatch, home goes to AlwyWatch's home, the volume keys are the phone's own buttons; a TV
   reports `keys` while nothing plays and the phone then shows a D-pad). An action a TV doesn't know reads as
   `unknown` and is ignored; phones show the newer buttons only to a TV that reports the
   fields they need (the offsets, `has_next`, `skip`).

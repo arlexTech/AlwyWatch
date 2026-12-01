@@ -4172,20 +4172,6 @@ msgid "OK"
 msgstr "OK"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
-msgid "Volume down"
-msgstr "Baisser le volume"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
-#: web/src/player.rs
-#: desktop/ui/app.slint
-msgid "Mute"
-msgstr "Couper le son"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
-msgid "Volume up"
-msgstr "Monter le volume"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/RemoteScreen.kt
 #: ios/AlwyWatch/Remote.swift
 msgid "Play on"
 msgstr "Lire sur"
@@ -8329,6 +8315,11 @@ msgid "Sound on"
 msgstr "Activer le son"
 
 #: web/src/player.rs
+#: desktop/ui/app.slint
+msgid "Mute"
+msgstr "Couper le son"
+
+#: web/src/player.rs
 msgid "Volume"
 msgstr "Volume"
 
@@ -10175,6 +10166,12 @@ msgstr "Met en pause quand l'écran n'a pas été touché pendant cette durée."
 #: ios/AlwyWatch/Sync.swift
 msgid "Keep AlwyWatch open until it ends: iOS pauses it shortly after you leave the app."
 msgstr "Gardez AlwyWatch ouvert jusqu'à la fin : iOS le met en pause peu après que vous quittez l'appli."
+
+#~ msgid "Volume down"
+#~ msgstr "Baisser le volume"
+
+#~ msgid "Volume up"
+#~ msgstr "Monter le volume"
 
 #~ msgid "{copied} titles, {failed} failed"
 #~ msgstr "{copied} titres, {failed} en échec"
