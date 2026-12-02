@@ -55,7 +55,8 @@ enum Route {
     KeepAdmin,
     Dashboard,
     Library(String, String),
-    /// A library narrowed to a genre or a collection: library, title, genre, collection.
+    /// A library narrowed to a genre or a collection: library, the genre's or collection's
+    /// name, genre, collection. Shown under the library's tabs (Categories or Collections).
     Filtered(String, String, Option<String>, Option<String>),
     Detail(String),
     /// A Seerr title by key ("Movie:603", "Tv:1399").
@@ -2246,6 +2247,7 @@ impl App {
             }
             Route::Library(id, title) => {
                 ui.set_page(Page::Library);
+                ui.set_library_filter(SharedString::new());
                 ui.set_library_id(sstr(&id));
                 ui.set_grid_title(sstr(&title));
                 let tab = self
@@ -2255,11 +2257,24 @@ impl App {
                     .unwrap_or_else(|| LIBRARY_TABS[0].to_owned());
                 self.show_library_tab(&id, &tab);
             }
-            Route::Filtered(library, title, genre, collection) => {
+            Route::Filtered(library, name, genre, collection) => {
                 ui.set_page(Page::Library);
                 ui.set_library_id(sstr(&library));
+                let title = self
+                    .state
+                    .borrow()
+                    .menu_libs
+                    .iter()
+                    .find(|(id, _)| *id == library)
+                    .map(|(_, t)| t.clone())
+                    .unwrap_or_default();
                 ui.set_grid_title(sstr(&title));
-                ui.set_library_tab(SharedString::new());
+                ui.set_library_tab(if genre.is_some() {
+                    "categories".into()
+                } else {
+                    "collections".into()
+                });
+                ui.set_library_filter(sstr(&name));
                 self.open_grid(GridKey {
                     library,
                     sort: SortBy::Title,
@@ -2273,6 +2288,8 @@ impl App {
             }
             Route::Search => {
                 ui.set_page(Page::Search);
+                // No library pages here: scrolling must not load the last library's.
+                self.state.borrow_mut().grid = None;
                 let model = self.state.borrow().grid_model.clone();
                 model.set_vec(vec![]);
                 let text = ui.get_search_text().to_string();
@@ -2287,11 +2304,15 @@ impl App {
             }
             Route::MyList => {
                 ui.set_page(Page::Mylist);
+                // No library pages here: scrolling must not load the last library's.
+                self.state.borrow_mut().grid = None;
                 ui.set_list_title(sstr(tr!("My list")));
                 self.load_watchlist();
             }
             Route::Continue => {
                 ui.set_page(Page::Mylist);
+                // No library pages here: scrolling must not load the last library's.
+                self.state.borrow_mut().grid = None;
                 ui.set_list_title(sstr(tr!("Continue watching")));
                 ui.set_status(SharedString::new());
                 let items = self.state.borrow().continue_items.clone();
@@ -2309,6 +2330,7 @@ impl App {
             }
             Route::Recent(library, title) => {
                 ui.set_page(Page::Library);
+                ui.set_library_filter(SharedString::new());
                 ui.set_library_id(sstr(&library));
                 ui.set_grid_title(sstr(&title));
                 ui.set_library_tab("browse".into());
@@ -5013,7 +5035,10 @@ impl App {
                     Err(e) => failed = Some(e),
                 }
             }
-            let Some(this) = this.upgrade() else { return };
+            let this_weak = this;
+            let Some(this) = this_weak.upgrade() else {
+                return;
+            };
             // A newer search, or the page left meanwhile: the grid is another page's now (a
             // library opened while this one searched got these results instead of its titles).
             if this.state.borrow().search_gen != generation || this.ui().get_page() != Page::Search
@@ -5036,7 +5061,24 @@ impl App {
             let model = this.state.borrow().grid_model.clone();
             model.set_vec(vec![]);
             this.fill(&model, &items, ImageKind::Primary, POSTER_PX, 0, badges);
-            this.state.borrow_mut().search_results = Some((text, items, badges));
+            this.state.borrow_mut().search_results = Some((text.clone(), items.clone(), badges));
+            // Then what could be requested (as on Android and the web).
+            this.ui().set_search_others(ModelRc::default());
+            if !core.seerr_active() {
+                return;
+            }
+            let Ok(all) = core.seerr_search(text).await else {
+                return;
+            };
+            let Some(this) = this_weak.upgrade() else {
+                return;
+            };
+            if this.state.borrow().search_gen != generation || this.ui().get_page() != Page::Search
+            {
+                return;
+            }
+            let others = core.seerr_not_on_servers(all, items);
+            this.seerr_cards(Self::result_cards(&others), AppWindow::set_search_others);
         })
         .ok();
     }
@@ -6313,18 +6355,17 @@ impl App {
         });
         on!(on_grid_scrolled, |a, f| a.grid_scrolled(f));
         on!(on_library_tab_chosen, |a, tab| {
-            let library = a.ui().get_library_id().to_string();
+            let ui = a.ui();
+            let library = ui.get_library_id().to_string();
+            // From a genre or a collection: back to the library itself, on that tab.
+            if !ui.get_library_filter().is_empty() {
+                a.navigate(Route::Library(library.clone(), ui.get_grid_title().into()));
+            }
             a.show_library_tab(&library, &tab);
         });
         on!(on_open_genre, |a, id, name| {
-            let ui = a.ui();
-            let (library, title) = (ui.get_library_id().to_string(), ui.get_grid_title());
-            a.navigate(Route::Filtered(
-                library,
-                format!("{name} · {title}"),
-                Some(id.into()),
-                None,
-            ));
+            let library = a.ui().get_library_id().to_string();
+            a.navigate(Route::Filtered(library, name.into(), Some(id.into()), None));
         });
         on!(on_play, |a, id, from_start| {
             let id: String = id.into();

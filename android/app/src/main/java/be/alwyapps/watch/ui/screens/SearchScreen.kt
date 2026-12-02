@@ -209,11 +209,9 @@ fun SearchScreen() {
             error = failed.takeIf { found.isEmpty() }
             if (seerrOn) {
                 try {
-                    // Everything that exists, minus what the library results already show.
-                    val have = results.mapNotNull { (_, i) -> i.providerIds.tmdb }.toSet()
-                    val norm = { t: String -> t.lowercase().filter { it.isLetterOrDigit() } }
-                    val names = results.map { (_, i) -> norm(i.title) }.toSet()
-                    requestable = core.seerrSearch(query).filter { it.tmdbId.toString() !in have && norm(it.title) !in names }.take(30)
+                    // Everything that exists, minus what the library results already show
+                    // (the core's rule, the same in every app).
+                    requestable = core.seerrNotOnServers(core.seerrSearch(query), results.map { it.second })
                     seerrError = null
                 } catch (e: CoreException) {
                     requestable = emptyList()

@@ -2476,6 +2476,25 @@ impl AlwyWatch {
             .await
     }
 
+    /// Search's "Not on your servers": `results` minus what is available and what `found`
+    /// (the library results) already shows, the same rule in every app.
+    pub fn seerr_not_on_servers(
+        &self,
+        results: Vec<SeerrResult>,
+        found: Vec<Item>,
+    ) -> Vec<SeerrResult> {
+        let have: Vec<seerr::OnServer> = found
+            .into_iter()
+            .filter(|i| matches!(i.kind, ItemKind::Movie | ItemKind::Series))
+            .map(|i| seerr::OnServer {
+                tmdb_id: i.provider_ids.tmdb,
+                title: i.title,
+                show: i.kind == ItemKind::Series,
+            })
+            .collect();
+        seerr::not_on_servers(results, &have, 30)
+    }
+
     /// A title's page (details, state, cast, saga), for titles not on the servers.
     pub async fn seerr_title(
         &self,

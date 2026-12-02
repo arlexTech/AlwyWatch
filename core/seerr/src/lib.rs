@@ -1247,9 +1247,90 @@ pub fn group_requests(list: Vec<SeerrRequest>) -> Vec<SeerrRequest> {
     out
 }
 
+/// A title already on the media servers, as search found it: its TMDB id when known, its name,
+/// and whether it is a show (TMDB ids of movies and shows are separate).
+#[derive(Debug, Clone)]
+pub struct OnServer {
+    pub tmdb_id: Option<String>,
+    pub title: String,
+    pub show: bool,
+}
+
+/// Search's "Not on your servers", the same in every app: Seerr's results minus what is
+/// available, and minus what the servers have — the same TMDB title of the same kind, or (when
+/// the server knows no TMDB id) the same name of the same kind. A movie and a show of the same
+/// name are different titles. At most `max`.
+pub fn not_on_servers(
+    results: Vec<SeerrResult>,
+    have: &[OnServer],
+    max: usize,
+) -> Vec<SeerrResult> {
+    let norm = |t: &str| -> String {
+        t.chars()
+            .filter(|c| c.is_alphanumeric())
+            .flat_map(char::to_lowercase)
+            .collect()
+    };
+    results
+        .into_iter()
+        .filter(|r| r.availability != Availability::Available)
+        .filter(|r| {
+            let show = r.media_type == SeerrMediaType::Tv;
+            let id = r.tmdb_id.to_string();
+            !have.iter().any(|h| {
+                h.show == show
+                    && match &h.tmdb_id {
+                        Some(t) => *t == id,
+                        None => norm(&h.title) == norm(&r.title),
+                    }
+            })
+        })
+        .take(max)
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_show_named_like_a_movie_on_the_server_is_still_requestable() {
+        let r = |id: i64, t: SeerrMediaType| SeerrResult {
+            tmdb_id: id,
+            media_type: t,
+            title: "Eragon".into(),
+            year: None,
+            overview: None,
+            poster_url: None,
+            availability: Availability::Unknown,
+            download_progress: None,
+        };
+        let have = [OnServer {
+            tmdb_id: Some("2486".into()),
+            title: "Eragon".into(),
+            show: false,
+        }];
+        let left = not_on_servers(
+            vec![
+                r(2486, SeerrMediaType::Movie),
+                r(2486, SeerrMediaType::Tv),
+                r(9, SeerrMediaType::Tv),
+            ],
+            &have,
+            30,
+        );
+        assert_eq!(left.len(), 2);
+        assert!(left.iter().all(|x| x.media_type == SeerrMediaType::Tv));
+        let unknown = [OnServer {
+            tmdb_id: None,
+            title: "ERAGON!".into(),
+            show: true,
+        }];
+        assert_eq!(
+            not_on_servers(vec![r(1, SeerrMediaType::Tv)], &unknown, 30).len(),
+            0
+        );
+    }
 
     #[test]
     fn a_title_requested_several_times_is_one_card() {

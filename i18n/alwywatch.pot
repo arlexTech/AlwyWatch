@@ -4457,7 +4457,7 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SearchScreen.kt
 #: web/src/browse.rs
-#: ios/AlwyWatch/SearchView.swift
+#: desktop/ui/app.slint
 msgid "On your servers"
 msgstr ""
 
@@ -4473,7 +4473,7 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SearchScreen.kt
 #: web/src/browse.rs
-#: ios/AlwyWatch/SearchView.swift
+#: desktop/ui/app.slint
 msgid "Not on your servers"
 msgstr ""
 

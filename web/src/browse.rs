@@ -12,7 +12,7 @@ use leptos_router::hooks::{use_params_map, use_query_map};
 use media_api::{
     AnyServer, ImageKind, Item, ItemKind, ItemQuery, LibraryKind, MediaServer, RailNote, SortBy,
 };
-use seerr::{Availability, SeerrMediaType, SeerrResult};
+use seerr::{SeerrMediaType, SeerrResult};
 
 use crate::state::{self, fmt_time};
 use crate::ui::{Card, ErrorText, Grid, Loading, Rail};
@@ -1005,9 +1005,14 @@ pub fn Search() -> impl IntoView {
                     .flatten()
                     .collect(),
             );
-            let have: HashSet<String> = all
+            let have: Vec<seerr::OnServer> = all
                 .iter()
-                .filter_map(|(_, i)| i.provider_ids.tmdb.clone())
+                .filter(|(_, i)| matches!(i.kind, ItemKind::Movie | ItemKind::Series))
+                .map(|(_, i)| seerr::OnServer {
+                    tmdb_id: i.provider_ids.tmdb.clone(),
+                    title: i.title.clone(),
+                    show: i.kind == ItemKind::Series,
+                })
                 .collect();
             if seq.try_get_value() != Some(mine) {
                 return;
@@ -1021,14 +1026,8 @@ pub fn Search() -> impl IntoView {
                 let list = s.search(&q, 1).await.unwrap_or_default();
                 if seq.try_get_value() == Some(mine) {
                     asking_seerr.set(false);
-                    others.set(
-                        list.into_iter()
-                            .filter(|r| {
-                                !have.contains(&r.tmdb_id.to_string())
-                                    && r.availability != Availability::Available
-                            })
-                            .collect(),
-                    );
+                    // The same rule in every app.
+                    others.set(seerr::not_on_servers(list, &have, 30));
                 }
             }
         });
@@ -1082,7 +1081,7 @@ pub fn Requestable(r: SeerrResult) -> impl IntoView {
                     {label.map(|l| view! { <span class="state on-art">{l}</span> })}
                 </div>
                 <div class="title">{r.title.clone()}</div>
-                <div class="sub">{r.year.clone().unwrap_or_default()}{if show { format!(" · {}", tr!("show")) } else { String::new() }}
+                <div class="sub">{[r.year.clone(), show.then(|| tr!("show"))].into_iter().flatten().collect::<Vec<_>>().join(" · ")}
     </div>
             </A>
         }

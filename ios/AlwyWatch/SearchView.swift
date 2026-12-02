@@ -139,13 +139,11 @@ struct SearchView: View {
         error = found.isEmpty ? failed : nil
         if let seerrSearch {
             do {
-                // Everything that exists, minus what the library results already show.
-                let have = Set(results.compactMap { $0.item.providerIds.tmdb })
-                let norm = { (t: String) in t.lowercased().filter { $0.isLetter || $0.isNumber } }
-                let names = Set(results.map { norm($0.item.title) })
+                // Everything that exists, minus what the library results already show (the
+                // core's rule, the same in every app).
                 let all = try await seerrSearch.value
                 if Task.isCancelled { return }
-                requestable = Array(all.filter { !have.contains(String($0.tmdbId)) && !names.contains(norm($0.title)) }.prefix(30))
+                requestable = model.core.seerrNotOnServers(results: all, found: results.map { $0.item })
                 seerrError = nil
             } catch {
                 if error is CancellationError { return }

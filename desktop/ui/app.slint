@@ -2356,6 +2356,10 @@ export component AppWindow inherits Window {
     in property <string> seerr-code;
     in property <string> seerr-message;
     in property <[Card]> seerr-results;
+    /// Search: what the request service has and the servers don't.
+    in property <[Card]> search-others;
+    /// The library narrowed to this genre or collection (its tab stays chosen above it).
+    in property <string> library-filter;
     in property <[Card]> seerr-mine;
     // My requests were loaded once (cache or server): an empty list then says so.
     in property <bool> seerr-mine-loaded;
@@ -2980,7 +2984,7 @@ export component AppWindow inherits Window {
                             padding-right: root.corner-width - 8px;
                             PageTitle { title: root.grid-title; }
                             Rectangle { horizontal-stretch: 1; }
-                            if root.library-tab == "browse" || root.library-tab == "" : HorizontalLayout {
+                            if root.library-tab == "browse" || root.library-tab == "" || (root.library-filter != "" && root.library-tab == "categories") : HorizontalLayout {
                                 spacing: 8px;
                                 alignment: end;
                                 for s in root.sorts : Button {
@@ -3001,8 +3005,15 @@ export component AppWindow inherits Window {
                                 { id: "categories", title: @tr("Categories") },
                             ] : Button {
                                 label: t.title;
-                                primary: root.library-tab == t.id;
+                                primary: root.library-tab == t.id && root.library-filter == "";
                                 clicked => { root.library-tab-chosen(t.id); }
+                            }
+                            // Which genre or collection is shown: its tab's list again with ✕.
+                            if root.library-filter != "" : Text { text: "›"; color: Palette.muted; font-size: 18px; vertical-alignment: center; }
+                            if root.library-filter != "" : Button {
+                                label: root.library-filter + "  ✕";
+                                primary: true;
+                                clicked => { root.library-tab-chosen(root.library-tab); }
                             }
                         }
                         if root.page == Page.library && root.library-tab == "recommended" : ScrollView {
@@ -3020,7 +3031,7 @@ export component AppWindow inherits Window {
                                 if root.lib-rails.length == 0 : Text { text: @tr("Nothing in progress or recently added."); color: Palette.muted; }
                             }
                         }
-                        if root.page == Page.library && root.library-tab == "categories" : ScrollView {
+                        if root.page == Page.library && root.library-tab == "categories" && root.library-filter == "" : ScrollView {
                             property <int> gcols: max(1, floor((self.visible-width - 10px) / 236px));
                             content-height: ceil(root.genres.length / self.gcols) * 60px + 20px;
                             for g[i] in root.genres : Button {
@@ -3031,7 +3042,7 @@ export component AppWindow inherits Window {
                                 clicked => { root.open-genre(g.id, g.title); }
                             }
                         }
-                        if root.page == Page.library && root.library-tab == "collections" && root.grid.length == 0 : Text {
+                        if root.page == Page.library && root.library-tab == "collections" && root.library-filter == "" && root.grid.length == 0 : Text {
                             text: root.status;
                             color: Palette.muted;
                         }
@@ -3043,9 +3054,16 @@ export component AppWindow inherits Window {
                             vertical-stretch: 0;
                             PageTitle { title: root.search-text == "" ? @tr("Search") : @tr("Results"); }
                         }
-                        if root.page == Page.search || root.page == Page.mylist || root.library-tab == "browse" || root.library-tab == "collections" || root.library-tab == "" : grid := ScrollView {
+                        if root.page == Page.search || root.page == Page.mylist || root.library-tab == "browse" || root.library-tab == "collections" || root.library-filter != "" || root.library-tab == "" : grid := ScrollView {
                             property <int> cols: max(1, floor((self.visible-width - 10px) / 176px));
-                            content-height: ceil(root.grid.length / self.cols) * 312px + 20px;
+                            // Search: "On your servers", then "Not on your servers" below.
+                            property <bool> others: root.page == Page.search && root.search-others.length > 0;
+                            property <length> head: self.others ? 44px : 0px;
+                            property <length> mine-height: ceil(root.grid.length / self.cols) * 312px;
+                            property <length> others-top: self.head + self.mine-height + 12px + 44px;
+                            content-height: self.others
+                                ? self.others-top + ceil(root.search-others.length / self.cols) * 312px + 20px
+                                : self.mine-height + 20px;
                             init => { self.viewport-y = root.grid-y; }
                             // Pages load on scrolling: when they don't fill the view (a large
                             // screen), there is no scroll, so the next page is asked here.
@@ -3059,14 +3077,42 @@ export component AppWindow inherits Window {
                                 root.grid-y = self.viewport-y;
                                 root.grid-scrolled(-self.content-y / max(1px, self.content-height - self.visible-height));
                             }
+                            if grid.others : Text {
+                                x: 4px;
+                                y: 6px;
+                                text: @tr("On your servers");
+                                color: Palette.text;
+                                font-size: 18px;
+                                font-weight: 700;
+                            }
                             for c[i] in root.grid : PosterCard {
                                 x: mod(i, grid.cols) * 176px + 4px;
-                                y: floor(i / grid.cols) * 312px + 4px;
+                                y: grid.head + floor(i / grid.cols) * 312px + 4px;
                                 card: c;
                                 clicked => { root.open-item(c.id); }
                                 focused => { root.prefetch(c.id); }
                                 has-menu: true;
                                 menu => { root.card-menu-open(c.id, ""); }
+                            }
+                            if grid.others : Text {
+                                x: 4px;
+                                y: grid.others-top - 38px;
+                                text: @tr("Not on your servers");
+                                color: Palette.text;
+                                font-size: 18px;
+                                font-weight: 700;
+                            }
+                            if grid.others : Rectangle {
+                                x: 0px;
+                                y: grid.others-top;
+                                width: grid.cols * 176px + 8px;
+                                height: ceil(root.search-others.length / grid.cols) * 312px;
+                                for c[i] in root.search-others : PosterCard {
+                                    x: mod(i, grid.cols) * 176px + 4px;
+                                    y: floor(i / grid.cols) * 312px + 4px;
+                                    card: c;
+                                    clicked => { root.seerr-open(c.id); }
+                                }
                             }
                         }
                     }
