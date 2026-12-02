@@ -2,11 +2,12 @@
 import SwiftUI
 import UIKit
 
-/// The first screen ("Welcome to AlwyWatch": sign in to AlwyWatch, or Jellyfin or Plex
-/// only; accounts are created from an invitation link, in the web app) and "Add a server" from Settings: the same steps as Android's
-/// AddServerScreen.
+/// The first screen ("Welcome to AlwyWatch": continue locally with Jellyfin or Plex, or
+/// connect to an AlwyWatch server; "Add a profile" with a Back that cancels it) and "Add a
+/// server" from Settings: the same steps as Android's AddServerScreen.
 struct SignInView: View {
     @EnvironmentObject var model: AppModel
+    @EnvironmentObject var host: ProfileHost
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
 
@@ -94,6 +95,18 @@ struct SignInView: View {
 
     @ViewBuilder private var header: some View {
         switch step {
+        case .choose where firstRun && host.addedFrom != nil:
+            // Adding a profile: Back cancels it.
+            HStack(spacing: 12) {
+                Button { host.cancelAdding() } label: {
+                    Image(systemName: "chevron.left").font(.title3.weight(.semibold))
+                        .frame(width: 44, height: 44)
+                        .background(Palette.surfaceHigh, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(tr("Back"))
+                Text(tr("Add a profile")).font(.title.weight(.bold))
+            }
         case .choose where firstRun:
             VStack(alignment: .leading, spacing: 8) {
                 Text(tr("Welcome to AlwyWatch")).font(.largeTitle.weight(.bold))

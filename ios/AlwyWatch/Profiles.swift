@@ -189,14 +189,31 @@ final class ProfileHost: ObservableObject {
         TogetherInbox.shared.reset()
         MyAccount.shared.reset()
         Identity.shared.reset()
+        addedFrom = nil
         ProfileStore.current = id
         model = AppModel(profile: id)
         open = true
         model.foreground()
     }
 
+    /// The profile "Add a profile" was started from: cancelling the new one goes back there.
+    @Published private(set) var addedFrom: String?
+
     /// A new profile, opened on the sign-in.
-    func addProfile() { switchTo(ProfileStore.add()) }
+    func addProfile() {
+        let from = model.profile
+        switchTo(ProfileStore.add())
+        addedFrom = from
+    }
+
+    /// Gives up the profile being added: back to the one it was added from, and the empty
+    /// one is removed.
+    func cancelAdding() {
+        guard let from = addedFrom else { return }
+        addedFrom = nil
+        switchTo(from)
+        ProfileStore.pruneEmpty(keep: from)
+    }
 }
 
 // ----- Views ---------------------------------------------------------------------------------
