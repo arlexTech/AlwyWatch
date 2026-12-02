@@ -7,7 +7,7 @@ private enum LibTab: CaseIterable {
     var label: String {
         switch self {
         case .recommended: return tr("Recommended")
-        case .browse: return tr("Browse")
+        case .browse: return tr("Library")
         case .collections: return tr("Collections")
         case .categories: return tr("Categories")
         }
@@ -37,15 +37,7 @@ struct LibraryView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(LibTab.allCases, id: \.self) { t in
-                        Button { tab = t } label: {
-                            Text(t.label)
-                                .font(.subheadline.weight(.semibold))
-                                .padding(.horizontal, 16).padding(.vertical, 9)
-                                .foregroundStyle(tab == t ? Color.black : Palette.onSurface)
-                                .background(tab == t ? Palette.accent : Palette.surfaceHigh, in: Capsule())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(tab == t ? .isSelected : [])
+                        TextTab(label: t.label, selected: tab == t) { tab = t }
                     }
                 }
                 .padding(.horizontal, 16)
@@ -73,6 +65,29 @@ struct LibraryView: View {
 /// A tab asked of the library page below (from a genre or collection page).
 private enum LibraryTabs {
     @MainActor static var pending: (String, LibTab)?
+    /// A saga's ✕ or Library tab: that library's Browse opens on its sagas.
+    @MainActor static var sagas: String?
+}
+
+/// A library tab: text with an accent line under the chosen one (Plex's tabs, our colours).
+private struct TextTab: View {
+    let label: String
+    let selected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 6) {
+                Text(label)
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(selected ? Palette.onSurface : Palette.muted)
+                Capsule().fill(selected ? Palette.accent : Color.clear).frame(width: 26, height: 3)
+            }
+            .padding(.horizontal, 8).padding(.vertical, 4)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
 }
 
 /// A library narrowed to a genre or a collection: the library's tabs stay above it (Categories
@@ -84,17 +99,26 @@ struct FilteredLibraryView: View {
     let title: String
     let genreId: String?
     let collectionId: String?
+    @EnvironmentObject var model: AppModel
+
+    /// A saga lives in Library (Movies → Sagas); other collections in Collections.
+    private var own: LibTab {
+        if genreId != nil { return .categories }
+        let saga = collectionId.flatMap { id in
+            model.core.cachedCollections(accountId: account, libraryId: libraryId)?.first { $0.id == id }
+        }.map { model.core.isSaga(item: $0) } ?? false
+        return saga ? .browse : .collections
+    }
 
     var body: some View {
         VStack(spacing: 0) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(LibTab.allCases, id: \.self) { t in
-                        Button { back(to: t) } label: { chip(t.label, selected: false) }
-                            .buttonStyle(.plain)
+                        TextTab(label: t.label, selected: t == own) { back(to: t) }
                     }
                     Text("›").foregroundStyle(Palette.muted)
-                    Button { back(to: genreId != nil ? .categories : .collections) } label: {
+                    Button { back(to: own) } label: {
                         chip("\(title)  ✕", selected: true)
                     }
                     .buttonStyle(.plain)
@@ -111,6 +135,8 @@ struct FilteredLibraryView: View {
 
     private func back(to t: LibTab) {
         LibraryTabs.pending = (libraryId, t)
+        // From a saga: Library opens on the sagas again.
+        if t == .browse, own == .browse { LibraryTabs.sagas = libraryId }
         dismiss()
     }
 
@@ -238,7 +264,8 @@ private struct LibraryCollections: View {
             ErrorText(text: error).padding(.horizontal, 16)
         }
         .task {
-            if list == nil { list = model.core.cachedCollections(accountId: account, libraryId: libraryId) }
+            // Sagas are in Library (Movies → Sagas); here the other collections.
+            if list == nil { list = model.core.cachedCollections(accountId: account, libraryId: libraryId)?.filter { !model.core.isSaga(item: $0) } }
             await refresh(force: false)
         }
         .refreshable { await refresh(force: true) }
@@ -247,6 +274,7 @@ private struct LibraryCollections: View {
     private func refresh(force: Bool) async {
         do {
             list = try await model.core.refreshCollections(accountId: account, libraryId: libraryId, force: force)
+                .filter { !model.core.isSaga(item: $0) }
             error = nil
         } catch {
             if list == nil { self.error = message(error) }
@@ -292,7 +320,8 @@ private struct LibraryCategories: View {
 }
 
 /// A library's titles as a sortable poster grid (Browse), or narrowed to a genre or a
-/// collection; the next page fetched before the end is reached.
+/// collection; the next page fetched before the end is reached. Plex's row above it: Movies ▾ /
+/// Sagas, All ▾ / Unwatched, the order, the count; and the A–Z bar in title order.
 struct LibraryGrid: View {
     @EnvironmentObject var model: AppModel
     let account: String
@@ -306,68 +335,197 @@ struct LibraryGrid: View {
     @State private var total: UInt32 = 0
     @State private var loading = false
     @State private var sort: SortBy?
+    @State private var unwatched = false
+    @State private var sagas = false
+    @State private var sagaList: [Item] = []
     @State private var error: String?
 
     /// A collection keeps its own order (saga order); libraries and genres sort.
     private var sortable: Bool { collectionId == nil }
+    private var whole: Bool { genreId == nil && collectionId == nil }
     private var current: SortBy { sort ?? initialSort }
+    private var showAz: Bool { sagas || (current == .title && sortable && total > 40) }
+    private static let letters = ["#"] + (65...90).map { String(UnicodeScalar(UInt8($0))) }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                // Always one line, empty until the count is known (nothing jumps).
-                Text(total > 0 ? trn("{count} title", "{count} titles", Int(total), ["count": total.formatted()]) : " ")
-                    .font(.subheadline).foregroundStyle(Palette.muted)
-                if sortable {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 8) {
-                        chip(tr("A–Z"), .title)
-                        chip(tr("Recently added"), .dateAdded)
-                        chip(tr("Release date"), .releaseDate)
+                        if whole, !sagaList.isEmpty {
+                            dropdown(sagas ? tr("Sagas") : tr("Movies"), [(tr("Movies"), !sagas, { sagas = false }), (tr("Sagas"), sagas, { sagas = true })])
+                        }
+                        if !sagas {
+                            dropdown(unwatched ? tr("Unwatched") : tr("All"), [(tr("All"), !unwatched, { unwatched = false }), (tr("Unwatched"), unwatched, { unwatched = true })])
+                            if sortable {
+                                dropdown(label(current), [SortBy.title, .dateAdded, .releaseDate].map { s in (label(s), current == s, { sort = s }) })
+                            }
+                        }
+                        // Always one line, empty until the count is known (nothing jumps).
+                        Text(countText).font(.subheadline).foregroundStyle(Palette.muted)
                     }
                 }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 16)
-            .padding(.top, 4)
-            ErrorText(text: error).padding(.horizontal, 16)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 12, alignment: .top)], spacing: 18) {
-                ForEach(items) { item in
-                    NavigationLink(value: Route.detail(account: account, itemId: item.id)) {
-                        GridPoster(account: account, item: item)
-                    }
-                    .buttonStyle(.plain)
-                    .contextMenu { ItemMenu(account: account, item: item) {} }
-                    .onAppear {
-                        if let i = items.firstIndex(where: { $0.id == item.id }), i >= items.count - 12 { Task { await more() } }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.top, 4)
+                .id("top")
+                ErrorText(text: error).padding(.horizontal, 16)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 12, alignment: .top)], spacing: 18) {
+                    if sagas {
+                        // A saga opens as its movies (in saga order).
+                        ForEach(sagaList) { c in
+                            NavigationLink(value: Route.filtered(account: account, libraryId: libraryId, title: c.title, genreId: nil, collectionId: c.id)) {
+                                GridPoster(account: account, item: c)
+                            }
+                            .buttonStyle(.plain)
+                            .id(c.id)
+                        }
+                    } else {
+                        ForEach(items) { item in
+                            NavigationLink(value: Route.detail(account: account, itemId: item.id)) {
+                                GridPoster(account: account, item: item)
+                            }
+                            .buttonStyle(.plain)
+                            .contextMenu { ItemMenu(account: account, item: item) {} }
+                            .id(item.id)
+                            .onAppear {
+                                if let i = items.firstIndex(where: { $0.id == item.id }), i >= items.count - 12 { Task { await more() } }
+                            }
+                        }
                     }
                 }
+                .padding(.leading, 16)
+                .padding(.trailing, showAz ? 34 : 16)
+                .padding(.vertical, 16)
+                if !sagas, total == 0, items.isEmpty, error == nil, !loading {
+                    Text(tr("Nothing here.")).foregroundStyle(Palette.muted).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16)
+                }
             }
-            .padding(16)
-            if total == 0, items.isEmpty, error == nil, !loading {
-                Text(tr("Nothing here.")).foregroundStyle(Palette.muted).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16)
+            .overlay(alignment: .trailing) {
+                if showAz {
+                    VStack(spacing: 0) {
+                        ForEach(Self.letters, id: \.self) { l in
+                            Button { Task { await jump(to: l, proxy: proxy) } } label: {
+                                Text(l).font(.system(size: 11, weight: .bold)).foregroundStyle(Palette.muted)
+                                    .frame(width: 22, height: 17)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                    .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
+                    .padding(.trailing, 4)
+                }
             }
         }
-        .task(id: current) { await first() }
+        .task(id: "\(current)|\(unwatched)") { await first() }
+        .task { await loadSagas() }
+        .onAppear {
+            if LibraryTabs.sagas == libraryId, whole {
+                sagas = true
+                LibraryTabs.sagas = nil
+            }
+        }
         .refreshable { await first(force: true) }
     }
 
-    private func chip(_ label: String, _ s: SortBy) -> some View {
-        Button { sort = s } label: {
-            Text(label)
+    private var countText: String {
+        let n = sagas ? sagaList.count : Int(total)
+        if n <= 0 { return " " }
+        return sagas
+            ? trn("{count} saga", "{count} sagas", n, ["count": n.formatted()])
+            : trn("{count} title", "{count} titles", n, ["count": n.formatted()])
+    }
+
+    private func label(_ s: SortBy) -> String {
+        switch s {
+        case .dateAdded: return tr("Recently added")
+        case .releaseDate: return tr("Release date")
+        default: return tr("By title")
+        }
+    }
+
+    private func dropdown(_ title: String, _ options: [(String, Bool, () -> Void)]) -> some View {
+        Menu {
+            ForEach(options.indices, id: \.self) { i in
+                Button { options[i].2() } label: {
+                    if options[i].1 { Label(options[i].0, systemImage: "checkmark") } else { Text(options[i].0) }
+                }
+            }
+        } label: {
+            Text("\(title)  ▾")
                 .font(.subheadline.weight(.semibold))
                 .padding(.horizontal, 14).padding(.vertical, 8)
-                .foregroundStyle(current == s ? Color.black : Palette.onSurface)
-                .background(current == s ? Palette.accent : Palette.surfaceHigh, in: Capsule())
+                .foregroundStyle(Palette.onSurface)
+                .background(Palette.surfaceHigh, in: Capsule())
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(current == s ? .isSelected : [])
     }
 
     private func query(start: UInt32) -> ItemQuery {
         ItemQuery(
             libraryId: libraryId, start: start, limit: Self.pageSize, sortBy: current,
-            descending: current != .title, unplayedOnly: false, search: nil, genreId: genreId, collectionId: collectionId
+            descending: current != .title, unplayedOnly: unwatched, search: nil, genreId: genreId, collectionId: collectionId
         )
+    }
+
+    private func loadSagas() async {
+        guard whole else { return }
+        if sagaList.isEmpty, let c = model.core.cachedCollections(accountId: account, libraryId: libraryId) {
+            sagaList = sorted(c)
+        }
+        if let c = try? await model.core.refreshCollections(accountId: account, libraryId: libraryId, force: false) {
+            sagaList = sorted(c)
+        }
+    }
+
+    private func sorted(_ c: [Item]) -> [Item] {
+        c.filter { model.core.isSaga(item: $0) }.sorted { $0.title.lowercased() < $1.title.lowercased() }
+    }
+
+    /// A title's letter: "#" for digits and signs, "É" as "E".
+    private static func letter(of title: String) -> String {
+        let c = title.folding(options: .diacriticInsensitive, locale: nil).uppercased().first { $0.isLetter || $0.isNumber }
+        guard let c, c.isASCII, c.isLetter else { return "#" }
+        return String(c)
+    }
+
+    /// The A–Z bar: the pages up to the letter's first title (fetched together), then there.
+    private func jump(to letter: String, proxy: ScrollViewProxy) async {
+        if letter == "#" {
+            withAnimation { proxy.scrollTo("top", anchor: .top) }
+            return
+        }
+        if sagas {
+            if let s = sagaList.first(where: { Self.letter(of: $0.title) >= letter }) {
+                withAnimation { proxy.scrollTo(s.id, anchor: .top) }
+            }
+            return
+        }
+        let q = query(start: 0)
+        guard let at = (try? await model.core.letterIndex(accountId: account, query: q, letter: letter)) ?? nil else { return }
+        let index = Int(at)
+        if index >= items.count {
+            let starts = Array(stride(from: items.count, through: index, by: Int(Self.pageSize)))
+            let (core, account) = (model.core, account)
+            let pages = await withTaskGroup(of: (Int, [Item]).self) { group in
+                for (n, st) in starts.enumerated() {
+                    let pq = query(start: UInt32(st))
+                    group.addTask {
+                        let r = try? await core.refreshItems(accountId: account, query: pq, force: false)
+                        return (n, r?.page.items ?? [])
+                    }
+                }
+                var all = [(Int, [Item])]()
+                for await p in group { all.append(p) }
+                return all.sorted { $0.0 < $1.0 }.flatMap(\.1)
+            }
+            guard q.sortBy == current else { return }
+            var known = Set(items.map(\.id))
+            items += pages.filter { known.insert($0.id).inserted }
+        }
+        if index < items.count {
+            withAnimation { proxy.scrollTo(items[index].id, anchor: .top) }
+        }
     }
 
     private func first(force: Bool = false) async {
@@ -380,8 +538,8 @@ struct LibraryGrid: View {
         }
         do {
             let r = try await model.core.refreshItems(accountId: account, query: q, force: force)
-            // Another sort was picked meanwhile: its own load shows it.
-            guard q.sortBy == current else { return }
+            // Another sort or filter was picked meanwhile: its own load shows it.
+            guard q.sortBy == current, q.unplayedOnly == unwatched else { return }
             items = r.page.items
             total = r.page.total
             error = nil
