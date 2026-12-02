@@ -317,8 +317,12 @@ pub fn SignIn() -> impl IntoView {
     let start_sign_in = Callback::new(move |_: ()| stage.set(Stage::Welcome));
     let back_to_start = (!asked).then(|| Callback::new(move |_: ()| stage.set(Stage::Start)));
     move || match stage.get() {
-        Stage::Start if fresh => view! { <FirstScreen on_media=start_media on_sign_in=start_sign_in /> }.into_any(),
-        Stage::Welcome if fresh => view! { <FirstLogin on_media=to_servers on_back=back_to_start /> }.into_any(),
+        Stage::Start if fresh => {
+            view! { <FirstScreen on_media=start_media on_sign_in=start_sign_in /> }.into_any()
+        }
+        Stage::Welcome if fresh => {
+            view! { <FirstLogin on_media=to_servers on_back=back_to_start /> }.into_any()
+        }
         Stage::Servers | Stage::MediaOnly if fresh => {
             let media = stage.get() == Stage::MediaOnly;
             let c = c.clone();
@@ -467,6 +471,12 @@ fn SignInWays(to_alwywatch: bool) -> impl IntoView {
                         }))>
                             <strong>{tr!("Another Jellyfin server")}</strong>
                             <span class="muted">{tr!("By its address")}</span>
+                        </button>
+                        <button class="choice" on:click=move |_| picked.set(Some(ServerEntry {
+                            id: String::new(), kind: ServerType::Plex, name: tr!("Another Plex server"), url: String::new(),
+                        }))>
+                            <strong>{tr!("Another Plex server")}</strong>
+                            <span class="muted">{tr!("Through plex.tv")}</span>
                         </button>
                     </div>
                     {move || picked.get().map(|e| match e.kind {
@@ -633,35 +643,79 @@ fn PlexForm(entry: ServerEntry, served: Vec<ServerEntry>) -> impl IntoView {
     let navigate = use_navigate();
     let error = RwSignal::new(None::<String>);
     let waiting = RwSignal::new(false);
+    // "Another Plex server" (no server named): the account's servers, when it has several.
+    let choices = RwSignal::new(None::<(String, Vec<media_api::plex::PlexServerResource>)>);
+    let any = entry.id.is_empty();
     let title = entry.name.clone();
-    let start = move |_| {
-        let (c, served, navigate, entry) =
-            (c.clone(), served.clone(), navigate.clone(), entry.clone());
+    let done = {
+        let (c, served, navigate) = (c.clone(), served.clone(), navigate.clone());
+        move |s: Session, plex_tv: String, from: String| {
+            let (c, served, navigate) = (c.clone(), served.clone(), navigate.clone());
+            spawn_local(async move {
+                // The watchlist (My list) lives on plex.tv, under the account's own token.
+                c.set_plex_tv_token(&state::account_key(&s), &plex_tv);
+                finish(&c, s, &served).await;
+                go_on_from(&from, navigate);
+            });
+        }
+    };
+    let start = {
+        let (c, done, entry) = (c.clone(), done.clone(), entry.clone());
+        move |_| {
+            let (c, done, entry) = (c.clone(), done.clone(), entry.clone());
+            error.set(None);
+            choices.set(None);
+            waiting.set(true);
+            let win = open_plex_tab();
+            let from = here();
+            spawn_local(async move {
+                let token =
+                    match plex_tv_token(&c, win.as_ref(), || waiting.try_get_untracked().is_some())
+                        .await
+                    {
+                        // This page is gone: nothing to show it on.
+                        Ok(None) => return,
+                        Ok(Some(t)) => t,
+                        Err(e) => {
+                            error.try_set(Some(e));
+                            waiting.try_set(false);
+                            return;
+                        }
+                    };
+                if any {
+                    let auth = PlexAuth::new(c.http.clone(), c.client.clone());
+                    match auth.servers(&token).await {
+                        Ok(list) if list.len() > 1 => {
+                            choices.try_set(Some((token, list)));
+                            waiting.try_set(false);
+                            return;
+                        }
+                        Ok(_) => {}
+                        Err(e) => {
+                            error.try_set(Some(sign_in_error(&e, "")));
+                            waiting.try_set(false);
+                            return;
+                        }
+                    }
+                }
+                match plex_session(&c, &token, &entry.id, &entry.url).await {
+                    Ok(s) => done(s, token, from),
+                    Err(e) => {
+                        error.try_set(Some(e));
+                    }
+                }
+                waiting.try_set(false);
+            });
+        }
+    };
+    let pick = move |token: String, id: String| {
+        let (c, done) = (c.clone(), done.clone());
         error.set(None);
         waiting.set(true);
-        let win = open_plex_tab();
         let from = here();
         spawn_local(async move {
-            let result: Result<Option<(Session, String)>, String> = async {
-                let Some(token) =
-                    plex_tv_token(&c, win.as_ref(), || waiting.try_get_untracked().is_some())
-                        .await?
-                else {
-                    return Ok(None);
-                };
-                let s = plex_session(&c, &token, &entry.id, &entry.url).await?;
-                Ok(Some((s, token)))
-            }
-            .await;
-            match result {
-                // This page is gone: nothing to show it on.
-                Ok(None) => return,
-                Ok(Some((s, plex_tv))) => {
-                    // The watchlist (My list) lives on plex.tv, under the account's own token.
-                    c.set_plex_tv_token(&state::account_key(&s), &plex_tv);
-                    finish(&c, s, &served).await;
-                    go_on_from(&from, navigate);
-                }
+            match plex_session(&c, &token, &id, "").await {
+                Ok(s) => done(s, token, from),
                 Err(e) => {
                     error.try_set(Some(e));
                 }
@@ -672,12 +726,33 @@ fn PlexForm(entry: ServerEntry, served: Vec<ServerEntry>) -> impl IntoView {
     view! {
         <div class="form">
             <h2>{title}</h2>
-            <p class="muted">{tr!("Plex opens in a new tab: sign in there, then come back.")}</p>
-            <div class="actions">
-                <button class="primary" on:click=start disabled=move || waiting.get()>
-                    {move || if waiting.get() { tr!("Waiting for Plex…") } else { tr!("Sign in with Plex") }}
-                </button>
-            </div>
+            {move || match choices.get() {
+                None => view! {
+                    <p class="muted">{tr!("Plex opens in a new tab: sign in there, then come back.")}</p>
+                    <div class="actions">
+                        <button class="primary" on:click=start.clone() disabled=move || waiting.get()>
+                            {move || if waiting.get() { tr!("Waiting for Plex…") } else { tr!("Sign in with Plex") }}
+                        </button>
+                    </div>
+                }.into_any(),
+                Some((token, list)) => {
+                    let pick = pick.clone();
+                    view! {
+                        <p class="muted">{tr!("Choose a server")}</p>
+                        <div class="choices">
+                            {list.into_iter().map(|srv| {
+                                let (pick, token, id) = (pick.clone(), token.clone(), srv.machine_id.clone());
+                                view! {
+                                    <button class="choice" disabled=move || waiting.get() on:click=move |_| pick(token.clone(), id.clone())>
+                                        <strong>{srv.name.clone()}</strong>
+                                        <span class="muted">{if srv.owned { tr!("Your server") } else { tr!("Shared with you") }}</span>
+                                    </button>
+                                }
+                            }).collect_view()}
+                        </div>
+                    }.into_any()
+                }
+            }}
             {move || error.get().map(|e| view! { <ErrorText text=e /> })}
         </div>
     }

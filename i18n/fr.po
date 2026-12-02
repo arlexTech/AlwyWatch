@@ -1320,8 +1320,8 @@ msgid "Waiting for Plex…"
 msgstr "En attente de Plex…"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
+#: web/src/signin.rs
 #: desktop/ui/app.slint
-#: ios/AlwyWatch/SignInView.swift
 msgid "Choose a server"
 msgstr "Choisir un serveur"
 
@@ -1331,11 +1331,13 @@ msgid "This Plex account has no servers."
 msgstr "Ce compte Plex n'a aucun serveur."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
+#: web/src/signin.rs
 #: ios/AlwyWatch/SignInView.swift
 msgid "Your server"
 msgstr "Votre serveur"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
+#: web/src/signin.rs
 #: ios/AlwyWatch/SignInView.swift
 msgid "Shared with you"
 msgstr "Partagé avec vous"
@@ -8685,6 +8687,14 @@ msgid "By its address"
 msgstr "Par son adresse"
 
 #: web/src/signin.rs
+msgid "Another Plex server"
+msgstr "Un autre serveur Plex"
+
+#: web/src/signin.rs
+msgid "Through plex.tv"
+msgstr "Via plex.tv"
+
+#: web/src/signin.rs
 msgid "AlwyWatch account: {name}."
 msgstr "Compte AlwyWatch : {name}."
 
@@ -10189,6 +10199,9 @@ msgstr "Met en pause quand l'écran n'a pas été touché pendant cette durée."
 #: ios/AlwyWatch/Sync.swift
 msgid "Keep AlwyWatch open until it ends: iOS pauses it shortly after you leave the app."
 msgstr "Gardez AlwyWatch ouvert jusqu'à la fin : iOS le met en pause peu après que vous quittez l'appli."
+
+#~ msgid "Sign in on plex.tv, then choose the server"
+#~ msgstr "Connectez-vous sur plex.tv, puis choisissez le serveur"
 
 #~ msgid "Use another profile"
 #~ msgstr "Utiliser un autre profil"

@@ -1315,8 +1315,8 @@ msgid "Waiting for Plex…"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
+#: web/src/signin.rs
 #: desktop/ui/app.slint
-#: ios/AlwyWatch/SignInView.swift
 msgid "Choose a server"
 msgstr ""
 
@@ -1326,11 +1326,13 @@ msgid "This Plex account has no servers."
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
+#: web/src/signin.rs
 #: ios/AlwyWatch/SignInView.swift
 msgid "Your server"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
+#: web/src/signin.rs
 #: ios/AlwyWatch/SignInView.swift
 msgid "Shared with you"
 msgstr ""
@@ -8677,6 +8679,14 @@ msgstr ""
 
 #: web/src/signin.rs
 msgid "By its address"
+msgstr ""
+
+#: web/src/signin.rs
+msgid "Another Plex server"
+msgstr ""
+
+#: web/src/signin.rs
+msgid "Through plex.tv"
 msgstr ""
 
 #: web/src/signin.rs
