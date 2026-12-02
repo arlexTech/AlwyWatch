@@ -276,6 +276,8 @@ const TYPED_USER: &str = "signin.user";
 /// Where a fresh profile is in signing in.
 #[derive(Clone, Copy, PartialEq)]
 enum Stage {
+    /// The first screen: Jellyfin or Plex, or the AlwyWatch account, each with what it means.
+    Start,
     /// The first-login screen: username and password, the other ways below.
     Welcome,
     /// A Jellyfin or Plex login on this site's servers (linked to AlwyWatch as before).
@@ -297,8 +299,11 @@ pub fn SignIn() -> impl IntoView {
     let stage = RwSignal::new(match step.as_deref() {
         Some("media") => Stage::MediaOnly,
         Some("servers") => Stage::Servers,
+        _ if fresh && !asked => Stage::Start,
         _ => Stage::Welcome,
     });
+    // Back from the next screens: the first screen, unless they were sent straight there.
+    let first = if asked { Stage::Welcome } else { Stage::Start };
     if fresh && stage.get_untracked() == Stage::MediaOnly {
         // Never linked to the AlwyWatch server by itself ("Connect to AlwyWatch" does it).
         c.set_keep_off(true);
@@ -308,8 +313,12 @@ pub fn SignIn() -> impl IntoView {
         state::tab_save(TYPED_USER, user.as_ref());
         stage.set(Stage::Servers);
     });
+    let start_media = Callback::new(move |_: ()| stage.set(Stage::Servers));
+    let start_sign_in = Callback::new(move |_: ()| stage.set(Stage::Welcome));
+    let back_to_start = (!asked).then(|| Callback::new(move |_: ()| stage.set(Stage::Start)));
     move || match stage.get() {
-        Stage::Welcome if fresh => view! { <FirstLogin on_media=to_servers /> }.into_any(),
+        Stage::Start if fresh => view! { <FirstScreen on_media=start_media on_sign_in=start_sign_in /> }.into_any(),
+        Stage::Welcome if fresh => view! { <FirstLogin on_media=to_servers on_back=back_to_start /> }.into_any(),
         Stage::Servers | Stage::MediaOnly if fresh => {
             let media = stage.get() == Stage::MediaOnly;
             let c = c.clone();
@@ -321,7 +330,7 @@ pub fn SignIn() -> impl IntoView {
                             if media {
                                 c.set_keep_off(false);
                             }
-                            stage.set(Stage::Welcome)
+                            stage.set(first)
                         }>"‹ "{tr!("Back")}</button>
                         <h1>{tr!("Sign in with Jellyfin or Plex")}</h1>
                         <SignInWays to_alwywatch=false />
@@ -342,17 +351,47 @@ pub fn SignIn() -> impl IntoView {
 /// it. Settings are not offered there (nothing in them is for a signed-out visitor), only the
 /// language, at the bottom.
 #[component]
-fn FirstLogin(on_media: Callback<String>) -> impl IntoView {
+fn FirstLogin(on_media: Callback<String>, on_back: Option<Callback<()>>) -> impl IntoView {
     // Alone in this browser: the screen is the whole page. With other profiles, the top bar
     // stays, for its profile menu.
     let solo = crate::profiles::list().len() < 2;
     view! {
         <div class="welcome-screen" class:solo=solo>
-            <div class="welcome-card">
+            <div class="welcome-card" class:with-back=on_back.is_some()>
+                {on_back.map(|b| view! {
+                    <button class="small subtle card-back" on:click=move |_| b.run(())>"‹ "{tr!("Back")}</button>
+                })}
                 <img class="welcome-logo" src="/icon.svg" alt="" width="56" height="56" />
                 <h1>{tr!("Welcome to AlwyWatch")}</h1>
                 <p class="muted">{tr!("Use the username and password you chose from your invitation.")}</p>
                 <crate::account::AccountSignIn next="/" first=true on_media=on_media />
+            </div>
+            <crate::lang::LanguagePick />
+        </div>
+    }
+}
+
+/// The first screen of a browser with nothing signed in: the same two choices as the apps'
+/// first screen (here the AlwyWatch server is this site, so its card signs in to it).
+#[component]
+fn FirstScreen(on_media: Callback<()>, on_sign_in: Callback<()>) -> impl IntoView {
+    let solo = crate::profiles::list().len() < 2;
+    view! {
+        <div class="welcome-screen" class:solo=solo>
+            <div class="welcome-card wide">
+                <img class="welcome-logo" src="/icon.svg" alt="" width="56" height="56" />
+                <h1>{tr!("Welcome to AlwyWatch")}</h1>
+                <p class="muted">{tr!("Your Jellyfin and Plex, fast and beautiful.")}</p>
+                <div class="choices big">
+                    <button class="choice" on:click=move |_| on_media.run(())>
+                        <strong>{tr!("Continue with Jellyfin or Plex")}</strong>
+                        <span class="muted">{tr!("Sign in with your Jellyfin or Plex login and start watching. Nothing else to set up.")}</span>
+                    </button>
+                    <button class="choice" on:click=move |_| on_sign_in.run(())>
+                        <strong>{tr!("Sign in to AlwyWatch")}</strong>
+                        <span class="muted">{tr!("With the username and password from your invitation. Your profile and settings follow you on every device.")}</span>
+                    </button>
+                </div>
             </div>
             <crate::lang::LanguagePick />
         </div>

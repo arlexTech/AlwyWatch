@@ -1112,8 +1112,8 @@ msgid "Welcome to AlwyWatch"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
+#: web/src/signin.rs
 #: desktop/ui/app.slint
-#: ios/AlwyWatch/SignInView.swift
 msgid "Your Jellyfin and Plex, fast and beautiful."
 msgstr ""
 
@@ -8641,6 +8641,18 @@ msgstr ""
 
 #: web/src/signin.rs
 msgid "Use the username and password you chose from your invitation."
+msgstr ""
+
+#: web/src/signin.rs
+msgid "Continue with Jellyfin or Plex"
+msgstr ""
+
+#: web/src/signin.rs
+msgid "Sign in with your Jellyfin or Plex login and start watching. Nothing else to set up."
+msgstr ""
+
+#: web/src/signin.rs
+msgid "With the username and password from your invitation. Your profile and settings follow you on every device."
 msgstr ""
 
 #: web/src/signin.rs

@@ -732,6 +732,11 @@ button.link:hover { background: none; }
 .welcome-card.wide .form .actions button { justify-content: center; text-align: center; }
 .welcome-card.wide .form .actions button.primary { padding: 13px 20px; font-size: 1.05rem; }
 .card-back { margin: -12px 0 0 -14px; }
+.welcome-card.with-back { position: relative; }
+.welcome-card.with-back .card-back { position: absolute; top: 20px; left: 26px; margin: 0; }
+.welcome-card.wide .choices.big { gap: 12px; margin-top: 20px; }
+.welcome-card.wide .choices.big .choice { padding: 18px 20px; gap: 6px; text-align: left; }
+.welcome-card.wide .choices.big .choice strong { font-size: 1.1rem; }
 .welcome-card .code-signin h2 { margin-top: 0; }
 .welcome-card .code-signin .actions { justify-content: center; }
 .lang-pick { font: inherit; font-size: .85rem; color: var(--muted); background: transparent; border: 1px solid var(--outline);

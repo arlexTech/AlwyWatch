@@ -1117,8 +1117,8 @@ msgid "Welcome to AlwyWatch"
 msgstr "Bienvenue dans AlwyWatch"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
+#: web/src/signin.rs
 #: desktop/ui/app.slint
-#: ios/AlwyWatch/SignInView.swift
 msgid "Your Jellyfin and Plex, fast and beautiful."
 msgstr "Votre Jellyfin et votre Plex, rapides et élégants."
 
@@ -8647,6 +8647,18 @@ msgstr "Votre profil et vos réglages vous suivent sur tous vos appareils, et vo
 #: web/src/signin.rs
 msgid "Use the username and password you chose from your invitation."
 msgstr "Utilisez le nom d'utilisateur et le mot de passe choisis avec votre invitation."
+
+#: web/src/signin.rs
+msgid "Continue with Jellyfin or Plex"
+msgstr "Continuer avec Jellyfin ou Plex"
+
+#: web/src/signin.rs
+msgid "Sign in with your Jellyfin or Plex login and start watching. Nothing else to set up."
+msgstr "Connectez-vous avec votre compte Jellyfin ou Plex et regardez tout de suite. Rien d'autre à configurer."
+
+#: web/src/signin.rs
+msgid "With the username and password from your invitation. Your profile and settings follow you on every device."
+msgstr "Avec le nom d'utilisateur et le mot de passe de votre invitation. Votre profil et vos réglages vous suivent sur tous vos appareils."
 
 #: web/src/signin.rs
 msgid "With your Jellyfin or Plex login, or below with your AlwyWatch account."
