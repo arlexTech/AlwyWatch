@@ -19,7 +19,7 @@ struct SignInView: View {
         case accountLogin(url: String)
         /// Signed in to an AlwyWatch account: its servers to sign in to on this device.
         case known(url: String)
-        /// "Jellyfin or Plex only".
+        /// "Continue locally": Jellyfin or Plex, no AlwyWatch server.
         case direct
         case jellyfinUrl
         case jellyfin(url: String, quick: QuickConnectCode?)
@@ -114,7 +114,7 @@ struct SignInView: View {
         case .receive: return tr("Sign in with a code")
         case .accountLogin: return tr("AlwyWatch account")
         case .known: return tr("Your servers")
-        case .direct: return tr("Jellyfin or Plex only")
+        case .direct: return tr("Your media server")
         case .plex, .plexUsers, .plexServers: return "Plex"
         default: return "Jellyfin"
         }
@@ -124,14 +124,22 @@ struct SignInView: View {
         switch step {
         case .choose:
             if firstRun {
-                ChoiceCard(title: tr("Sign in to AlwyWatch"), subtitle: tr("Your name, settings and servers come with you"), icon: "hourglass") {
-                    go(.alwyWatch)
-                }
-                ChoiceCard(title: tr("Jellyfin or Plex only"), subtitle: tr("No account: nothing synced, no Leaving soon or watch together"), icon: "person") {
+                BigChoiceCard(
+                    title: tr("Continue locally"),
+                    explanation: tr("Sign in to your Jellyfin or Plex server and start watching. Nothing else to set up: your settings stay on this device."),
+                    icon: "tv"
+                ) {
                     go(.direct)
                 }
-                Text(tr("New here? Accounts are created from an invitation link."))
-                    .foregroundStyle(Palette.muted).font(.subheadline)
+                BigChoiceCard(
+                    title: tr("Connect to an AlwyWatch server"),
+                    explanation: tr("If someone runs one for you. Your profile and settings follow you on every device, and you get Leaving soon, requests and watch together."),
+                    icon: "person.2"
+                ) {
+                    go(.alwyWatch)
+                }
+                Text(tr("You can connect to an AlwyWatch server later from Settings."))
+                    .foregroundStyle(Palette.subtle).font(.footnote)
             } else if let keep {
                 ConnectedChoices(keepUrl: keep.baseUrl) { pick(keep.baseUrl, $0) } onJellyfin: {
                     clearPreset()

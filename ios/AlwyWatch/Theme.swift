@@ -70,6 +70,40 @@ struct ChoiceCard: View {
     }
 }
 
+/// A first-screen choice: a big card with what it means underneath.
+struct BigChoiceCard: View {
+    let title: String
+    let explanation: String
+    let icon: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 14) {
+                    Image(systemName: icon)
+                        .font(.title3)
+                        .foregroundStyle(Palette.accent)
+                        .frame(width: 48, height: 48)
+                        .background(Palette.surfaceHigh, in: RoundedRectangle(cornerRadius: 14))
+                    Text(title).font(.title3.weight(.semibold)).foregroundStyle(Palette.onSurface)
+                        .multilineTextAlignment(.leading)
+                    Spacer()
+                    Image(systemName: "chevron.right").foregroundStyle(Palette.subtle)
+                }
+                Text(explanation).font(.subheadline).foregroundStyle(Palette.muted)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(22)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Palette.surface, in: RoundedRectangle(cornerRadius: 24))
+            .overlay(RoundedRectangle(cornerRadius: 24).stroke(Palette.outline))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 /// A row title ("Continue watching") with an optional "See all".
 struct SectionTitle: View {
     let title: String
