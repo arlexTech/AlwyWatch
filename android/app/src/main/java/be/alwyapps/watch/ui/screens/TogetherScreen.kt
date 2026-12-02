@@ -235,7 +235,7 @@ fun TogetherScreen() {
     var problem by remember { mutableStateOf<String?>(null) }
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = d.gutter, vertical = 24.dp),
+        contentPadding = PaddingValues(horizontal = d.gutter, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(key = "title") {
@@ -647,7 +647,7 @@ fun RoomScreen(code: String) {
     MinimalScrollSpec {
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = d.gutter, vertical = 24.dp),
+            contentPadding = PaddingValues(horizontal = d.gutter, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             item(key = "title") {

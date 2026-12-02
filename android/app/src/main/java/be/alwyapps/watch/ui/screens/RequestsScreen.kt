@@ -103,7 +103,7 @@ fun RequestsScreen() {
     LazyVerticalGrid(
         if (d.isTv) GridCells.FixedSize(d.posterWidth) else GridCells.Adaptive(d.posterWidth + 8.dp),
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(d.gutter),
+        contentPadding = PaddingValues(start = d.gutter, end = d.gutter, top = 16.dp, bottom = d.gutter),
         horizontalArrangement = Arrangement.spacedBy(d.railSpacing),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {

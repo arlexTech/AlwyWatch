@@ -725,7 +725,7 @@ fun DetailScreen(
                                 ) {
                                     playTrailer?.let { ActionButton(tr("Trailer"), it, Modifier.rememberFocus(focusKey, "trailer"), icon = Icons.Movie) }
                                     saga?.let { c ->
-                                        ActionButton(sagaLabel(c.name), { nav.push(Route.SeerrSaga(c.id, c.name)) }, icon = Icons.Library)
+                                        ActionButton(sagaLabel(core, c.name), { nav.push(Route.SeerrSaga(c.id, core.sagaName(c.name))) }, icon = Icons.Library)
                                     }
                                 }
                             }
@@ -1844,9 +1844,11 @@ private fun keepDetail(e: be.alwyapps.watch.core.keep.LeavingItem): String? {
     return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")?.replaceFirstChar { it.uppercase() }
 }
 
-/** "Saga · Alien", or the name alone when it already says so ("Very Bad Trip - Saga"). */
-private fun sagaLabel(name: String): String =
-    if (listOf("saga", "collection").any { name.contains(it, ignoreCase = true) }) name else tr("Saga · {name}", "name" to name)
+/** "Saga · Alien", every saga the same way ("Very Bad Trip - Saga" → "Saga · Very Bad Trip"). */
+private fun sagaLabel(
+    core: be.alwyapps.watch.core.AlwyWatch,
+    name: String,
+): String = tr("Saga · {name}", "name" to core.sagaName(name))
 
 /** A season's name in the app's language when the server's is only "Season N" (see [seasonLabel]). */
 private fun be.alwyapps.watch.core.media.Item.seasonLabel(): String = seasonNumber?.let { seasonLabel(it, title) } ?: title

@@ -445,7 +445,7 @@ struct SeerrTitleView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(tr("PART OF THE SAGA")).font(.caption.weight(.bold)).foregroundStyle(Palette.accent)
-                            Text(c.name).font(.headline).foregroundStyle(Palette.onSurface)
+                            Text(model.core.sagaName(title: c.name)).font(.headline).foregroundStyle(Palette.onSurface)
                         }
                         Spacer()
                         Image(systemName: "chevron.right").foregroundStyle(Palette.subtle)

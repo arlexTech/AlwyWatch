@@ -3848,6 +3848,7 @@ msgstr "Recommandé"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
 #: desktop/ui/app.slint
+#: ios/AlwyWatch/LibraryView.swift
 msgid "Library"
 msgstr "Bibliothèque"
 
@@ -3883,11 +3884,13 @@ msgstr "Sagas"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
 #: desktop/src/app.rs
+#: ios/AlwyWatch/LibraryView.swift
 msgid "Unwatched"
 msgstr "Non vus"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
 #: desktop/src/app.rs
+#: ios/AlwyWatch/LibraryView.swift
 msgid "By title"
 msgstr "Par titre"
 
@@ -7945,7 +7948,6 @@ msgid "This account isn't signed in any more."
 msgstr "Ce compte n'est plus connecté."
 
 #: web/src/browse.rs
-#: ios/AlwyWatch/LibraryView.swift
 msgid "A–Z"
 msgstr "A–Z"
 
@@ -10198,10 +10200,6 @@ msgstr "ce serveur n'est plus partagé avec votre compte Plex"
 msgid "Play from the start"
 msgstr "Lire depuis le début"
 
-#: ios/AlwyWatch/LibraryView.swift
-msgid "Browse"
-msgstr "Parcourir"
-
 #: ios/AlwyWatch/PlayerView.swift
 msgid "Nothing to play."
 msgstr "Rien à lire."
@@ -10234,6 +10232,9 @@ msgstr "Met en pause quand l'écran n'a pas été touché pendant cette durée."
 #: ios/AlwyWatch/Sync.swift
 msgid "Keep AlwyWatch open until it ends: iOS pauses it shortly after you leave the app."
 msgstr "Gardez AlwyWatch ouvert jusqu'à la fin : iOS le met en pause peu après que vous quittez l'appli."
+
+#~ msgid "Browse"
+#~ msgstr "Parcourir"
 
 #~ msgid "Added"
 #~ msgstr "Date d'ajout"

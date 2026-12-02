@@ -7119,14 +7119,9 @@ fn report(this: &std::rc::Weak<App>, e: CoreError) {
 }
 
 /// A timer-based sleep usable inside `slint::spawn_local` futures.
-/// "Saga · Alien", or the name alone when it already says so ("Very Bad Trip - Saga").
+/// "Saga · Alien", every saga the same way ("Very Bad Trip - Saga" → "Saga · Very Bad Trip").
 fn saga_label(name: &str) -> String {
-    let lower = name.to_lowercase();
-    if lower.contains("saga") || lower.contains("collection") {
-        name.to_owned()
-    } else {
-        tr!("Saga · {name}", name = name)
-    }
+    tr!("Saga · {name}", name = saga_name(name))
 }
 
 fn now_secs() -> i64 {

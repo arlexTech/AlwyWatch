@@ -92,7 +92,7 @@ fun HistoryCopyScreen() {
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = d.gutter, vertical = 24.dp)
+            .padding(horizontal = d.gutter, vertical = 16.dp)
             .widthIn(max = 640.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {

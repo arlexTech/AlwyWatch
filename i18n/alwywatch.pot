@@ -3843,6 +3843,7 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
 #: desktop/ui/app.slint
+#: ios/AlwyWatch/LibraryView.swift
 msgid "Library"
 msgstr ""
 
@@ -3878,11 +3879,13 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
 #: desktop/src/app.rs
+#: ios/AlwyWatch/LibraryView.swift
 msgid "Unwatched"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
 #: desktop/src/app.rs
+#: ios/AlwyWatch/LibraryView.swift
 msgid "By title"
 msgstr ""
 
@@ -7940,7 +7943,6 @@ msgid "This account isn't signed in any more."
 msgstr ""
 
 #: web/src/browse.rs
-#: ios/AlwyWatch/LibraryView.swift
 msgid "A–Z"
 msgstr ""
 
@@ -10191,10 +10193,6 @@ msgstr ""
 
 #: ios/AlwyWatch/DetailView.swift
 msgid "Play from the start"
-msgstr ""
-
-#: ios/AlwyWatch/LibraryView.swift
-msgid "Browse"
 msgstr ""
 
 #: ios/AlwyWatch/PlayerView.swift

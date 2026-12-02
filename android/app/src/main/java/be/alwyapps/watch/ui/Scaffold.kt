@@ -68,7 +68,8 @@ fun Route.isTopLevel(rail: Boolean): Boolean =
     when (this) {
         Route.Home, Route.LeavingSoon, Route.Together, Route.Requests -> true
         Route.Search, Route.Downloads, Route.Settings, Route.Watchlist -> rail
-        is Route.Library -> true
+        // A genre or a saga is still its library (its tabs stay above it): the menu stays too.
+        is Route.Library, is Route.Filtered -> true
         else -> false
     }
 
@@ -153,7 +154,11 @@ fun AppScaffold(content: @Composable () -> Unit) {
         return
     }
     val tabs = tabs()
-    val selected = tabs.firstOrNull { it.route == nav.current }?.route ?: Route.Home
+    val cur = nav.current
+    val selected =
+        tabs.firstOrNull { it.route == cur }?.route
+            ?: (cur as? Route.Filtered)?.let { f -> tabs.firstOrNull { (it.route as? Route.Library)?.id == f.libraryId }?.route }
+            ?: Route.Home
     // Phone with nothing but Home to switch to: no bottom bar at all.
     if (!rail && tabs.size < 2) {
         Box(if (edgeToEdge) Modifier.fillMaxSize().navigationBarsPadding().imePadding() else Modifier.fillMaxSize().safeDrawingPadding()) { content() }
@@ -395,7 +400,8 @@ private fun TvMenu(
         Modifier
             .padding(start = 16.dp, top = 16.dp, bottom = 16.dp)
             .fillMaxHeight()
-            .width(184.dp)
+            // Wide enough for the longest page name ("Bientôt supprimés") in full.
+            .width(208.dp)
             .graphicsLayer { alpha = shade }
             .clip(RoundedCornerShape(16.dp))
             .background(Color.Black)
@@ -449,7 +455,7 @@ private fun TvMenu(
                 Box(
                     Modifier
                         .padding(horizontal = 9.dp, vertical = 4.dp)
-                        .then(if (open) Modifier.width(142.dp) else Modifier.width(20.dp))
+                        .then(if (open) Modifier.width(166.dp) else Modifier.width(20.dp))
                         .height(1.dp)
                         .background(Color.White.copy(alpha = 0.14f)),
                 )
@@ -473,7 +479,7 @@ private fun TvProfileItem(
     val focused by interaction.collectIsFocusedAsState()
     Row(
         Modifier
-            .then(if (open) Modifier.width(160.dp) else Modifier)
+            .then(if (open) Modifier.width(184.dp) else Modifier)
             .clip(RoundedCornerShape(50))
             .background(if (focused) Color.White else Color.Transparent)
             .clickable(interactionSource = interaction, indication = null, onClickLabel = tr("Switch profile"), onClick = onClick)
@@ -530,7 +536,7 @@ private fun TvMenuItem(
         }
     Row(
         modifier
-            .then(if (open) Modifier.width(160.dp) else Modifier)
+            .then(if (open) Modifier.width(184.dp) else Modifier)
             .clip(RoundedCornerShape(50))
             .background(if (focused) Color.White else Color.Transparent)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)

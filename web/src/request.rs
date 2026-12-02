@@ -136,14 +136,9 @@ pub fn saga_href(id: i64) -> String {
     format!("/saga/{id}")
 }
 
-/// "Saga · Alien", or the name alone when it already says so ("Very Bad Trip - Saga").
+/// "Saga · Alien", every saga the same way ("Very Bad Trip - Saga" → "Saga · Very Bad Trip").
 pub fn saga_label(name: &str) -> String {
-    let lower = name.to_lowercase();
-    if lower.contains("saga") || lower.contains("collection") {
-        name.to_owned()
-    } else {
-        tr!("Saga · {name}", name = name)
-    }
+    tr!("Saga · {name}", name = media_api::saga_name(name))
 }
 
 /// A saga (TMDB collection): its films with their state; each opens its page.

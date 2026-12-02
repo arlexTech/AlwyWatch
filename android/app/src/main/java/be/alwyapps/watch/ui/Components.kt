@@ -303,13 +303,15 @@ fun ItemMenu(
             Modifier
                 .ignoreHeldOk()
                 .verticalScroll(androidx.compose.foundation.rememberScrollState())
-                // TV: clear of the screen's bottom edge (its overscan zone).
-                .padding(bottom = if (d.isTv) 48.dp else 24.dp)
+                // TV: clear of the screen's bottom edge (its overscan zone), and the rows inset
+                // so the focused one's outline doesn't run into the panel's sides.
+                .padding(bottom = if (d.isTv) 48.dp else 24.dp, start = if (d.isTv) 12.dp else 0.dp, end = if (d.isTv) 12.dp else 0.dp)
+                .padding(top = if (d.isTv) 8.dp else 0.dp)
                 .navigationBarsPadding(),
         ) {
             Text(
                 if (item.kind == ItemKind.EPISODE) "${item.seriesTitle ?: ""} · ${item.subtitle()}" else item.title,
-                Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                Modifier.padding(horizontal = if (d.isTv) 16.dp else 20.dp, vertical = 8.dp),
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -1215,7 +1217,8 @@ fun TabChip(
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val shape = RoundedCornerShape(50)
-    val scale by animateFloatAsState(if (focused && d.isTv) 1.06f else 1f, tween(140), label = "scale")
+    val light = focused && d.isTv
+    val scale by animateFloatAsState(if (light) 1.05f else 1f, tween(140), label = "scale")
     Box(
         modifier
             .pageFocusTracked(focused)
@@ -1223,15 +1226,21 @@ fun TabChip(
                 scaleX = scale
                 scaleY = scale
             }.clip(shape)
-            .background(if (selected) Accent else Glass)
-            .then(if (focused) Modifier.border(2.5.dp, Color.White, shape).border(3.5.dp, FocusEdge, shape) else Modifier)
+            // TV: focused = white with black text, like every other button (ActionButton).
+            .background(
+                when {
+                    light -> Color.White
+                    selected -> Accent
+                    else -> Glass
+                },
+            ).then(if (focused && !d.isTv) Modifier.border(2.5.dp, Color.White, shape).border(3.5.dp, FocusEdge, shape) else Modifier)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = 20.dp, vertical = if (d.isTv) 11.dp else 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             label,
-            color = if (selected) Color.Black else OnSurface,
+            color = if (selected || light) Color.Black else OnSurface,
             style = MaterialTheme.typography.labelLarge,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -1466,6 +1475,13 @@ fun DropChip(
                     .DpOffset(0.dp, 6.dp),
         ) {
             options.forEachIndexed { i, o ->
+                // Focused: the white outline every other list of choices has (settings, tracks).
+                val interaction =
+                    remember {
+                        androidx.compose.foundation.interaction
+                            .MutableInteractionSource()
+                    }
+                val focused by interaction.collectIsFocusedAsState()
                 androidx.compose.material3.DropdownMenuItem(
                     text = {
                         Text(
@@ -1488,7 +1504,9 @@ fun DropChip(
                     modifier =
                         Modifier
                             .padding(horizontal = 8.dp, vertical = 2.dp)
-                            .clip(RoundedCornerShape(10.dp)),
+                            .clip(RoundedCornerShape(10.dp))
+                            .then(if (focused) Modifier.border(2.dp, Color.White, RoundedCornerShape(10.dp)) else Modifier),
+                    interactionSource = interaction,
                 )
             }
         }
@@ -1570,14 +1588,20 @@ fun Modifier.focusRoom(
 ): Modifier =
     layout { m, c ->
         val (px, py) = x.roundToPx() to y.roundToPx()
+        // Wider by the room on both sides, minimums included: the size given back must stay
+        // within the parent's limits, or Compose centres the row again and it moves.
         val wider =
-            c.copy(
-                minWidth = c.minWidth,
+            androidx.compose.ui.unit.Constraints(
+                minWidth = c.minWidth + 2 * px,
                 maxWidth = if (c.hasBoundedWidth) c.maxWidth + 2 * px else c.maxWidth,
+                minHeight = c.minHeight + 2 * py,
                 maxHeight = if (c.hasBoundedHeight) c.maxHeight + 2 * py else c.maxHeight,
             )
         val p = m.measure(wider)
-        layout((p.width - 2 * px).coerceAtLeast(0), (p.height - 2 * py).coerceAtLeast(0)) { p.place(-px, -py) }
+        layout(
+            (p.width - 2 * px).coerceIn(c.minWidth, c.maxWidth),
+            (p.height - 2 * py).coerceIn(c.minHeight, c.maxHeight),
+        ) { p.place(-px, -py) }
     }
 
 fun focusRoomPadding(
