@@ -5819,31 +5819,6 @@ impl App {
         ));
     }
 
-    /// Settings → Account → "Sign out of AlwyWatch": the AlwyWatch account and server go for
-    /// this profile (choices stay on the server); its Jellyfin and Plex logins stay.
-    fn alwywatch_sign_out(self: &Rc<Self>) {
-        self.leave_room(None, true);
-        let _ = self.core.keep_disconnect();
-        self.stop_rooms_poll();
-        self.forget_me();
-        self.links_reset();
-        self.refresh_keep_settings();
-        self.refresh_settings();
-        // A bridged Seerr goes with it.
-        self.refresh_seerr_settings();
-        let (core, this) = (self.core.clone(), Rc::downgrade(self));
-        slint::spawn_local(async move {
-            if core.account().is_some() {
-                let _ = core.account_sign_out().await;
-            }
-            if let Some(t) = this.upgrade() {
-                let _ = t.tokens.remove(ACCOUNT_TOKEN);
-                t.refresh_keep_settings();
-            }
-        })
-        .ok();
-    }
-
     /// Settings → Account → "Connect to AlwyWatch": the same steps as a new profile's.
     fn alwy_connect(self: &Rc<Self>) {
         self.navigate(Route::Add);
@@ -6503,7 +6478,7 @@ impl App {
         on!(on_download, |a, id| a.download(id.into()));
         on!(on_seerr_url, |a, url| a.seerr_url(url.into()));
         on!(on_keep_connect, |a, url| a.keep_connect(url.into()));
-        on!(on_alwywatch_sign_out, |a| a.alwywatch_sign_out());
+        on!(on_alwywatch_sign_out, |a| a.sign_out_everything());
         on!(on_alwy_connect, |a| a.alwy_connect());
         on!(on_admin_open, |a| a.admin_open());
         on!(on_admin_invite, |a| a.admin_invite());

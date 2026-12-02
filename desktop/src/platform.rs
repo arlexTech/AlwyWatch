@@ -101,6 +101,11 @@ impl Tokens {
         map.remove(account);
         self.save(&map)
     }
+
+    /// Every token of this profile (signing it out of everything).
+    pub fn clear(&self) {
+        let _ = std::fs::remove_file(&self.file);
+    }
 }
 
 #[cfg(unix)]

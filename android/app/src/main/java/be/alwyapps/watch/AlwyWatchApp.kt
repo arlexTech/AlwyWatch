@@ -197,6 +197,39 @@ class Services(
         }
     }
 
+    /**
+     * "Sign out": this profile leaves the AlwyWatch account and every Jellyfin/Plex login, as if
+     * it had never signed in. An added profile is removed with its files (downloads only it
+     * wanted go too); the first one stays, empty and unnamed. The app then starts over: the
+     * first screen, or the profile picker when other profiles are left.
+     */
+    suspend fun signOutEverything(
+        activity: android.app.Activity,
+        core: be.alwyapps.watch.core.AlwyWatch,
+    ) {
+        runCatching { core.keepDisconnect() }
+        if (core.account() != null) runCatching { core.accountSignOut() }
+        for (a in core.accounts()) {
+            runCatching { core.removeAccount(a.id) }
+            be.alwyapps.watch.ui.screens.Identity
+                .forgetAccount(app, a.id)
+        }
+        runCatching { core.seerrSignOut() }
+        tokens.clear()
+        val default = be.alwyapps.watch.data.ProfileStore.DEFAULT
+        if (profile == default) {
+            profiles.rename(default, be.alwyapps.watch.data.UNNAMED)
+            profiles.setPin(default, null)
+        } else {
+            runCatching { core.releaseProfileDownloads(profile) }
+            java.io.File(app.filesDir, "profiles/$profile").deleteRecursively()
+            app.deleteSharedPreferences("tokens-$profile")
+            profiles.remove(profile)
+        }
+        // Into the first profile: its PIN (if any) is asked as usual.
+        switchProfile(activity, default, alreadyUnlocked = profile == default)
+    }
+
     /** Switches to another profile: the app restarts into it (one core per process). */
     fun switchProfile(
         activity: android.app.Activity,

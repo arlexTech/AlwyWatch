@@ -2593,7 +2593,7 @@ export component AppWindow inherits Window {
     callback send-confirm();
     callback send-cancel();
     callback keep-connect(string);
-    /// "Sign out of AlwyWatch": the account and the server, for this profile (its logins stay).
+    /// "Sign out": the AlwyWatch account and every login of this profile, as if never signed in.
     callback alwywatch-sign-out();
     /// "Connect to AlwyWatch" (a profile without it): sign in (false) or create an account.
     callback alwy-connect();
@@ -4433,13 +4433,13 @@ export component AppWindow inherits Window {
                                 Rectangle { height: 1px; background: Palette.outline; }
                                 if !root.signout-ask : HorizontalLayout {
                                     alignment: start;
-                                    Button { label: @tr("Sign out of AlwyWatch"); clicked => { root.signout-ask = true; } }
+                                    Button { label: @tr("Sign out"); clicked => { root.signout-ask = true; } }
                                 }
                                 if root.signout-ask : VerticalLayout {
                                     spacing: 10px;
-                                    Text { text: @tr("Sign out of AlwyWatch?"); color: Palette.text; font-weight: 700; }
+                                    Text { text: @tr("Sign out?"); color: Palette.text; font-weight: 700; }
                                     Text {
-                                        text: @tr("This profile keeps its Jellyfin and Plex logins and becomes a profile without an AlwyWatch account: Leaving soon and watch together disappear from it. Your keep choices stay on the server.");
+                                        text: @tr("This profile's AlwyWatch account and its Jellyfin and Plex logins leave this device. Your keep choices stay on the server.");
                                         color: Palette.muted;
                                         wrap: word-wrap;
                                     }
@@ -4462,6 +4462,27 @@ export component AppWindow inherits Window {
                                     spacing: 10px;
                                     alignment: start;
                                     Button { label: @tr("Sign in"); primary: true; clicked => { root.alwy-connect(); } }
+                                }
+                            }
+                            if !root.alwy-on && root.accounts.length > 0 : Group {
+                                if !root.signout-ask : HorizontalLayout {
+                                    alignment: start;
+                                    Button { label: @tr("Sign out"); clicked => { root.signout-ask = true; } }
+                                }
+                                if root.signout-ask : VerticalLayout {
+                                    spacing: 10px;
+                                    Text { text: @tr("Sign out?"); color: Palette.text; font-weight: 700; }
+                                    Text {
+                                        text: @tr("This profile's Jellyfin and Plex logins leave this device.");
+                                        color: Palette.muted;
+                                        wrap: word-wrap;
+                                    }
+                                    HorizontalLayout {
+                                        spacing: 10px;
+                                        alignment: start;
+                                        Button { label: @tr("Sign out"); primary: true; clicked => { root.signout-ask = false; root.alwywatch-sign-out(); } }
+                                        Button { label: @tr("Cancel"); clicked => { root.signout-ask = false; } }
+                                    }
                                 }
                             }
                             }

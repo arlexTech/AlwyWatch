@@ -141,20 +141,6 @@ suspend fun followShownLogin(
     runCatching { connectKeep(core, ctx, keep.baseUrl, account) }
 }
 
-/** Signs this profile out of AlwyWatch: the server connection and the account; logins stay. */
-private suspend fun signOutOfAlwyWatch(
-    core: AlwyWatch,
-    ctx: Context,
-) {
-    runCatching { core.keepDisconnect() }
-    MyAccount.me = null
-    Identity.links = null
-    if (core.account() != null) {
-        runCatching { core.accountSignOut() }
-        ctx.services.tokens.remove(ACCOUNT_TOKEN)
-    }
-}
-
 /**
  * Settings → Account, for a profile with AlwyWatch: the AlwyWatch server (address and state; a
  * tap changes the address), password and passkeys (on the server's web page), and one "Sign
@@ -195,16 +181,13 @@ fun AlwyWatchConnectionGroup(
     var signingOut by remember { mutableStateOf(false) }
     if (signingOut) {
         ConfirmDialog(
-            tr("Sign out of AlwyWatch?"),
+            tr("Sign out?"),
             tr(
-                "This profile keeps its Jellyfin and Plex logins and becomes a profile without an AlwyWatch account. Leaving soon and watch together disappear from it. Your keep choices stay on the server.",
+                "This profile's AlwyWatch account and its Jellyfin and Plex logins leave this device. Your keep choices stay on the server.",
             ),
             confirm = tr("Sign out"),
             onConfirm = {
-                scope.launch {
-                    signOutOfAlwyWatch(core, ctx)
-                    onChanged()
-                }
+                scope.launch { ctx.services.signOutEverything(ctx as android.app.Activity, core) }
             },
             onDismiss = { signingOut = false },
         )
@@ -268,8 +251,8 @@ fun AlwyWatchConnectionGroup(
     MyAccount.me?.let { LinkedSignInsGroup(it) }
     Group(null) {
         ListRow(
-            tr("Sign out of AlwyWatch"),
-            subtitle = tr("This profile keeps its Jellyfin and Plex logins"),
+            tr("Sign out"),
+            subtitle = tr("The AlwyWatch account and the Jellyfin and Plex logins"),
             icon = Icons.Close,
             iconTint = Danger,
             onClick = { signingOut = true },
@@ -349,6 +332,28 @@ fun LocalProfileGroups() {
             onClick = { nav.push(Route.ConnectAlwyWatch) },
             trailing = { Chevron() },
         )
+    }
+    if (remember { core.accounts().isNotEmpty() }) {
+        val scope = rememberCoroutineScope()
+        var signingOut by remember { mutableStateOf(false) }
+        if (signingOut) {
+            ConfirmDialog(
+                tr("Sign out?"),
+                tr("This profile's Jellyfin and Plex logins leave this device."),
+                confirm = tr("Sign out"),
+                onConfirm = { scope.launch { services.signOutEverything(ctx as android.app.Activity, core) } },
+                onDismiss = { signingOut = false },
+            )
+        }
+        Group(null) {
+            ListRow(
+                tr("Sign out"),
+                subtitle = tr("The Jellyfin and Plex logins of this profile"),
+                icon = Icons.Close,
+                iconTint = Danger,
+                onClick = { signingOut = true },
+            )
+        }
     }
 }
 

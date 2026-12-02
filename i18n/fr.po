@@ -2055,13 +2055,14 @@ msgstr "Injoignable"
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
 #: desktop/ui/app.slint
 #: ios/AlwyWatch/Account.swift
-msgid "Sign out of AlwyWatch?"
-msgstr "Se déconnecter d'AlwyWatch ?"
+msgid "Sign out?"
+msgstr "Se déconnecter ?"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
+#: desktop/ui/app.slint
 #: ios/AlwyWatch/Account.swift
-msgid "This profile keeps its Jellyfin and Plex logins and becomes a profile without an AlwyWatch account. Leaving soon and watch together disappear from it. Your keep choices stay on the server."
-msgstr "Ce profil garde ses identifiants Jellyfin et Plex et devient un profil sans compte AlwyWatch. Bientôt supprimés et Regarder ensemble y disparaissent. Vos choix de conservation restent sur le serveur."
+msgid "This profile's AlwyWatch account and its Jellyfin and Plex logins leave this device. Your keep choices stay on the server."
+msgstr "Le compte AlwyWatch de ce profil et ses comptes Jellyfin et Plex quittent cet appareil. Vos choix de conservation restent sur le serveur."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
@@ -2102,15 +2103,9 @@ msgid "Opens {address}"
 msgstr "Ouvre {address}"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
-#: desktop/ui/app.slint
 #: ios/AlwyWatch/Account.swift
-msgid "Sign out of AlwyWatch"
-msgstr "Se déconnecter d'AlwyWatch"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
-#: ios/AlwyWatch/Account.swift
-msgid "This profile keeps its Jellyfin and Plex logins"
-msgstr "Ce profil garde ses identifiants Jellyfin et Plex"
+msgid "The AlwyWatch account and the Jellyfin and Plex logins"
+msgstr "Le compte AlwyWatch et les comptes Jellyfin et Plex"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/Transfer.kt
@@ -2149,6 +2144,17 @@ msgstr "Votre nom, vos paramètres et vos serveurs sur tous vos appareils, plus 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
 msgid "With your AlwyWatch account, a code, or your Jellyfin or Plex login"
 msgstr "Avec votre compte AlwyWatch, un code, ou vos identifiants Jellyfin ou Plex"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
+#: desktop/ui/app.slint
+#: ios/AlwyWatch/Account.swift
+msgid "This profile's Jellyfin and Plex logins leave this device."
+msgstr "Les comptes Jellyfin et Plex de ce profil quittent cet appareil."
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
+#: ios/AlwyWatch/Account.swift
+msgid "The Jellyfin and Plex logins of this profile"
+msgstr "Les comptes Jellyfin et Plex de ce profil"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
@@ -9239,10 +9245,6 @@ msgid "Another login on this computer may be you too. Linking makes them one Alw
 msgstr "Une autre connexion sur cet ordinateur est peut-être aussi la vôtre. Les associer en fait un seul compte AlwyWatch."
 
 #: desktop/ui/app.slint
-msgid "This profile keeps its Jellyfin and Plex logins and becomes a profile without an AlwyWatch account: Leaving soon and watch together disappear from it. Your keep choices stay on the server."
-msgstr "Ce profil garde ses identifiants Jellyfin et Plex et devient un profil sans compte AlwyWatch : Bientôt supprimés et Regarder ensemble y disparaissent. Vos choix de conservation restent sur le serveur."
-
-#: desktop/ui/app.slint
 msgid "With an AlwyWatch account your name, settings and servers come with you, and you get Leaving soon, requests and watch together. Your Jellyfin and Plex logins stay."
 msgstr "Avec un compte AlwyWatch, votre nom, vos paramètres et vos serveurs vous suivent, et vous avez accès à Bientôt supprimés, aux demandes et à Regarder ensemble. Vos identifiants Jellyfin et Plex sont conservés."
 
@@ -10203,6 +10205,21 @@ msgstr "Met en pause quand l'écran n'a pas été touché pendant cette durée."
 #: ios/AlwyWatch/Sync.swift
 msgid "Keep AlwyWatch open until it ends: iOS pauses it shortly after you leave the app."
 msgstr "Gardez AlwyWatch ouvert jusqu'à la fin : iOS le met en pause peu après que vous quittez l'appli."
+
+#~ msgid "Sign out of AlwyWatch?"
+#~ msgstr "Se déconnecter d'AlwyWatch ?"
+
+#~ msgid "This profile keeps its Jellyfin and Plex logins and becomes a profile without an AlwyWatch account. Leaving soon and watch together disappear from it. Your keep choices stay on the server."
+#~ msgstr "Ce profil garde ses identifiants Jellyfin et Plex et devient un profil sans compte AlwyWatch. Bientôt supprimés et Regarder ensemble y disparaissent. Vos choix de conservation restent sur le serveur."
+
+#~ msgid "Sign out of AlwyWatch"
+#~ msgstr "Se déconnecter d'AlwyWatch"
+
+#~ msgid "This profile keeps its Jellyfin and Plex logins"
+#~ msgstr "Ce profil garde ses identifiants Jellyfin et Plex"
+
+#~ msgid "This profile keeps its Jellyfin and Plex logins and becomes a profile without an AlwyWatch account: Leaving soon and watch together disappear from it. Your keep choices stay on the server."
+#~ msgstr "Ce profil garde ses identifiants Jellyfin et Plex et devient un profil sans compte AlwyWatch : Bientôt supprimés et Regarder ensemble y disparaissent. Vos choix de conservation restent sur le serveur."
 
 #~ msgid "Sign out of AlwyWatch? This profile keeps its Jellyfin and Plex logins and becomes a profile without an AlwyWatch account: Leaving soon and watch together disappear from it."
 #~ msgstr "Se déconnecter d'AlwyWatch ? Ce profil garde ses identifiants Jellyfin et Plex et devient un profil sans compte AlwyWatch : Bientôt supprimés et Regarder ensemble y disparaissent."

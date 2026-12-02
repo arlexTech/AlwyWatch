@@ -132,11 +132,51 @@ impl App {
         }
     }
 
+    /// Settings → Account → "Sign out": this profile leaves the AlwyWatch account and every
+    /// Jellyfin/Plex login, as if it had never signed in. An added profile is removed with its
+    /// files (downloads only it wanted go too); the first one stays, empty and unnamed. The app
+    /// then starts over in the first profile (asking its PIN, if it has one and wasn't this one).
+    pub(super) fn sign_out_everything(self: &Rc<Self>) {
+        self.leave_room(None, true);
+        let _ = self.core.keep_disconnect();
+        let _ = self.core.seerr_sign_out();
+        let (core, this) = (self.core.clone(), Rc::downgrade(self));
+        slint::spawn_local(async move {
+            if core.account().is_some() {
+                let _ = core.account_sign_out().await;
+            }
+            let Some(t) = this.upgrade() else { return };
+            for a in core.accounts().unwrap_or_default() {
+                let _ = core.remove_account(a.id.clone());
+            }
+            t.tokens.clear();
+            let me = t.current_profile();
+            if me == profiles::DEFAULT {
+                t.profiles.rename(profiles::DEFAULT, "Me");
+                t.profiles.set_pin(profiles::DEFAULT, None);
+                t.restart_into(profiles::DEFAULT, true);
+            } else {
+                let _ = core.release_profile_downloads(me.clone());
+                let _ = std::fs::remove_dir_all(t.profiles.data_dir(&me));
+                t.profiles.remove(&me);
+                t.restart_into(profiles::DEFAULT, false);
+            }
+        })
+        .ok();
+    }
+
     /// Restarts the app into another profile (its PIN, if any, was already checked here).
     fn switch_profile(&self, id: &str) {
+        self.restart_into(id, true);
+    }
+
+    /// Restarts the app into a profile; `unlocked`: its PIN isn't asked again.
+    fn restart_into(&self, id: &str, unlocked: bool) {
         let previous = self.current_profile();
         self.profiles.set_current(id);
-        self.profiles.set_unlocked_once(id);
+        if unlocked {
+            self.profiles.set_unlocked_once(id);
+        }
         let started = std::env::current_exe().and_then(|exe| {
             std::process::Command::new(exe)
                 .args(std::env::args_os().skip(1))

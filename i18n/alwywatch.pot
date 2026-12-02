@@ -2050,12 +2050,13 @@ msgstr ""
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
 #: desktop/ui/app.slint
 #: ios/AlwyWatch/Account.swift
-msgid "Sign out of AlwyWatch?"
+msgid "Sign out?"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
+#: desktop/ui/app.slint
 #: ios/AlwyWatch/Account.swift
-msgid "This profile keeps its Jellyfin and Plex logins and becomes a profile without an AlwyWatch account. Leaving soon and watch together disappear from it. Your keep choices stay on the server."
+msgid "This profile's AlwyWatch account and its Jellyfin and Plex logins leave this device. Your keep choices stay on the server."
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
@@ -2097,14 +2098,8 @@ msgid "Opens {address}"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
-#: desktop/ui/app.slint
 #: ios/AlwyWatch/Account.swift
-msgid "Sign out of AlwyWatch"
-msgstr ""
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
-#: ios/AlwyWatch/Account.swift
-msgid "This profile keeps its Jellyfin and Plex logins"
+msgid "The AlwyWatch account and the Jellyfin and Plex logins"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
@@ -2143,6 +2138,17 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
 msgid "With your AlwyWatch account, a code, or your Jellyfin or Plex login"
+msgstr ""
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
+#: desktop/ui/app.slint
+#: ios/AlwyWatch/Account.swift
+msgid "This profile's Jellyfin and Plex logins leave this device."
+msgstr ""
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
+#: ios/AlwyWatch/Account.swift
+msgid "The Jellyfin and Plex logins of this profile"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
@@ -9231,10 +9237,6 @@ msgstr ""
 
 #: desktop/ui/app.slint
 msgid "Another login on this computer may be you too. Linking makes them one AlwyWatch account."
-msgstr ""
-
-#: desktop/ui/app.slint
-msgid "This profile keeps its Jellyfin and Plex logins and becomes a profile without an AlwyWatch account: Leaving soon and watch together disappear from it. Your keep choices stay on the server."
 msgstr ""
 
 #: desktop/ui/app.slint

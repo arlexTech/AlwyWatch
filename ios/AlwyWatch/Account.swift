@@ -316,7 +316,9 @@ struct AvatarGrid: View {
 /// passkeys, linked logins and signing out; without, "Connect to AlwyWatch".
 struct AccountSettings: View {
     @EnvironmentObject var model: AppModel
+    @EnvironmentObject var host: ProfileHost
     @State private var version = 0
+    @State private var signingOut = false
 
     var body: some View {
         let _ = version
@@ -329,6 +331,20 @@ struct AccountSettings: View {
                 }
             }
             .listRowBackground(Palette.surface)
+            if !model.accounts.isEmpty {
+                Section {
+                    Button { signingOut = true } label: {
+                        TitledRow(title: tr("Sign out"), subtitle: tr("The Jellyfin and Plex logins of this profile"), icon: "xmark", tint: Palette.danger)
+                    }
+                    .confirmationDialog(tr("Sign out?"), isPresented: $signingOut, titleVisibility: .visible) {
+                        Button(tr("Sign out"), role: .destructive) { Task { await host.signOutEverything() } }
+                        Button(tr("Cancel"), role: .cancel) {}
+                    } message: {
+                        Text(tr("This profile's Jellyfin and Plex logins leave this device."))
+                    }
+                }
+                .listRowBackground(Palette.surface)
+            }
         } else {
             if keep != nil {
                 AlwyWatchAccountGroup()
@@ -527,6 +543,7 @@ private struct ChoosePictureSheet: View {
 /// server's web page), linked logins and "Sign out of AlwyWatch".
 private struct AlwyWatchConnectionGroup: View {
     @EnvironmentObject var model: AppModel
+    @EnvironmentObject var host: ProfileHost
     @ObservedObject private var my = MyAccount.shared
     @Binding var version: Int
     @State private var problem: String?
@@ -568,13 +585,13 @@ private struct AlwyWatchConnectionGroup: View {
             if let me = my.me { LinkedSignInsGroup(me: me) }
             Section {
                 Button { signingOut = true } label: {
-                    TitledRow(title: tr("Sign out of AlwyWatch"), subtitle: tr("This profile keeps its Jellyfin and Plex logins"), icon: "xmark", tint: Palette.danger)
+                    TitledRow(title: tr("Sign out"), subtitle: tr("The AlwyWatch account and the Jellyfin and Plex logins"), icon: "xmark", tint: Palette.danger)
                 }
-                .confirmationDialog(tr("Sign out of AlwyWatch?"), isPresented: $signingOut, titleVisibility: .visible) {
-                    Button(tr("Sign out"), role: .destructive) { Task { await signOut() } }
+                .confirmationDialog(tr("Sign out?"), isPresented: $signingOut, titleVisibility: .visible) {
+                    Button(tr("Sign out"), role: .destructive) { Task { await host.signOutEverything() } }
                     Button(tr("Cancel"), role: .cancel) {}
                 } message: {
-                    Text(tr("This profile keeps its Jellyfin and Plex logins and becomes a profile without an AlwyWatch account. Leaving soon and watch together disappear from it. Your keep choices stay on the server."))
+                    Text(tr("This profile's AlwyWatch account and its Jellyfin and Plex logins leave this device. Your keep choices stay on the server."))
                 }
             }
             .listRowBackground(Palette.surface)
@@ -607,20 +624,6 @@ private struct AlwyWatchConnectionGroup: View {
         }
         checked = true
         await Identity.shared.reload(model.core)
-    }
-
-    private func signOut() async {
-        let core = model.core
-        try? core.keepDisconnect()
-        MyAccount.shared.me = nil
-        Identity.shared.links = nil
-        Identity.shared.linkableNow = []
-        if core.account() != nil {
-            try? await core.accountSignOut()
-            Keychain.remove(accountTokenKey)
-        }
-        version += 1
-        model.reload()
     }
 }
 

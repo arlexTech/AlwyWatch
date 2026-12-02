@@ -74,6 +74,12 @@ class TokenStore(
         prefs.edit().remove(accountId).apply()
     }
 
+    /** Every token of this profile (signing it out of everything). */
+    @Synchronized
+    fun clear() {
+        prefs.edit().clear().commit()
+    }
+
     private companion object {
         const val KEYSTORE = "AndroidKeyStore"
         const val ALIAS = "alwywatch-tokens"

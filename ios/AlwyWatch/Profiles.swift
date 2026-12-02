@@ -206,6 +206,46 @@ final class ProfileHost: ObservableObject {
         addedFrom = from
     }
 
+    /// Settings → Account → "Sign out": this profile leaves the AlwyWatch account and every
+    /// Jellyfin/Plex login, as if it had never signed in. An added profile is removed with its
+    /// files (downloads only it wanted go too); the first one stays, empty and unnamed. Then
+    /// the first profile opens (its PIN asked, if it has one and wasn't this one).
+    func signOutEverything() async {
+        let core = model.core
+        let me = model.profile
+        try? core.keepDisconnect()
+        try? core.seerrSignOut()
+        if core.account() != nil { try? await core.accountSignOut() }
+        for a in (try? core.accounts()) ?? [] {
+            try? core.removeAccount(accountId: a.id)
+            Identity.shared.forgetAccount(a.id)
+        }
+        for k in Keychain.keys() { Keychain.remove(k) }
+        let first = ProfileStore.defaultId
+        if me == first {
+            ProfileStore.rename(first, ProfileStore.unnamed)
+            ProfileStore.setPin(first, nil)
+            // The same profile, started over: its screens from scratch (the first screen).
+            model.stop()
+            TogetherSession.shared.reset()
+            TogetherInbox.shared.reset()
+            MyAccount.shared.reset()
+            Identity.shared.reset()
+            addedFrom = nil
+            model = AppModel(profile: first)
+            open = true
+            model.foreground()
+        } else {
+            try? core.releaseProfileDownloads(profile: me)
+            let pin = ProfileStore.list().first { $0.id == first }?.hasPin == true
+            switchTo(first)
+            if pin { open = false }
+            try? FileManager.default.removeItem(at: ProfileStore.dataDir(me))
+            Keychain.removeAll(profile: me)
+            ProfileStore.remove(me)
+        }
+    }
+
     /// Gives up the profile being added: back to the one it was added from, and the empty
     /// one is removed.
     func cancelAdding() {
