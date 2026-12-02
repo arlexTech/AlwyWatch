@@ -449,6 +449,51 @@ impl JellyfinClient {
         net::send_json_strict(self.req(Method::GET, path).query(params)).await
     }
 
+    /// `/Items` for a query, with `extra` parameters.
+    async fn items_with(&self, q: &ItemQuery, extra: &[(&'static str, String)]) -> Result<Page> {
+        let mut p = self.list_params();
+        p.extend(extra.iter().cloned());
+        // A collection's own items are its direct children (any library).
+        if let Some(c) = &q.collection_id {
+            p.push(("parentId", c.clone()));
+        } else {
+            p.push(("recursive", "true".into()));
+            p.push(("includeItemTypes", "Movie,Series".into()));
+        }
+        if let Some(g) = &q.genre_id {
+            p.push(("genreIds", g.clone()));
+        }
+        p.push(("startIndex", q.start.to_string()));
+        p.push(("limit", q.limit.to_string()));
+        p.push(("sortBy", sort_param(q.sort_by).into()));
+        p.push((
+            "sortOrder",
+            if q.descending {
+                "Descending"
+            } else {
+                "Ascending"
+            }
+            .into(),
+        ));
+        p.push(("enableTotalRecordCount", "true".into()));
+        if let (Some(lib), None) = (&q.library_id, &q.collection_id) {
+            p.push(("parentId", lib.clone()));
+        }
+        if q.unplayed_only {
+            p.push(("isPlayed", "false".into()));
+        }
+        if let Some(s) = q.search.as_ref().filter(|s| !s.is_empty()) {
+            p.push(("searchTerm", s.clone()));
+        }
+        let r = self.query("/Items", &p).await?;
+        let items = self.convert_all(r.items);
+        Ok(Page {
+            start: r.start_index.unwrap_or(q.start),
+            total: r.total_record_count.unwrap_or(items.len() as u32),
+            items,
+        })
+    }
+
     fn list_params(&self) -> Vec<(&'static str, String)> {
         vec![
             ("userId", self.uid().to_owned()),
@@ -917,46 +962,24 @@ impl MediaServer for JellyfinClient {
     }
 
     async fn items(&self, q: &ItemQuery) -> Result<Page> {
-        let mut p = self.list_params();
-        // A collection's own items are its direct children (any library).
-        if let Some(c) = &q.collection_id {
-            p.push(("parentId", c.clone()));
-        } else {
-            p.push(("recursive", "true".into()));
-            p.push(("includeItemTypes", "Movie,Series".into()));
+        self.items_with(q, &[]).await
+    }
+
+    async fn letter_index(&self, q: &ItemQuery, letter: char) -> Result<Option<u32>> {
+        let letter = letter.to_ascii_uppercase();
+        if !letter.is_ascii_uppercase() {
+            return Ok(Some(0));
         }
-        if let Some(g) = &q.genre_id {
-            p.push(("genreIds", g.clone()));
-        }
-        p.push(("startIndex", q.start.to_string()));
-        p.push(("limit", q.limit.to_string()));
-        p.push(("sortBy", sort_param(q.sort_by).into()));
-        p.push((
-            "sortOrder",
-            if q.descending {
-                "Descending"
-            } else {
-                "Ascending"
-            }
-            .into(),
-        ));
-        p.push(("enableTotalRecordCount", "true".into()));
-        if let (Some(lib), None) = (&q.library_id, &q.collection_id) {
-            p.push(("parentId", lib.clone()));
-        }
-        if q.unplayed_only {
-            p.push(("isPlayed", "false".into()));
-        }
-        if let Some(s) = q.search.as_ref().filter(|s| !s.is_empty()) {
-            p.push(("searchTerm", s.clone()));
-        }
-        let r = self.query("/Items", &p).await?;
-        let items = self.convert_all(r.items);
-        Ok(Page {
-            start: r.start_index.unwrap_or(q.start),
-            total: r.total_record_count.unwrap_or(items.len() as u32),
-            items,
-        })
+        // How many titles sort before the letter: where it starts.
+        let mut before = q.clone();
+        before.start = 0;
+        before.limit = 0;
+        before.sort_by = SortBy::Title;
+        before.descending = false;
+        let page = self
+            .items_with(&before, &[("nameLessThan", letter.to_string())])
+            .await?;
+        Ok(Some(page.total))
     }
 
     async fn shows_last_watched(

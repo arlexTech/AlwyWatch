@@ -21,6 +21,13 @@ pub use model::*;
 pub use net::{Error, Result};
 pub use recent::{RailNote, RecentlyAdded, recently_added, show_card};
 
+/// A collection that is a saga (a TMDB collection: Jellyfin makes one per film series) rather
+/// than one made by hand or by a tool (Maintainerr's "leaving soon"). Browse shows sagas in
+/// place of movies; the Collections tab keeps the others.
+pub fn is_saga(item: &Item) -> bool {
+    item.kind == ItemKind::Collection && item.provider_ids.tmdb.is_some()
+}
+
 /// A library's "recently added" entries, enough for `cards` cards. Shows come episode by
 /// episode, so whole shows added at once can fill a page with a few shows: the request goes
 /// further back (100, 200, 400, 800 entries) until the row has `cards` shows or the library
@@ -117,6 +124,14 @@ pub trait MediaServer: Send + Sync {
     fn genres(&self, library_id: &str) -> impl Future<Output = Result<Vec<Genre>>> + MaybeSend;
     /// Collections (Jellyfin box sets, Plex collections) of a library.
     fn collections(&self, library_id: &str) -> impl Future<Output = Result<Vec<Item>>> + MaybeSend;
+    /// The A–Z bar: where the titles starting with `letter` (A–Z, or '#' for the rest) begin
+    /// in `query`'s list sorted by title, its genre and filters applied. None: the server
+    /// can't say (a collection on Plex).
+    fn letter_index(
+        &self,
+        query: &ItemQuery,
+        letter: char,
+    ) -> impl Future<Output = Result<Option<u32>>> + MaybeSend;
     /// Playback sources, original file first. Transcoding is only offered as a fallback.
     /// The server picks the conversion's audio and subtitles; asking changes nothing on it.
     fn playback_info(
@@ -287,6 +302,9 @@ impl MediaServer for AnyServer {
     }
     async fn collections(&self, library_id: &str) -> Result<Vec<Item>> {
         dispatch!(self, c => c.collections(library_id).await)
+    }
+    async fn letter_index(&self, query: &ItemQuery, letter: char) -> Result<Option<u32>> {
+        dispatch!(self, c => c.letter_index(query, letter).await)
     }
     async fn playback_info_with(
         &self,

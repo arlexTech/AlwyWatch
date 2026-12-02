@@ -392,6 +392,8 @@ struct DirectoryDto {
     title: String,
     #[serde(rename = "type")]
     kind: String,
+    /// How many titles (firstCharacter).
+    size: u32,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -1147,6 +1149,42 @@ impl MediaServer for PlexClient {
                 name: d.title,
             })
             .collect())
+    }
+
+    async fn letter_index(&self, q: &ItemQuery, letter: char) -> Result<Option<u32>> {
+        // A collection has no per-letter counts on Plex.
+        let (Some(lib), None) = (&q.library_id, &q.collection_id) else {
+            return Ok(None);
+        };
+        let letter = letter.to_ascii_uppercase();
+        let mut p = vec![];
+        if q.unplayed_only {
+            p.push(("unwatched", "1".into()));
+        }
+        if let Some(g) = &q.genre_id {
+            p.push(("genre", g.clone()));
+        }
+        // Each first character and how many titles start with it, in title order ('#' first).
+        let mc = self
+            .get(
+                &format!(
+                    "/library/sections/{}/firstCharacter",
+                    net::percent_encode(lib)
+                ),
+                &p,
+            )
+            .await?;
+        let before = |key: &str| -> bool {
+            let k = key.chars().next().unwrap_or('#').to_ascii_uppercase();
+            letter.is_ascii_uppercase() && (!k.is_ascii_uppercase() || k < letter)
+        };
+        Ok(Some(
+            mc.directory
+                .iter()
+                .filter(|d| before(&d.key))
+                .map(|d| d.size)
+                .sum(),
+        ))
     }
 
     async fn collections(&self, library_id: &str) -> Result<Vec<Item>> {

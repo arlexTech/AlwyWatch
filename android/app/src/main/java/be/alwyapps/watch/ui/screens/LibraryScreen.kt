@@ -3,7 +3,6 @@ package be.alwyapps.watch.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -25,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 import be.alwyapps.watch.core.AlwyWatch
 import be.alwyapps.watch.core.CoreException
@@ -32,7 +32,6 @@ import be.alwyapps.watch.core.media.Item
 import be.alwyapps.watch.core.media.ItemKind
 import be.alwyapps.watch.core.media.ItemQuery
 import be.alwyapps.watch.core.media.SortBy
-import be.alwyapps.watch.ui.ActionButton
 import be.alwyapps.watch.ui.ErrorBanner
 import be.alwyapps.watch.ui.LocalAccount
 import be.alwyapps.watch.ui.LocalCore
@@ -44,6 +43,8 @@ import be.alwyapps.watch.ui.Route
 import be.alwyapps.watch.ui.rememberFocus
 import be.alwyapps.watch.ui.tr
 import be.alwyapps.watch.ui.trn
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
@@ -58,20 +59,21 @@ private class Pager(
     private val descending: Boolean,
     private val genreId: String? = null,
     private val collectionId: String? = null,
+    private val unplayedOnly: Boolean = false,
 ) {
     val items = mutableStateListOf<Item>()
     var total by mutableIntStateOf(-1)
     var error by mutableStateOf<String?>(null)
     private var loading = false
 
-    private fun query(start: Int) =
+    fun query(start: Int) =
         ItemQuery(
             libraryId,
             start.toUInt(),
             PAGE.toUInt(),
             sort,
             descending,
-            unplayedOnly = false,
+            unplayedOnly = unplayedOnly,
             search = null,
             genreId = genreId,
             collectionId = collectionId,
@@ -90,6 +92,22 @@ private class Pager(
     }
 
     suspend fun refreshFirst() = load(0, replace = true)
+
+    /** The A–Z bar: every page up to [index] (fetched together), so the grid can go there. */
+    suspend fun loadUntil(index: Int) {
+        if (index < items.size) return
+        val starts = (items.size until index + 1 step PAGE).toList()
+        val pages =
+            kotlinx.coroutines.coroutineScope {
+                starts.map { st -> async { runCatching { core.refreshItems(account, query(st), false).page }.getOrNull() } }.awaitAll()
+            }
+        val have = items.mapTo(HashSet()) { it.id }
+        for (page in pages) {
+            page ?: break
+            items.addAll(page.items.filter { have.add(it.id) })
+            total = page.total.toInt()
+        }
+    }
 
     suspend fun loadMoreIfNeeded(lastVisible: Int) {
         if (loading || error != null) return
@@ -137,7 +155,7 @@ private enum class LibTab {
     fun label(): String =
         when (this) {
             RECOMMENDED -> tr("Recommended")
-            BROWSE -> tr("Browse")
+            BROWSE -> tr("Library")
             COLLECTIONS -> tr("Collections")
             CATEGORIES -> tr("Categories")
         }
@@ -188,7 +206,7 @@ fun LibraryScreen(
                 items(LibTab.entries.size) { i ->
                     val t = LibTab.entries[i]
                     // Selected = accent fill, focused = white outline (they looked alike); OK switches.
-                    be.alwyapps.watch.ui.TabChip(t.label(), tab == t, {
+                    be.alwyapps.watch.ui.TextTab(t.label(), tab == t, {
                         tab = t
                         runCatching { core.setSetting(tabKey, t.name) }
                         // Back from what the page opened: focus where it was (the opened title, a
@@ -209,6 +227,9 @@ fun LibraryScreen(
 /** A tab asked of the next LibraryScreen of a library (from a genre or collection page). */
 object LibraryTabs {
     var pending: Pair<String, String>? = null
+
+    /** A saga's ✕ or Library tab: that library's Browse opens on its sagas. */
+    var sagas: String? = null
 }
 
 /**
@@ -234,10 +255,25 @@ fun FilteredLibraryScreen(
                 ?.firstOrNull { it.id == libraryId }
                 ?.title ?: ""
         }
-    val own = if (genreId != null) LibTab.CATEGORIES else LibTab.COLLECTIONS
+    // A saga lives in Library (Movies → Sagas); other collections in Collections.
+    val saga =
+        remember(collectionId) {
+            collectionId != null &&
+                runCatching { core.cachedCollections(account, libraryId) }
+                    .getOrNull()
+                    ?.firstOrNull { it.id == collectionId }
+                    ?.let { core.isSaga(it) } == true
+        }
+    val own =
+        when {
+            genreId != null -> LibTab.CATEGORIES
+            saga -> LibTab.BROWSE
+            else -> LibTab.COLLECTIONS
+        }
     // Back to the library on that tab: the page below when it is that library, else anew.
     val goTab: (LibTab) -> Unit = { t ->
         LibraryTabs.pending = libraryId to t.name
+        if (saga && t == LibTab.BROWSE) LibraryTabs.sagas = libraryId
         val below = nav.stack.getOrNull(nav.stack.size - 2)
         if (below is Route.Library && below.id == libraryId && !below.recent) {
             nav.pop()
@@ -256,7 +292,7 @@ fun FilteredLibraryScreen(
                 items(LibTab.entries.size) { i ->
                     val t = LibTab.entries[i]
                     be.alwyapps.watch.ui
-                        .TabChip(t.label(), false, { goTab(t) })
+                        .TextTab(t.label(), t == own, { goTab(t) })
                 }
                 item {
                     Text("›", color = Muted, style = MaterialTheme.typography.titleMedium)
@@ -381,7 +417,8 @@ private fun Collections(id: String) {
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         list.error?.let { msg -> item(span = { GridItemSpan(maxLineSpan) }) { ErrorBanner(msg) { list.reload() } } }
-        val cols = list.value
+        // Sagas are in Browse (Movies → Sagas); here the other collections.
+        val cols = list.value?.filterNot { core.isSaga(it) }
         if (cols != null && cols.isEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) { Text(tr("No collections in this library."), color = Muted) }
         }
@@ -472,92 +509,229 @@ fun LibraryGrid(
         mutableStateOf(saved ?: initialSort)
     }
     val sortable = collectionId == null
-    val pager =
-        remember(id, sort, genreId, collectionId) {
-            Pager(core, account, id, sort, descending = sort != SortBy.TITLE, genreId, collectionId).apply { loadCached() }
+    // Browse of the whole library: Movies, or its sagas in their place (Jellyfin's TMDB
+    // collections; Plex has none, the switch hides). Kept for Back like the sort.
+    val sagaKey = "ui.libsagas.$account.$id"
+    val whole = genreId == null && collectionId == null
+    var sagas by remember {
+        val back = LibraryTabs.sagas == id
+        if (back) LibraryTabs.sagas = null
+        mutableStateOf(whole && (back || (nav.returning && core.getSetting(sagaKey) == "1")))
+    }
+    var unwatched by remember { mutableStateOf(false) }
+    val sagaList =
+        if (whole) {
+            be.alwyapps.watch.ui.rememberSwr(
+                account,
+                "collections",
+                id,
+                cached = { core.cachedCollections(account, id) },
+                refresh = { core.refreshCollections(account, id, it) },
+            )
+        } else {
+            null
         }
-    val key = "lib.$account.$id.$sort.${genreId.orEmpty()}.${collectionId.orEmpty()}"
+    val allSagas =
+        sagaList
+            ?.value
+            .orEmpty()
+            .filter { core.isSaga(it) }
+            .sortedBy { it.title.lowercase() }
+    val pager =
+        remember(id, sort, genreId, collectionId, unwatched) {
+            Pager(core, account, id, sort, descending = sort != SortBy.TITLE, genreId, collectionId, unwatched).apply { loadCached() }
+        }
+    val key = "lib.$account.$id.$sort.${genreId.orEmpty()}.${collectionId.orEmpty()}.$sagas.$unwatched"
     val saved = remember(key) { core.getSetting("ui.scroll.$key")?.toIntOrNull() ?: 0 }
-    val grid = rememberLazyGridState(saved)
+    val grid = androidx.compose.runtime.key(key) { rememberLazyGridState(saved) }
     DisposableEffect(key) { onDispose { runCatching { core.setSetting("ui.scroll.$key", grid.firstVisibleItemIndex.toString()) } } }
 
     LaunchedEffect(pager) { pager.refreshFirst() }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    LaunchedEffect(pager) {
+    LaunchedEffect(pager, grid) {
         snapshotFlow {
             grid.layoutInfo.visibleItemsInfo
                 .lastOrNull()
                 ?.index ?: 0
         }.distinctUntilChanged()
-            .collect { pager.loadMoreIfNeeded(it) }
+            .collect { if (!sagas) pager.loadMoreIfNeeded(it) }
+    }
+    // The A–Z bar: by title only (other orders have no letters to jump to).
+    val showAz = sagas || (sort == SortBy.TITLE && pager.total > 40)
+    // TV: after a jump the focus goes to the letter's first title (the card it was on before
+    // scrolled away; Left from the bar fell through to the side menu).
+    var focusTo by remember { mutableStateOf<String?>(null) }
+    val jumpFocus =
+        remember {
+            androidx.compose.ui.focus
+                .FocusRequester()
+        }
+    LaunchedEffect(focusTo) {
+        if (focusTo == null || !d.isTv) return@LaunchedEffect
+        androidx.compose.runtime.withFrameNanos { }
+        runCatching { jumpFocus.requestFocus() }
+    }
+    val jump: (String) -> Unit = { letter ->
+        scope.launch {
+            val index =
+                if (sagas) {
+                    allSagas.indexOfFirst { letterOf(it.title) >= letter }.takeIf { it >= 0 } ?: allSagas.size
+                } else {
+                    val q = pager.query(0)
+                    val at = runCatching { core.letterIndex(account, q, letter) }.getOrNull()?.toInt() ?: return@launch
+                    pager.loadUntil(at)
+                    at
+                }
+            // +1: the header row (the first letter shows it too, as at the top).
+            grid.scrollToItem(if (index == 0) 0 else index + 1)
+            focusTo = if (sagas) allSagas.getOrNull(index)?.id else pager.items.getOrNull(index)?.id
+        }
     }
 
-    LazyVerticalGrid(
-        if (d.isTv) GridCells.FixedSize(d.posterWidth) else GridCells.Adaptive(d.posterWidth + 8.dp),
-        Modifier.fillMaxSize(),
-        state = grid,
-        contentPadding =
-            androidx.compose.foundation.layout
-                .PaddingValues(d.gutter),
-        horizontalArrangement = Arrangement.spacedBy(d.railSpacing),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-    ) {
-        item(span = { GridItemSpan(maxLineSpan) }, key = "header") {
-            Column(Modifier.padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                if (header) {
-                    be.alwyapps.watch.ui
-                        .PageTitle(title)
-                }
-                // Always one line, empty until the count is known: appearing after the first
-                // page loaded, it pushed the sort chips (and the grid) down under the focus.
-                Text(
-                    if (pager.total > 0) trn("{count} title", "{count} titles", pager.total, "count" to "%,d".format(pager.total)) else "",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Muted,
-                    minLines = 1,
-                )
-                if (sortable) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val sorts = listOf(tr("A–Z") to SortBy.TITLE, tr("Recently added") to SortBy.DATE_ADDED, tr("Release date") to SortBy.RELEASE_DATE)
-                        for ((label, s) in sorts) {
-                            ActionButton(label, {
-                                sort = s
-                                runCatching { core.setSetting(sortKey, s.name) }
-                            }, selected = sort == s)
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+        LazyVerticalGrid(
+            if (d.isTv) GridCells.FixedSize(d.posterWidth) else GridCells.Adaptive(d.posterWidth + 8.dp),
+            Modifier.fillMaxSize(),
+            state = grid,
+            contentPadding =
+                androidx.compose.foundation.layout.PaddingValues(
+                    start = d.gutter,
+                    top = 12.dp,
+                    bottom = d.gutter,
+                    end = if (showAz) d.gutter + 22.dp else d.gutter,
+                ),
+            horizontalArrangement = Arrangement.spacedBy(d.railSpacing),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            item(span = { GridItemSpan(maxLineSpan) }, key = "header") {
+                Column(Modifier.padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    if (header) {
+                        be.alwyapps.watch.ui
+                            .PageTitle(title)
+                    }
+                    // Plex's row: what is listed, which ones, the order, how many.
+                    androidx.compose.foundation.lazy.LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (whole && allSagas.isNotEmpty()) {
+                            item {
+                                be.alwyapps.watch.ui.DropChip(
+                                    listOf(tr("Movies"), tr("Sagas")),
+                                    if (sagas) 1 else 0,
+                                ) { i ->
+                                    sagas = i == 1
+                                    runCatching { core.setSetting(sagaKey, if (sagas) "1" else "0") }
+                                }
+                            }
+                        }
+                        if (!sagas) {
+                            item {
+                                be.alwyapps.watch.ui.DropChip(listOf(tr("All"), tr("Unwatched")), if (unwatched) 1 else 0) { i ->
+                                    unwatched = i == 1
+                                }
+                            }
+                        }
+                        if (sortable && !sagas) {
+                            val sorts = listOf(SortBy.TITLE, SortBy.DATE_ADDED, SortBy.RELEASE_DATE)
+                            item {
+                                be.alwyapps.watch.ui.DropChip(
+                                    listOf(tr("By title"), tr("Recently added"), tr("Release date")),
+                                    sorts.indexOf(sort).coerceAtLeast(0),
+                                ) { i ->
+                                    sort = sorts[i]
+                                    runCatching { core.setSetting(sortKey, sort.name) }
+                                }
+                            }
+                        }
+                        item {
+                            // Always one line, empty until the count is known: appearing after
+                            // the first page loaded, it pushed the grid down under the focus.
+                            val n = if (sagas) allSagas.size else pager.total
+                            Text(
+                                when {
+                                    n <= 0 -> ""
+                                    sagas -> trn("{count} saga", "{count} sagas", n, "count" to "%,d".format(n))
+                                    else -> trn("{count} title", "{count} titles", n, "count" to "%,d".format(n))
+                                },
+                                Modifier.padding(start = 6.dp),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Muted,
+                                minLines = 1,
+                            )
                         }
                     }
                 }
             }
-        }
-        pager.error?.let { msg ->
-            item(span = { GridItemSpan(maxLineSpan) }, key = "err") {
-                ErrorBanner(msg) {
-                    // Retry: the first page again, then the next one if it is due.
-                    pager.error = null
-                    scope.launch {
-                        pager.refreshFirst()
-                        pager.loadMoreIfNeeded(
-                            grid.layoutInfo.visibleItemsInfo
-                                .lastOrNull()
-                                ?.index ?: 0,
-                        )
+            pager.error?.takeIf { !sagas }?.let { msg ->
+                item(span = { GridItemSpan(maxLineSpan) }, key = "err") {
+                    ErrorBanner(msg) {
+                        // Retry: the first page again, then the next one if it is due.
+                        pager.error = null
+                        scope.launch {
+                            pager.refreshFirst()
+                            pager.loadMoreIfNeeded(
+                                grid.layoutInfo.visibleItemsInfo
+                                    .lastOrNull()
+                                    ?.index ?: 0,
+                            )
+                        }
                     }
                 }
             }
+            // A narrowed grid (genre, collection) remembers its own title; Browse, the library's.
+            val memory = if (header) "lib.$id.${genreId.orEmpty()}.${collectionId.orEmpty()}" else "lib.$id"
+            if (sagas) {
+                // A saga opens as its movies (in saga order).
+                itemsIndexed(allSagas, key = { _, it -> "saga|${it.id}" }) { _, c ->
+                    PosterCard(
+                        c,
+                        d.posterWidth,
+                        onClick = { nav.push(Route.Filtered(id, c.title, null, c.id, account)) },
+                        cardModifier = Modifier.rememberFocus(memory, "saga|${c.id}").jumpTarget(c.id == focusTo, jumpFocus),
+                        showTitle = true,
+                    )
+                }
+            } else {
+                itemsIndexed(pager.items, key = { _, it -> it.id }) { i, item ->
+                    PosterCard(
+                        item,
+                        d.posterWidth,
+                        onClick = { nav.push(Route.Detail(item.id, account = account)) },
+                        cardModifier =
+                            Modifier
+                                .rememberFocus(memory, "lib|${item.id}", default = header && i == 0)
+                                .jumpTarget(item.id == focusTo, jumpFocus),
+                        showTitle = true,
+                    )
+                }
+                if (pager.total == 0) {
+                    item(span = { GridItemSpan(maxLineSpan) }) { Text(tr("Nothing here."), color = Muted) }
+                }
+            }
         }
-        // A narrowed grid (genre, collection) remembers its own title; Browse, the library's.
-        val memory = if (header) "lib.$id.${genreId.orEmpty()}.${collectionId.orEmpty()}" else "lib.$id"
-        itemsIndexed(pager.items, key = { _, it -> it.id }) { i, item ->
-            PosterCard(
-                item,
-                d.posterWidth,
-                onClick = { nav.push(Route.Detail(item.id, account = account)) },
-                cardModifier = Modifier.rememberFocus(memory, "lib|${item.id}", default = header && i == 0),
-                showTitle = true,
+        if (showAz) {
+            be.alwyapps.watch.ui.AlphabetBar(
+                Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 4.dp, top = 8.dp, bottom = 8.dp),
+                onLetter = jump,
             )
         }
-        if (pager.total == 0) {
-            item(span = { GridItemSpan(maxLineSpan) }) { Text(tr("Nothing here."), color = Muted) }
-        }
     }
+}
+
+private fun Modifier.jumpTarget(
+    on: Boolean,
+    fr: androidx.compose.ui.focus.FocusRequester,
+) = if (on) focusRequester(fr) else this
+
+/** A title's letter for the A–Z bar: "A"…"Z", or "#" (digits, symbols). */
+private fun letterOf(title: String): String {
+    val c =
+        java.text.Normalizer
+            .normalize(title.trimStart(), java.text.Normalizer.Form.NFD)
+            .firstOrNull { it.isLetterOrDigit() }
+            ?.uppercaseChar() ?: return "#"
+    return if (c in 'A'..'Z') c.toString() else "#"
 }

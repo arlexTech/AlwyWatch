@@ -3833,16 +3833,20 @@ msgid "Automatic: their own Seerr account"
 msgstr "Automatique : son propre compte Seerr"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
+msgid "{count} saga"
+msgid_plural "{count} sagas"
+msgstr[0] "{count} saga"
+msgstr[1] "{count} sagas"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SeerrConnectScreen.kt
 #: desktop/ui/app.slint
 msgid "Recommended"
 msgstr "Recommandé"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
-#: desktop/ui/app.slint
-#: ios/AlwyWatch/LibraryView.swift
-msgid "Browse"
-msgstr "Parcourir"
+msgid "Library"
+msgstr "Bibliothèque"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
 #: desktop/ui/app.slint
@@ -3869,10 +3873,21 @@ msgid "No collections in this library."
 msgstr "Aucune collection dans cette bibliothèque."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
-#: desktop/src/app.rs
-#: web/src/browse.rs
-msgid "A–Z"
-msgstr "A–Z"
+#: desktop/ui/app.slint
+msgid "Titles"
+msgstr "Titres"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
+msgid "Sagas"
+msgstr "Sagas"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
+msgid "Unwatched"
+msgstr "Non vus"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
+msgid "By title"
+msgstr "Par titre"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
 #: ios/AlwyWatch/LibraryView.swift
@@ -6503,6 +6518,12 @@ msgid "Seerr account"
 msgstr "Compte Seerr"
 
 #: desktop/src/app.rs
+#: web/src/browse.rs
+#: ios/AlwyWatch/LibraryView.swift
+msgid "A–Z"
+msgstr "A–Z"
+
+#: desktop/src/app.rs
 msgid "Added"
 msgstr "Date d'ajout"
 
@@ -9057,6 +9078,11 @@ msgid "Sound output"
 msgstr "Sortie audio"
 
 #: desktop/ui/app.slint
+#: ios/AlwyWatch/LibraryView.swift
+msgid "Browse"
+msgstr "Parcourir"
+
+#: desktop/ui/app.slint
 msgid "Nothing in progress or recently added."
 msgstr "Rien en cours ni ajouté récemment."
 
@@ -9195,10 +9221,6 @@ msgstr "Réparti sur 30 jours"
 #: desktop/ui/app.slint
 msgid "Their requests go to this Seerr user:"
 msgstr "Leurs demandes vont à cet utilisateur Seerr :"
-
-#: desktop/ui/app.slint
-msgid "Titles"
-msgstr "Titres"
 
 #: desktop/ui/app.slint
 msgid "You can use the rest of the app meanwhile: this page shows where it is when you come back."

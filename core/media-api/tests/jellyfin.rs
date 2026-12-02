@@ -876,3 +876,21 @@ async fn latest_shows_go_further_back_when_whole_shows_fill_a_page() {
         .unwrap();
     assert_eq!(recently_added(items, 20).items.len(), 20);
 }
+
+#[tokio::test]
+async fn a_letter_starts_after_the_titles_sorting_before_it() {
+    let s = MockServer::start().await;
+    Mock::given(path("/Items"))
+        .and(query_param("nameLessThan", "M"))
+        .and(query_param("limit", "0"))
+        .and(query_param("sortBy", "SortName"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "Items": [], "TotalRecordCount": 833, "StartIndex": 0
+        })))
+        .mount(&s)
+        .await;
+    let c = JellyfinClient::new(session(&s.uri()), client_info(), http());
+    let q = ItemQuery::library("m", 120, 60);
+    assert_eq!(c.letter_index(&q, 'm').await.unwrap(), Some(833));
+    assert_eq!(c.letter_index(&q, '#').await.unwrap(), Some(0));
+}

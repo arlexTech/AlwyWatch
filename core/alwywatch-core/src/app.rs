@@ -1383,6 +1383,27 @@ impl AlwyWatch {
         .await
     }
 
+    /// The A–Z bar: the index in `query`'s title-sorted list where titles starting with
+    /// `letter` ("A"…"Z", "#") begin. None: this list can't say (hide the bar).
+    pub async fn letter_index(
+        &self,
+        account_id: String,
+        query: ItemQuery,
+        letter: String,
+    ) -> Result<Option<u32>> {
+        self.run(|c| async move {
+            let srv = c.server(&account_id)?;
+            let l = letter.chars().next().unwrap_or('#');
+            Ok(srv.letter_index(&query, l).await?)
+        })
+        .await
+    }
+
+    /// A saga (TMDB collection), as opposed to another collection.
+    pub fn is_saga(&self, item: Item) -> bool {
+        media_api::is_saga(&item)
+    }
+
     pub fn cached_genres(&self, account_id: String, library_id: String) -> Option<Vec<Genre>> {
         self.core
             .store

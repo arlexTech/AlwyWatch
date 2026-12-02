@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -67,6 +69,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import be.alwyapps.watch.core.media.ImageKind
 import be.alwyapps.watch.core.media.Item
 import be.alwyapps.watch.core.media.ItemKind
@@ -1395,4 +1398,148 @@ fun MarkAllDialog(
         },
         confirmButton = { ActionButton(tr("Close"), onDismiss) },
     )
+}
+
+/** A library tab as text with an accent line under the chosen one (Plex's tabs, our colours). */
+@Composable
+fun TextTab(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val d = LocalDimens.current
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val scale by animateFloatAsState(if (focused && d.isTv) 1.08f else 1f, tween(140), label = "scale")
+    Column(
+        modifier
+            .pageFocusTracked(focused)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }.clip(RoundedCornerShape(8.dp))
+            .background(if (focused) Glass else Color.Transparent)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            label,
+            color = if (selected || focused) Color.White else Muted,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            maxLines = 1,
+        )
+        Box(
+            Modifier
+                .padding(top = 6.dp)
+                .width(28.dp)
+                .height(3.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(if (selected) Accent else Color.Transparent),
+        )
+    }
+}
+
+/** A pill showing the chosen option ("By title ▾"); OK opens the list of the others. */
+@Composable
+fun DropChip(
+    options: List<String>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        TabChip("${options.getOrElse(selected) { "" }}  ▾", false, { open = true })
+        androidx.compose.material3.DropdownMenu(
+            expanded = open,
+            onDismissRequest = { open = false },
+            containerColor = Color(0xFF1D1D22),
+        ) {
+            options.forEachIndexed { i, o ->
+                androidx.compose.material3.DropdownMenuItem(
+                    text = {
+                        Text(
+                            o,
+                            color =
+                                if (i ==
+                                    selected
+                                ) {
+                                    Accent
+                                } else {
+                                    OnSurface
+                                },
+                            fontWeight = if (i == selected) androidx.compose.ui.text.font.FontWeight.Bold else null,
+                        )
+                    },
+                    onClick = {
+                        open = false
+                        if (i != selected) onSelect(i)
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** Plex's A–Z bar: a letter jumps to the first title starting with it. */
+@Composable
+fun AlphabetBar(
+    modifier: Modifier = Modifier,
+    onLetter: (String) -> Unit,
+) {
+    val d = LocalDimens.current
+    var last by remember { mutableStateOf<String?>(null) }
+    // The 27 letters share the height they have (a TV's grid is short under its header).
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
+        val each = ((maxHeight - 12.dp) / 27).coerceIn(10.dp, 18.dp)
+        Column(
+            Modifier
+                .clip(RoundedCornerShape(10.dp))
+                .background(Color(0x99111114))
+                .padding(vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            for (l in listOf("#") + ('A'..'Z').map { it.toString() }) {
+                val interaction = remember { MutableInteractionSource() }
+                val focused by interaction.collectIsFocusedAsState()
+                val on = focused || last == l
+                Box(
+                    Modifier
+                        .size(width = if (d.isTv) 24.dp else 20.dp, height = each)
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(if (focused) Accent else Color.Transparent)
+                        .clickable(interactionSource = interaction, indication = null) {
+                            last = l
+                            onLetter(l)
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        l,
+                        color =
+                            if (focused) {
+                                Color.Black
+                            } else if (on) {
+                                Accent
+                            } else {
+                                Muted
+                            },
+                        modifier = Modifier.wrapContentHeight(unbounded = true),
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        // A line as tall as the letter: the font's padding clipped it in a short cell.
+                        style =
+                            androidx.compose.ui.text.TextStyle(
+                                fontSize = if (each < 14.dp) 10.sp else 11.sp,
+                                lineHeight = if (each < 14.dp) 10.sp else 11.sp,
+                                platformStyle =
+                                    androidx.compose.ui.text
+                                        .PlatformTextStyle(includeFontPadding = false),
+                            ),
+                    )
+                }
+            }
+        }
+    }
 }

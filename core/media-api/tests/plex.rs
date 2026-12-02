@@ -835,3 +835,29 @@ async fn files_gone_lists_titles_whose_files_left_the_disk() {
     let ids: Vec<String> = ["1", "2", "3", "4", "5"].map(String::from).into();
     assert_eq!(c.files_gone(&ids).await.unwrap(), vec!["1".to_owned()]);
 }
+
+#[tokio::test]
+async fn a_letter_starts_after_the_titles_of_the_letters_before_it() {
+    let s = MockServer::start().await;
+    Mock::given(path("/library/sections/1/firstCharacter"))
+        .and(query_param("genre", "878"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "MediaContainer": { "Directory": [
+                { "key": "#", "title": "#", "size": 4 },
+                { "key": "A", "title": "A", "size": 10 },
+                { "key": "B", "title": "B", "size": 3 },
+                { "key": "M", "title": "M", "size": 7 }
+            ]}
+        })))
+        .mount(&s)
+        .await;
+    let c = PlexClient::new(session(&s.uri()), client_info(), http());
+    let mut q = ItemQuery::library("1", 0, 50);
+    q.genre_id = Some("878".into());
+    assert_eq!(c.letter_index(&q, 'A').await.unwrap(), Some(4));
+    assert_eq!(c.letter_index(&q, 'm').await.unwrap(), Some(17));
+    assert_eq!(c.letter_index(&q, 'Z').await.unwrap(), Some(24));
+    assert_eq!(c.letter_index(&q, '#').await.unwrap(), Some(0));
+    q.collection_id = Some("c".into());
+    assert_eq!(c.letter_index(&q, 'A').await.unwrap(), None);
+}
