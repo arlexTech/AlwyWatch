@@ -21,6 +21,33 @@ pub use model::*;
 pub use net::{Error, Result};
 pub use recent::{RailNote, RecentlyAdded, recently_added, show_card};
 
+/// A library's "recently added" entries, enough for `cards` cards. Shows come episode by
+/// episode, so whole shows added at once can fill a page with a few shows: the request goes
+/// further back (100, 200, 400, 800 entries) until the row has `cards` shows or the library
+/// has nothing older.
+pub async fn latest_for_row<S: MediaServer>(
+    srv: &S,
+    library_id: &str,
+    shows: bool,
+    cards: u32,
+) -> Result<Vec<Item>> {
+    if !shows {
+        return srv.latest(library_id, cards).await;
+    }
+    let mut limit = 100;
+    loop {
+        let items = srv.latest(library_id, limit).await?;
+        let full = items.len() >= limit as usize;
+        if !full
+            || limit >= 800
+            || recently_added(items.clone(), cards as usize).items.len() >= cards as usize
+        {
+            return Ok(items);
+        }
+        limit *= 2;
+    }
+}
+
 /// `Send` on native (the core runs requests on a multi-threaded runtime); nothing in a browser,
 /// where futures are single-threaded (fetch promises are never `Send`).
 #[cfg(not(target_arch = "wasm32"))]

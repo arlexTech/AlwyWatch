@@ -846,3 +846,33 @@ async fn next_up_follows_the_episode_finished_last_as_plex_does() {
     // Dated with the finish it follows (the home row drops shows left for too long).
     assert_eq!(next[0].user.last_played_at, Some(1_787_515_200));
 }
+
+#[tokio::test]
+async fn latest_shows_go_further_back_when_whole_shows_fill_a_page() {
+    let s = MockServer::start().await;
+    let ep = |n: u32| {
+        // Ten episodes per show: 100 entries are 10 shows, 200 are 20.
+        let show = n / 10;
+        json!({
+            "Id": format!("e{n}"), "Name": "Ep", "Type": "Episode",
+            "SeriesId": format!("show{show}"), "SeriesName": format!("Show {show}"),
+            "SeasonId": format!("show{show}-s1"), "ParentIndexNumber": 1, "IndexNumber": n % 10 + 1
+        })
+    };
+    for limit in [100u32, 200] {
+        Mock::given(path("/Items/Latest"))
+            .and(query_param("parentId", "shows"))
+            .and(query_param("limit", limit.to_string()))
+            .respond_with(
+                ResponseTemplate::new(200).set_body_json((0..limit).map(ep).collect::<Vec<_>>()),
+            )
+            .expect(1)
+            .mount(&s)
+            .await;
+    }
+    let c = JellyfinClient::new(session(&s.uri()), client_info(), http());
+    let items = media_api::latest_for_row(&c, "shows", true, 20)
+        .await
+        .unwrap();
+    assert_eq!(recently_added(items, 20).items.len(), 20);
+}

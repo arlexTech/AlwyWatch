@@ -25,7 +25,6 @@ type Rails = Vec<(String, Vec<(String, Item)>, bool, Vec<RailNote>, String)>;
 /// Cards in a "recently added" row, and entries asked of a shows library (they come episode
 /// by episode and are grouped per show, like the apps).
 const LATEST_CARDS: u32 = 20;
-const LATEST_SHOWS_FETCH: u32 = 100;
 
 /// One per title across servers (the first server's copy wins).
 fn same_as(i: &Item) -> String {
@@ -79,12 +78,7 @@ async fn load_server(c: &state::Ctx, acc: String, srv: AnyServer) -> ServerHome 
         .filter(|l| l.kind != LibraryKind::Other)
         .collect();
     let latest = state::join_all(libs.iter().map(|l| {
-        let fetch = if l.kind == LibraryKind::Shows {
-            LATEST_SHOWS_FETCH
-        } else {
-            LATEST_CARDS
-        };
-        srv.latest(&l.id, fetch)
+        media_api::latest_for_row(&srv, &l.id, l.kind == LibraryKind::Shows, LATEST_CARDS)
     }))
     .await;
     // Next episodes dated by when their show was last really watched (as in the apps), so

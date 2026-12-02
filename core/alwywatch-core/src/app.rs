@@ -523,13 +523,9 @@ impl Core {
         {
             let srv = srv.clone();
             set.spawn(async move {
-                // Shows come episode by episode: more entries for ~20 shows once grouped.
-                let fetch = if lib.kind == LibraryKind::Shows {
-                    LATEST_SHOWS_FETCH
-                } else {
-                    LATEST_CARDS
-                };
-                let items = srv.latest(&lib.id, fetch).await;
+                let shows = lib.kind == LibraryKind::Shows;
+                let items =
+                    media_api::latest_for_row(srv.as_ref(), &lib.id, shows, LATEST_CARDS).await;
                 (i, lib, items)
             });
         }
@@ -3477,9 +3473,6 @@ impl AlwyWatch {
 
 /// Cards in a home "recently added" row.
 const LATEST_CARDS: u32 = 20;
-/// Entries asked of a shows library: they come episode by episode (a season of 20 episodes is
-/// 20 entries), grouped per show into at most [`LATEST_CARDS`] cards.
-const LATEST_SHOWS_FETCH: u32 = 100;
 
 /// Search results: matching episodes or seasons count as their show, once each.
 fn shows_not_episodes(items: Vec<Item>) -> Vec<Item> {
