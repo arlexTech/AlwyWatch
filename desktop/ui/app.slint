@@ -510,6 +510,67 @@ component Button inherits Focusable {
     }
 }
 
+// A library tab: text, an accent line under the chosen one (Plex's tabs, our colours).
+component TextTab inherits Focusable {
+    in property <string> label;
+    in property <bool> selected;
+    height: 44px;
+    min-width: t.preferred-width + 20px;
+    border-radius: 10px;
+    background: self.hover-on ? #ffffff14 : transparent;
+    border-width: self.focus-on ? 2px : 0;
+    border-color: #ffffff;
+    t := Text {
+        y: 8px;
+        text: root.label;
+        color: root.selected || root.active ? Palette.text : Palette.muted;
+        font-size: 17px;
+        font-weight: 700;
+    }
+    Rectangle {
+        y: parent.height - 8px;
+        width: 26px;
+        height: 3px;
+        border-radius: 2px;
+        background: root.selected ? Palette.accent : transparent;
+    }
+}
+
+// Plex's A–Z bar: a letter takes the grid to the first title starting with it.
+component AlphabetBar inherits Rectangle {
+    callback letter(string);
+    // The room it has (the window's height under the header): from its own height, a loop.
+    in property <length> room;
+    property <length> each: clamp((self.room - 12px) / 27, 12px, 22px);
+    width: 26px;
+    // Placed, not laid out: a column of fixed rows capped the grid row's height (a gap
+    // opened above the tabs).
+    Rectangle {
+        y: max(0px, (root.height - self.height) / 2);
+        width: root.width;
+        height: 27 * root.each + 12px;
+        border-radius: 10px;
+        background: #ffffff0d;
+        for l[i] in ["#", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"] : Focusable {
+            x: 0px;
+            y: 6px + i * root.each;
+            width: root.width;
+            height: root.each;
+            border-radius: 5px;
+            background: self.focus-on ? Palette.accent : self.hover-on ? #ffffff1f : transparent;
+            clicked => { root.letter(l); }
+            Text {
+                text: l;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                color: parent.focus-on ? #000 : parent.hover-on ? Palette.accent : Palette.muted;
+                font-size: 11px;
+                font-weight: 700;
+            }
+        }
+    }
+}
+
 /** Big clickable card for the sign-in choices. */
 component ChoiceCard inherits Focusable {
     in property <string> title;
@@ -2346,6 +2407,12 @@ export component AppWindow inherits Window {
     // stack by the app (pages are rebuilt when shown, which would start them at the top).
     in-out property <length> home-y;
     in-out property <length> grid-y;
+    // The library row: "1,627 titles"; the A–Z bar; a jump (to `jump-index`, each new seq).
+    in property <string> grid-count;
+    in property <bool> az-shown;
+    in property <int> jump-index;
+    in property <int> jump-seq;
+    callback jump-letter(string);
     in-out property <length> detail-y;
     in property <[DownloadRow]> downloads;
     // Seerr
@@ -2982,30 +3049,22 @@ export component AppWindow inherits Window {
                         if root.page == Page.library : HorizontalLayout {
                             spacing: 10px;
                             padding-right: root.corner-width - 8px;
+                            vertical-stretch: 0;
                             PageTitle { title: root.grid-title; }
                             Rectangle { horizontal-stretch: 1; }
-                            if root.library-tab == "browse" || root.library-tab == "" || (root.library-filter != "" && root.library-tab == "categories") : HorizontalLayout {
-                                spacing: 8px;
-                                alignment: end;
-                                for s in root.sorts : Button {
-                                    label: s.title;
-                                    primary: s.selected;
-                                    y: (parent.height - self.height) / 2;
-                                    clicked => { root.set-sort(s.id); }
-                                }
-                            }
                         }
                         if root.page == Page.library && root.library-tab != "" : HorizontalLayout {
+                            vertical-stretch: 0;
                             spacing: 8px;
                             alignment: start;
                             for t in [
                                 { id: "recommended", title: @tr("Recommended") },
-                                { id: "browse", title: @tr("Browse") },
+                                { id: "browse", title: @tr("Library") },
                                 { id: "collections", title: @tr("Collections") },
                                 { id: "categories", title: @tr("Categories") },
-                            ] : Button {
+                            ] : TextTab {
                                 label: t.title;
-                                primary: root.library-tab == t.id && root.library-filter == "";
+                                selected: root.library-tab == t.id;
                                 clicked => { root.library-tab-chosen(t.id); }
                             }
                             // Which genre or collection is shown: its tab's list again with ✕.
@@ -3015,6 +3074,17 @@ export component AppWindow inherits Window {
                                 primary: true;
                                 clicked => { root.library-tab-chosen(root.library-tab); }
                             }
+                        }
+                        // Plex's row: what is listed, which ones, the order (each a menu), how many.
+                        if root.page == Page.library && (root.library-tab == "browse" || root.library-tab == "" || root.library-filter != "") : HorizontalLayout {
+                            vertical-stretch: 0;
+                            spacing: 8px;
+                            alignment: start;
+                            for c in root.sorts : Button {
+                                label: c.title;
+                                clicked => { root.choose(c.id, c.title); }
+                            }
+                            Text { text: root.grid-count; color: Palette.muted; font-size: 15px; vertical-alignment: center; }
                         }
                         if root.page == Page.library && root.library-tab == "recommended" : ScrollView {
                             VerticalLayout {
@@ -3054,7 +3124,16 @@ export component AppWindow inherits Window {
                             vertical-stretch: 0;
                             PageTitle { title: root.search-text == "" ? @tr("Search") : @tr("Results"); }
                         }
-                        if root.page == Page.search || root.page == Page.mylist || root.library-tab == "browse" || root.library-tab == "collections" || root.library-filter != "" || root.library-tab == "" : grid := ScrollView {
+                        if root.page == Page.search || root.page == Page.mylist || root.library-tab == "browse" || root.library-tab == "collections" || root.library-filter != "" || root.library-tab == "" : HorizontalLayout {
+                          spacing: 10px;
+                          vertical-stretch: 1;
+                          grid := ScrollView {
+                            // The A–Z bar: to the row of that title.
+                            property <int> seq: root.jump-seq;
+                            changed seq => {
+                                self.viewport-y = max(min(0px, self.visible-height - self.content-height), -(floor(root.jump-index / self.cols) * 312px));
+                                root.grid-y = self.viewport-y;
+                            }
                             property <int> cols: max(1, floor((self.visible-width - 10px) / 176px));
                             // Search: "On your servers", then "Not on your servers" below.
                             property <bool> others: root.page == Page.search && root.search-others.length > 0;
@@ -3114,6 +3193,11 @@ export component AppWindow inherits Window {
                                     clicked => { root.seerr-open(c.id); }
                                 }
                             }
+                          }
+                          if root.page == Page.library && root.az-shown : AlphabetBar {
+                              room: root.height - 300px;
+                              letter(l) => { root.jump-letter(l); }
+                          }
                         }
                     }
 

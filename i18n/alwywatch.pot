@@ -2317,7 +2317,7 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DashboardScreen.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
-#: desktop/src/dashboard.rs
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
 msgid "Movies"
 msgstr ""
 
@@ -3404,7 +3404,7 @@ msgstr[1] ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
-#: ios/AlwyWatch/Keep.swift
+#: desktop/src/app.rs
 msgid "{count} title"
 msgid_plural "{count} titles"
 msgstr[0] ""
@@ -3828,6 +3828,7 @@ msgid "Automatic: their own Seerr account"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
+#: desktop/src/app.rs
 msgid "{count} saga"
 msgid_plural "{count} sagas"
 msgstr[0] ""
@@ -3840,6 +3841,7 @@ msgid "Recommended"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
+#: desktop/ui/app.slint
 msgid "Library"
 msgstr ""
 
@@ -3868,23 +3870,22 @@ msgid "No collections in this library."
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
-#: desktop/ui/app.slint
-msgid "Titles"
-msgstr ""
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
+#: desktop/src/app.rs
 msgid "Sagas"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
+#: desktop/src/app.rs
 msgid "Unwatched"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
+#: desktop/src/app.rs
 msgid "By title"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
+#: desktop/src/app.rs
 #: ios/AlwyWatch/LibraryView.swift
 msgid "Release date"
 msgstr ""
@@ -6513,20 +6514,6 @@ msgid "Seerr account"
 msgstr ""
 
 #: desktop/src/app.rs
-#: web/src/browse.rs
-#: ios/AlwyWatch/LibraryView.swift
-msgid "A–Z"
-msgstr ""
-
-#: desktop/src/app.rs
-msgid "Added"
-msgstr ""
-
-#: desktop/src/app.rs
-msgid "Released"
-msgstr ""
-
-#: desktop/src/app.rs
 msgid "Season {n}"
 msgstr ""
 
@@ -6536,6 +6523,15 @@ msgstr ""
 
 #: desktop/src/app.rs
 msgid "Same as the computer ({name})"
+msgstr ""
+
+#: desktop/src/app.rs
+msgid "Movies or sagas"
+msgstr ""
+
+#: desktop/src/app.rs
+#: web/src/browse.rs
+msgid "Sort by"
 msgstr ""
 
 #: desktop/src/app.rs
@@ -7941,7 +7937,8 @@ msgid "This account isn't signed in any more."
 msgstr ""
 
 #: web/src/browse.rs
-msgid "Sort by"
+#: ios/AlwyWatch/LibraryView.swift
+msgid "A–Z"
 msgstr ""
 
 #: web/src/browse.rs
@@ -9073,11 +9070,6 @@ msgid "Sound output"
 msgstr ""
 
 #: desktop/ui/app.slint
-#: ios/AlwyWatch/LibraryView.swift
-msgid "Browse"
-msgstr ""
-
-#: desktop/ui/app.slint
 msgid "Nothing in progress or recently added."
 msgstr ""
 
@@ -9215,6 +9207,10 @@ msgstr ""
 
 #: desktop/ui/app.slint
 msgid "Their requests go to this Seerr user:"
+msgstr ""
+
+#: desktop/ui/app.slint
+msgid "Titles"
 msgstr ""
 
 #: desktop/ui/app.slint
@@ -10188,6 +10184,10 @@ msgstr ""
 
 #: ios/AlwyWatch/DetailView.swift
 msgid "Play from the start"
+msgstr ""
+
+#: ios/AlwyWatch/LibraryView.swift
+msgid "Browse"
 msgstr ""
 
 #: ios/AlwyWatch/PlayerView.swift

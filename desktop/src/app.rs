@@ -85,6 +85,8 @@ struct GridKey {
     sort: SortBy,
     genre: Option<String>,
     collection: Option<String>,
+    /// All ▾ → Unwatched.
+    unplayed: bool,
 }
 
 impl GridKey {
@@ -94,6 +96,7 @@ impl GridKey {
             sort,
             genre: None,
             collection: None,
+            unplayed: false,
         }
     }
 }
@@ -111,6 +114,9 @@ struct State {
     /// Scroll positions (home, grid, title page) of the pages under the top of `stack`.
     scroll: Vec<(f32, f32, f32)>,
     grid: Option<GridState>,
+    /// Browse shows the library's sagas (Movies ▾ → Sagas), listed here in title order.
+    lib_sagas: bool,
+    saga_list: Vec<Item>,
     grid_model: Rc<VecModel<Card>>,
     episodes_model: Rc<VecModel<Card>>,
     rail_models: Vec<Rc<VecModel<Card>>>,
@@ -353,6 +359,8 @@ impl App {
                 choice_key: String::new(),
                 scroll: vec![],
                 grid: None,
+                lib_sagas: false,
+                saga_list: Vec::new(),
                 grid_model: Rc::new(VecModel::default()),
                 episodes_model: Rc::new(VecModel::default()),
                 rail_models: vec![],
@@ -2269,17 +2277,28 @@ impl App {
                     .map(|(_, t)| t.clone())
                     .unwrap_or_default();
                 ui.set_grid_title(sstr(&title));
+                // A saga lives in Library (Movies ▾ → Sagas); other collections in Collections.
+                let saga = collection.as_ref().is_some_and(|c| {
+                    self.account_of(&library)
+                        .and_then(|a| self.core.cached_collections(a, library.clone()))
+                        .and_then(|cols| cols.into_iter().find(|i| &i.id == c))
+                        .is_some_and(|i| self.core.is_saga(i))
+                });
                 ui.set_library_tab(if genre.is_some() {
                     "categories".into()
+                } else if saga {
+                    "browse".into()
                 } else {
                     "collections".into()
                 });
                 ui.set_library_filter(sstr(&name));
+                self.state.borrow_mut().lib_sagas = false;
                 self.open_grid(GridKey {
                     library,
                     sort: SortBy::Title,
                     genre,
                     collection,
+                    unplayed: false,
                 });
             }
             Route::Detail(id) => {
@@ -2800,7 +2819,13 @@ impl App {
         self.state.borrow_mut().grid = None;
         self.state.borrow().grid_model.set_vec(vec![]);
         match tab {
-            "browse" => self.open_grid(GridKey::library(library.to_owned(), SortBy::Title)),
+            "browse" if self.state.borrow().lib_sagas && self.has_sagas(&account, library) => {
+                self.load_sagas(account, library.to_owned());
+            }
+            "browse" => {
+                self.state.borrow_mut().lib_sagas = false;
+                self.open_grid(GridKey::library(library.to_owned(), SortBy::Title));
+            }
             "collections" => self.load_collections(account, library.to_owned()),
             "categories" => self.load_genres(account, library.to_owned()),
             _ => self.load_recommended(account, library.to_owned()),
@@ -2894,6 +2919,13 @@ impl App {
     fn load_collections(self: &Rc<Self>, account: String, library: String) {
         let acct = account.clone();
         let render = move |this: &Rc<Self>, cols: &[Item]| {
+            // Sagas are in Browse (Movies ▾ → Sagas); here the other collections.
+            let cols: Vec<Item> = cols
+                .iter()
+                .filter(|c| !this.core.is_saga((*c).clone()))
+                .cloned()
+                .collect();
+            let cols = &cols[..];
             this.own(cols, &acct);
             let model = this.state.borrow().grid_model.clone();
             model.set_vec(vec![]);
@@ -2966,41 +2998,293 @@ impl App {
             limit: PAGE,
             sort_by: k.sort,
             descending: k.sort != SortBy::Title,
-            unplayed_only: false,
+            unplayed_only: k.unplayed,
             search: None,
             genre_id: k.genre.clone(),
             collection_id: k.collection.clone(),
         }
     }
 
-    fn render_sorts(&self, sort: SortBy) {
-        let sorts = [
-            ("title", tr!("A–Z"), SortBy::Title),
-            ("added", tr!("Added"), SortBy::DateAdded),
-            ("released", tr!("Released"), SortBy::ReleaseDate),
-        ];
-        self.ui().set_sorts(ModelRc::new(VecModel::from(
-            sorts
-                .iter()
-                .map(|(id, t, s)| NamedId {
-                    id: sstr(id),
-                    title: sstr(t),
-                    selected: *s == sort,
+    /// The library row like Plex's: what is listed (Movies ▾ / Sagas), which ones (All ▾ /
+    /// Unwatched), the order, then the count; and the A–Z bar for title order.
+    fn render_lib_chips(&self) {
+        let ui = self.ui();
+        let library = ui.get_library_id().to_string();
+        let whole = ui.get_library_filter().is_empty();
+        let (sagas, key, total, saga_count) = {
+            let st = self.state.borrow();
+            (
+                st.lib_sagas,
+                st.grid.as_ref().map(|g| g.key.clone()),
+                st.grid.as_ref().map_or(0, |g| g.total),
+                st.saga_list.len(),
+            )
+        };
+        let mut chips = vec![];
+        let chip = |id: &str, label: String| NamedId {
+            id: sstr(id),
+            title: sstr(format!("{label}  ▾")),
+            selected: false,
+        };
+        let has_sagas = whole
+            && self
+                .account_of(&library)
+                .is_some_and(|a| self.has_sagas(&a, &library));
+        if has_sagas {
+            chips.push(chip(
+                "lib.kind",
+                if sagas { tr!("Sagas") } else { tr!("Movies") },
+            ));
+        }
+        if !sagas && let Some(k) = &key {
+            chips.push(chip(
+                "lib.show",
+                if k.unplayed {
+                    tr!("Unwatched")
+                } else {
+                    tr!("All")
+                },
+            ));
+            if k.collection.is_none() {
+                chips.push(chip("lib.sort", Self::sort_label(k.sort)));
+            }
+        }
+        ui.set_sorts(ModelRc::new(VecModel::from(chips)));
+        let n = if sagas { saga_count } else { total as usize };
+        ui.set_grid_count(sstr(match n {
+            0 => String::new(),
+            n if sagas => i18n::trn!("{count} saga", "{count} sagas", n as u64, count = n),
+            n => i18n::trn!("{count} title", "{count} titles", n as u64, count = n),
+        }));
+        ui.set_az_shown(
+            sagas
+                || key.is_some_and(|k| {
+                    k.sort == SortBy::Title && k.collection.is_none() && total > 40
+                }),
+        );
+    }
+
+    /// The library row's dropdowns: their lines, the chosen one marked.
+    fn lib_choices(&self, key: &str) -> Vec<(String, String, bool)> {
+        let st = self.state.borrow();
+        let k = st.grid.as_ref().map(|g| &g.key);
+        let line = |id: &str, label: String, on: bool| (id.to_owned(), label, on);
+        match key {
+            "lib.kind" => vec![
+                line("movies", tr!("Movies"), !st.lib_sagas),
+                line("sagas", tr!("Sagas"), st.lib_sagas),
+            ],
+            "lib.show" => {
+                let un = k.is_some_and(|k| k.unplayed);
+                vec![
+                    line("all", tr!("All"), !un),
+                    line("unwatched", tr!("Unwatched"), un),
+                ]
+            }
+            _ => [SortBy::Title, SortBy::DateAdded, SortBy::ReleaseDate]
+                .into_iter()
+                .map(|s| {
+                    (
+                        format!("{s:?}"),
+                        Self::sort_label(s),
+                        k.is_some_and(|k| k.sort == s),
+                    )
                 })
-                .collect::<Vec<_>>(),
-        )));
+                .collect(),
+        }
+    }
+
+    fn lib_pick(self: &Rc<Self>, key: &str, id: &str) {
+        let library = self.ui().get_library_id().to_string();
+        match key {
+            "lib.kind" => {
+                let sagas = id == "sagas";
+                if sagas == self.state.borrow().lib_sagas {
+                    return;
+                }
+                self.state.borrow_mut().lib_sagas = sagas;
+                self.show_library_tab(&library, "browse");
+                self.scroll_grid_to(0);
+            }
+            _ => {
+                let Some(mut k) = self.state.borrow().grid.as_ref().map(|g| g.key.clone()) else {
+                    return;
+                };
+                if key == "lib.show" {
+                    k.unplayed = id == "unwatched";
+                } else {
+                    k.sort = [SortBy::Title, SortBy::DateAdded, SortBy::ReleaseDate]
+                        .into_iter()
+                        .find(|s| format!("{s:?}") == id)
+                        .unwrap_or(SortBy::Title);
+                }
+                self.open_grid(k);
+                self.scroll_grid_to(0);
+            }
+        }
+    }
+
+    fn sort_label(sort: SortBy) -> String {
+        match sort {
+            SortBy::DateAdded => tr!("Recently added"),
+            SortBy::ReleaseDate => tr!("Release date"),
+            _ => tr!("By title"),
+        }
+    }
+
+    /// The library has TMDB sagas (Jellyfin's collections; Plex has none).
+    fn has_sagas(&self, account: &str, library: &str) -> bool {
+        self.core
+            .cached_collections(account.to_owned(), library.to_owned())
+            .is_some_and(|c| c.into_iter().any(|i| self.core.is_saga(i)))
+    }
+
+    /// Browse as the library's sagas, by title; one opens its movies.
+    fn load_sagas(self: &Rc<Self>, account: String, library: String) {
+        self.state.borrow_mut().grid = None;
+        let acct = account.clone();
+        let render = move |this: &Rc<Self>, cols: Vec<Item>| {
+            let mut sagas: Vec<Item> = cols
+                .into_iter()
+                .filter(|c| this.core.is_saga(c.clone()))
+                .collect();
+            sagas.sort_by_key(|c| c.title.to_lowercase());
+            this.own(&sagas, &acct);
+            let model = this.state.borrow().grid_model.clone();
+            model.set_vec(vec![]);
+            this.fill(&model, &sagas, ImageKind::Primary, POSTER_PX, 0, false);
+            this.state.borrow_mut().saga_list = sagas;
+            this.render_lib_chips();
+        };
+        if let Some(c) = self
+            .core
+            .cached_collections(account.clone(), library.clone())
+        {
+            render(self, c);
+        }
+        let (core, this) = (self.core.clone(), Rc::downgrade(self));
+        slint::spawn_local(async move {
+            let r = core.refresh_collections(account, library, false).await;
+            let Some(this) = this.upgrade() else { return };
+            if !this.state.borrow().lib_sagas || this.ui().get_library_tab() != "browse" {
+                return;
+            }
+            match r {
+                Ok(c) => render(&this, c),
+                Err(e) => this.set_error(Some(e)),
+            }
+        })
+        .ok();
+    }
+
+    /// A–Z bar: the grid goes to the first title of `letter`; the pages up to it load at once.
+    fn jump_letter(self: &Rc<Self>, letter: String) {
+        let first = |t: &str| {
+            t.chars()
+                .find(|c| c.is_alphanumeric())
+                .and_then(|c| c.to_uppercase().next())
+                .filter(char::is_ascii_uppercase)
+                .map_or_else(|| "#".to_owned(), |c| c.to_string())
+        };
+        if self.state.borrow().lib_sagas {
+            let st = self.state.borrow();
+            let at = st
+                .saga_list
+                .iter()
+                .position(|s| first(&strip_accents(&s.title)) >= letter)
+                .unwrap_or(st.saga_list.len());
+            drop(st);
+            self.scroll_grid_to(at);
+            return;
+        }
+        let Some(key) = self.state.borrow().grid.as_ref().map(|g| g.key.clone()) else {
+            return;
+        };
+        let Some(account) = self.account_of(&key.library) else {
+            return;
+        };
+        let (core, this) = (self.core.clone(), Rc::downgrade(self));
+        slint::spawn_local(async move {
+            let at = core
+                .letter_index(account.clone(), Self::query(&key, 0), letter)
+                .await;
+            let Some(this) = this.upgrade() else { return };
+            let Ok(Some(at)) = at else { return };
+            let loaded = this.state.borrow().grid.as_ref().map_or(0, |g| g.loaded);
+            if at < loaded {
+                this.scroll_grid_to(at as usize);
+                return;
+            }
+            // Every missing page together; the grid goes there once they are all in.
+            let starts: Vec<u32> = (loaded..=at).step_by(PAGE as usize).collect();
+            let left = Rc::new(std::cell::Cell::new(starts.len()));
+            let model = this.state.borrow().grid_model.clone();
+            if let Some(g) = this.state.borrow_mut().grid.as_mut() {
+                g.loading = true;
+            }
+            for start in starts {
+                let (core, account, key, left, model) = (
+                    core.clone(),
+                    account.clone(),
+                    key.clone(),
+                    left.clone(),
+                    model.clone(),
+                );
+                let this = Rc::downgrade(&this);
+                slint::spawn_local(async move {
+                    let r = core
+                        .refresh_items(account.clone(), Self::query(&key, start), false)
+                        .await;
+                    let Some(this) = this.upgrade() else { return };
+                    let same = this
+                        .state
+                        .borrow()
+                        .grid
+                        .as_ref()
+                        .is_some_and(|g| g.key == key);
+                    if let (Ok(p), true) = (r, same) {
+                        this.own(&p.page.items, &account);
+                        // Rows before this page that are not in yet: blank cards for now.
+                        while model.row_count() < start as usize {
+                            model.push(Card::default());
+                        }
+                        this.fill(
+                            &model,
+                            &p.page.items,
+                            ImageKind::Primary,
+                            POSTER_PX,
+                            start as usize,
+                            false,
+                        );
+                        if let Some(g) = this.state.borrow_mut().grid.as_mut() {
+                            g.loaded = g.loaded.max(start + p.page.items.len() as u32);
+                            g.total = p.page.total;
+                        }
+                    }
+                    left.set(left.get() - 1);
+                    if left.get() == 0 && same {
+                        if let Some(g) = this.state.borrow_mut().grid.as_mut() {
+                            g.loading = false;
+                        }
+                        this.scroll_grid_to(at as usize);
+                    }
+                })
+                .ok();
+            }
+        })
+        .ok();
+    }
+
+    fn scroll_grid_to(&self, index: usize) {
+        let ui = self.ui();
+        ui.set_jump_index(index as i32);
+        ui.set_jump_seq(ui.get_jump_seq() + 1);
     }
 
     fn open_grid(self: &Rc<Self>, key: GridKey) {
         let Some(account) = self.account_of(&key.library) else {
             return;
         };
-        // A collection keeps its own order (saga order); libraries and genres sort.
-        if key.collection.is_none() {
-            self.render_sorts(key.sort);
-        } else {
-            self.ui().set_sorts(ModelRc::default());
-        }
         let model = self.state.borrow().grid_model.clone();
         model.set_vec(vec![]);
         // Every cached page at once: the grid appears complete instantly.
@@ -3031,6 +3315,7 @@ impl App {
             total,
             loading: false,
         });
+        self.render_lib_chips();
         self.load_page(0);
     }
 
@@ -3078,6 +3363,9 @@ impl App {
                         if let Some(g) = this.state.borrow_mut().grid.as_mut() {
                             g.loaded = g.loaded.max(start + p.page.items.len() as u32);
                             g.total = p.page.total;
+                        }
+                        if start == 0 {
+                            this.render_lib_chips();
                         }
                     }
                 }
@@ -3687,6 +3975,8 @@ impl App {
             .collect()
         } else if key.starts_with("invite.") {
             self.invite_choices(&key)
+        } else if key.starts_with("lib.") {
+            self.lib_choices(&key)
         } else if let Some((options, _)) = Self::setting_options(&key) {
             let now = self.setting_now(&key);
             options
@@ -3697,6 +3987,12 @@ impl App {
             return;
         };
         let ui = self.ui();
+        let title = match key.as_str() {
+            "lib.kind" => tr!("Movies or sagas"),
+            "lib.show" => tr!("Show"),
+            "lib.sort" => tr!("Sort by"),
+            _ => title,
+        };
         ui.set_choice_title(title.into());
         let chosen = items.iter().position(|(_, _, on)| *on).unwrap_or(0);
         ui.set_choice_focus(chosen as i32);
@@ -3715,7 +4011,7 @@ impl App {
     }
 
     /// A line of the choice menu picked.
-    fn choice_pick(&self, id: String) {
+    fn choice_pick(self: &Rc<Self>, id: String) {
         let key = std::mem::take(&mut self.state.borrow_mut().choice_key);
         if key == "language" {
             // Text in the .slint files changes at once; text built here follows as pages
@@ -3725,6 +4021,8 @@ impl App {
             self.load_player_settings();
         } else if key.starts_with("invite.") {
             self.invite_pick(&key, &id);
+        } else if key.starts_with("lib.") {
+            self.lib_pick(&key, &id);
         } else if Self::setting_options(&key).is_some_and(|(o, _)| o.contains(&id.as_str())) {
             let _ = self.core.set_setting(key, id);
             self.load_player_settings();
@@ -6342,23 +6640,17 @@ impl App {
         });
         on!(on_open_library, |a, id, title| a
             .navigate(Route::Library(id.into(), title.into())));
-        on!(on_set_sort, |a, id| {
-            let sort = match id.as_str() {
-                "added" => SortBy::DateAdded,
-                "released" => SortBy::ReleaseDate,
-                _ => SortBy::Title,
-            };
-            let key = a.state.borrow().grid.as_ref().map(|g| g.key.clone());
-            if let Some(key) = key {
-                a.open_grid(GridKey { sort, ..key });
-            }
-        });
+        on!(on_jump_letter, |a, l| a.jump_letter(l.into()));
         on!(on_grid_scrolled, |a, f| a.grid_scrolled(f));
         on!(on_library_tab_chosen, |a, tab| {
             let ui = a.ui();
             let library = ui.get_library_id().to_string();
-            // From a genre or a collection: back to the library itself, on that tab.
+            // From a genre or a collection: back to the library itself, on that tab. A saga's
+            // ✕ or Library tab: back to the sagas.
             if !ui.get_library_filter().is_empty() {
+                if ui.get_library_tab() == "browse" && tab == "browse" {
+                    a.state.borrow_mut().lib_sagas = true;
+                }
                 a.navigate(Route::Library(library.clone(), ui.get_grid_title().into()));
             }
             a.show_library_tab(&library, &tab);
@@ -7219,4 +7511,21 @@ mod keep_panel_tests {
         assert_eq!(keep_policy(&plain, "Leaves in 4 days"), "Leaves in 4 days");
         assert!(keep_detail(&plain).starts_with("Date "));
     }
+}
+
+/// The A–Z bar's letter of a title: "É" counts as "E".
+fn strip_accents(t: &str) -> String {
+    t.chars()
+        .map(|c| match c {
+            'À'..='Å' | 'à'..='å' => 'A',
+            'Ç' | 'ç' => 'C',
+            'È'..='Ë' | 'è'..='ë' => 'E',
+            'Ì'..='Ï' | 'ì'..='ï' => 'I',
+            'Ñ' | 'ñ' => 'N',
+            'Ò'..='Ö' | 'ò'..='ö' => 'O',
+            'Ù'..='Ü' | 'ù'..='ü' => 'U',
+            'Ý' | 'ý' | 'ÿ' => 'Y',
+            c => c,
+        })
+        .collect()
 }

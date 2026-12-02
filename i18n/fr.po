@@ -2322,7 +2322,7 @@ msgstr "Les plus regardés"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DashboardScreen.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
-#: desktop/src/dashboard.rs
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
 msgid "Movies"
 msgstr "Films"
 
@@ -3409,7 +3409,7 @@ msgstr[1] "{n} autres personnes le gardent."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
-#: ios/AlwyWatch/Keep.swift
+#: desktop/src/app.rs
 msgid "{count} title"
 msgid_plural "{count} titles"
 msgstr[0] "{count} titre"
@@ -3833,6 +3833,7 @@ msgid "Automatic: their own Seerr account"
 msgstr "Automatique : son propre compte Seerr"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
+#: desktop/src/app.rs
 msgid "{count} saga"
 msgid_plural "{count} sagas"
 msgstr[0] "{count} saga"
@@ -3845,6 +3846,7 @@ msgid "Recommended"
 msgstr "Recommandé"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
+#: desktop/ui/app.slint
 msgid "Library"
 msgstr "Bibliothèque"
 
@@ -3873,23 +3875,22 @@ msgid "No collections in this library."
 msgstr "Aucune collection dans cette bibliothèque."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
-#: desktop/ui/app.slint
-msgid "Titles"
-msgstr "Titres"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
+#: desktop/src/app.rs
 msgid "Sagas"
 msgstr "Sagas"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
+#: desktop/src/app.rs
 msgid "Unwatched"
 msgstr "Non vus"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
+#: desktop/src/app.rs
 msgid "By title"
 msgstr "Par titre"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
+#: desktop/src/app.rs
 #: ios/AlwyWatch/LibraryView.swift
 msgid "Release date"
 msgstr "Date de sortie"
@@ -6518,20 +6519,6 @@ msgid "Seerr account"
 msgstr "Compte Seerr"
 
 #: desktop/src/app.rs
-#: web/src/browse.rs
-#: ios/AlwyWatch/LibraryView.swift
-msgid "A–Z"
-msgstr "A–Z"
-
-#: desktop/src/app.rs
-msgid "Added"
-msgstr "Date d'ajout"
-
-#: desktop/src/app.rs
-msgid "Released"
-msgstr "Date de sortie"
-
-#: desktop/src/app.rs
 msgid "Season {n}"
 msgstr "Saison {n}"
 
@@ -6542,6 +6529,15 @@ msgstr "Langue du système"
 #: desktop/src/app.rs
 msgid "Same as the computer ({name})"
 msgstr "Comme l'ordinateur ({name})"
+
+#: desktop/src/app.rs
+msgid "Movies or sagas"
+msgstr "Films ou sagas"
+
+#: desktop/src/app.rs
+#: web/src/browse.rs
+msgid "Sort by"
+msgstr "Trier par"
 
 #: desktop/src/app.rs
 msgid "Download {season}"
@@ -7946,8 +7942,9 @@ msgid "This account isn't signed in any more."
 msgstr "Ce compte n'est plus connecté."
 
 #: web/src/browse.rs
-msgid "Sort by"
-msgstr "Trier par"
+#: ios/AlwyWatch/LibraryView.swift
+msgid "A–Z"
+msgstr "A–Z"
 
 #: web/src/browse.rs
 msgid "Newest releases"
@@ -9078,11 +9075,6 @@ msgid "Sound output"
 msgstr "Sortie audio"
 
 #: desktop/ui/app.slint
-#: ios/AlwyWatch/LibraryView.swift
-msgid "Browse"
-msgstr "Parcourir"
-
-#: desktop/ui/app.slint
 msgid "Nothing in progress or recently added."
 msgstr "Rien en cours ni ajouté récemment."
 
@@ -9221,6 +9213,10 @@ msgstr "Réparti sur 30 jours"
 #: desktop/ui/app.slint
 msgid "Their requests go to this Seerr user:"
 msgstr "Leurs demandes vont à cet utilisateur Seerr :"
+
+#: desktop/ui/app.slint
+msgid "Titles"
+msgstr "Titres"
 
 #: desktop/ui/app.slint
 msgid "You can use the rest of the app meanwhile: this page shows where it is when you come back."
@@ -10195,6 +10191,10 @@ msgstr "ce serveur n'est plus partagé avec votre compte Plex"
 msgid "Play from the start"
 msgstr "Lire depuis le début"
 
+#: ios/AlwyWatch/LibraryView.swift
+msgid "Browse"
+msgstr "Parcourir"
+
 #: ios/AlwyWatch/PlayerView.swift
 msgid "Nothing to play."
 msgstr "Rien à lire."
@@ -10227,6 +10227,12 @@ msgstr "Met en pause quand l'écran n'a pas été touché pendant cette durée."
 #: ios/AlwyWatch/Sync.swift
 msgid "Keep AlwyWatch open until it ends: iOS pauses it shortly after you leave the app."
 msgstr "Gardez AlwyWatch ouvert jusqu'à la fin : iOS le met en pause peu après que vous quittez l'appli."
+
+#~ msgid "Added"
+#~ msgstr "Date d'ajout"
+
+#~ msgid "Released"
+#~ msgstr "Date de sortie"
 
 #~ msgid "Sign out of AlwyWatch?"
 #~ msgstr "Se déconnecter d'AlwyWatch ?"
