@@ -1662,7 +1662,7 @@ fn OnAlwyWatch() -> impl IntoView {
         let sure = web_sys::window()
             .and_then(|w| {
                 w.confirm_with_message(&tr!(
-                    "Sign out of AlwyWatch? This profile keeps its Jellyfin and Plex logins and becomes a profile without an AlwyWatch account: Leaving soon and watch together disappear from it."
+                    "Sign out? This profile's Jellyfin and Plex logins and its AlwyWatch account leave this browser."
                 ))
                 .ok()
             })
@@ -1675,11 +1675,11 @@ fn OnAlwyWatch() -> impl IntoView {
             if let Some(k) = c.account_client() {
                 let _ = k.account_logout().await;
             }
-            c.forget_account();
+            // The room's seat goes too (told while the token is still here).
             if c.keep.get_untracked().is_some() {
                 c.disconnect_keep();
             }
-            c.set_keep_off(true);
+            crate::profiles::sign_out_everything();
         });
     };
     view! {
@@ -1713,7 +1713,7 @@ fn OnAlwyWatch() -> impl IntoView {
             </A>
             <Show when=move || keep.get().is_some()><crate::links::LinkedSignins /></Show>
             <div class="actions">
-                <button on:click=sign_out>{tr!("Sign out of AlwyWatch")}</button>
+                <button on:click=sign_out>{tr!("Sign out")}</button>
             </div>
         </section>
     }
@@ -1755,6 +1755,20 @@ fn ConnectToAlwyWatch() -> impl IntoView {
             </div>
             {old_plex.then(|| view! { <p class="muted small">{tr!("Plex account: sign out and sign in again to use requests, Leaving soon and watch together.")}</p> })}
         </section>
+        <Show when=move || !c.accounts.with(Vec::is_empty)>
+            <section class="group">
+                <div class="actions">
+                    <button on:click=move |_| {
+                        let sure = web_sys::window()
+                            .and_then(|w| w.confirm_with_message(&tr!("Sign out? This profile's Jellyfin and Plex logins leave this browser.")).ok())
+                            .unwrap_or(false);
+                        if sure {
+                            crate::profiles::sign_out_everything();
+                        }
+                    }>{tr!("Sign out")}</button>
+                </div>
+            </section>
+        </Show>
     }
 }
 

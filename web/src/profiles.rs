@@ -181,6 +181,46 @@ pub fn remove(id: &str) {
     );
 }
 
+/// Signs this profile out of everything, as if it had never signed in: its logins, the
+/// AlwyWatch account and every copy of their data leave this browser (only the device id and
+/// the language stay), then the first screen shows. Another profile is removed with it; the
+/// first one stays as an empty "Main".
+pub fn sign_out_everything() {
+    let me = current();
+    if let Some(s) = storage() {
+        let keep = [scoped_for(&me, "aw.device"), scoped_for(&me, "aw.language")];
+        let mine = |k: &str| {
+            if me == DEFAULT {
+                k.starts_with("aw.") && !k.starts_with("aw.p.") && k != LIST && k != CURRENT
+            } else {
+                k.starts_with(&format!("aw.p.{me}."))
+            }
+        };
+        let keys: Vec<String> = (0..s.length().unwrap_or(0))
+            .filter_map(|i| s.key(i).ok().flatten())
+            .filter(|k| mine(k) && !keep.contains(k))
+            .collect();
+        for k in keys {
+            let _ = s.remove_item(&k);
+        }
+        if me != DEFAULT {
+            let _ = s.set_item(CURRENT, DEFAULT);
+        }
+    }
+    // Gone from the list: another profile entirely, the first one back to "Main".
+    save_list(
+        &raw_list()
+            .into_iter()
+            .filter(|p| p.id != me)
+            .collect::<Vec<_>>(),
+    );
+    let Some(w) = web_sys::window() else { return };
+    if let Ok(Some(t)) = w.session_storage() {
+        let _ = t.clear();
+    }
+    let _ = w.location().set_href("/signin");
+}
+
 /// Switches profile: the app starts over as that person.
 pub fn switch(id: &str) {
     switch_to(id, "/");

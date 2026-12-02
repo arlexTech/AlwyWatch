@@ -2102,8 +2102,8 @@ msgid "Opens {address}"
 msgstr "Ouvre {address}"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
-#: web/src/account.rs
 #: desktop/ui/app.slint
+#: ios/AlwyWatch/Account.swift
 msgid "Sign out of AlwyWatch"
 msgstr "Se déconnecter d'AlwyWatch"
 
@@ -7363,8 +7363,8 @@ msgid "Sign-in expired"
 msgstr "Connexion expirée"
 
 #: web/src/account.rs
-msgid "Sign out of AlwyWatch? This profile keeps its Jellyfin and Plex logins and becomes a profile without an AlwyWatch account: Leaving soon and watch together disappear from it."
-msgstr "Se déconnecter d'AlwyWatch ? Ce profil garde ses identifiants Jellyfin et Plex et devient un profil sans compte AlwyWatch : Bientôt supprimés et Regarder ensemble y disparaissent."
+msgid "Sign out? This profile's Jellyfin and Plex logins and its AlwyWatch account leave this browser."
+msgstr "Se déconnecter ? Les comptes Jellyfin et Plex de ce profil et son compte AlwyWatch quittent ce navigateur."
 
 #: web/src/account.rs
 msgid "To change your name and picture, add a Jellyfin or Plex login: Servers → Add a server."
@@ -7386,6 +7386,10 @@ msgstr "Votre nom et votre image vous suivent, et vous avez Bientôt supprimés 
 #: web/src/account.rs
 msgid "Plex account: sign out and sign in again to use requests, Leaving soon and watch together."
 msgstr "Compte Plex : déconnectez-vous puis reconnectez-vous pour utiliser les demandes, Bientôt supprimés et Regarder ensemble."
+
+#: web/src/account.rs
+msgid "Sign out? This profile's Jellyfin and Plex logins leave this browser."
+msgstr "Se déconnecter ? Les comptes Jellyfin et Plex de ce profil quittent ce navigateur."
 
 #: web/src/account.rs
 msgid "On the other device, choose “Sign in with a code” and type the code it shows here (or scan its QR code with your phone)."
@@ -10199,6 +10203,9 @@ msgstr "Met en pause quand l'écran n'a pas été touché pendant cette durée."
 #: ios/AlwyWatch/Sync.swift
 msgid "Keep AlwyWatch open until it ends: iOS pauses it shortly after you leave the app."
 msgstr "Gardez AlwyWatch ouvert jusqu'à la fin : iOS le met en pause peu après que vous quittez l'appli."
+
+#~ msgid "Sign out of AlwyWatch? This profile keeps its Jellyfin and Plex logins and becomes a profile without an AlwyWatch account: Leaving soon and watch together disappear from it."
+#~ msgstr "Se déconnecter d'AlwyWatch ? Ce profil garde ses identifiants Jellyfin et Plex et devient un profil sans compte AlwyWatch : Bientôt supprimés et Regarder ensemble y disparaissent."
 
 #~ msgid "Sign in on plex.tv, then choose the server"
 #~ msgstr "Connectez-vous sur plex.tv, puis choisissez le serveur"

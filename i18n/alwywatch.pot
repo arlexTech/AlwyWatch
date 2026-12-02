@@ -2097,8 +2097,8 @@ msgid "Opens {address}"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ConnectionSettings.kt
-#: web/src/account.rs
 #: desktop/ui/app.slint
+#: ios/AlwyWatch/Account.swift
 msgid "Sign out of AlwyWatch"
 msgstr ""
 
@@ -7358,7 +7358,7 @@ msgid "Sign-in expired"
 msgstr ""
 
 #: web/src/account.rs
-msgid "Sign out of AlwyWatch? This profile keeps its Jellyfin and Plex logins and becomes a profile without an AlwyWatch account: Leaving soon and watch together disappear from it."
+msgid "Sign out? This profile's Jellyfin and Plex logins and its AlwyWatch account leave this browser."
 msgstr ""
 
 #: web/src/account.rs
@@ -7380,6 +7380,10 @@ msgstr ""
 
 #: web/src/account.rs
 msgid "Plex account: sign out and sign in again to use requests, Leaving soon and watch together."
+msgstr ""
+
+#: web/src/account.rs
+msgid "Sign out? This profile's Jellyfin and Plex logins leave this browser."
 msgstr ""
 
 #: web/src/account.rs
