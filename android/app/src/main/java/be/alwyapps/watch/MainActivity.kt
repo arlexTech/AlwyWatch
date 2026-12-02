@@ -39,7 +39,6 @@ import be.alwyapps.watch.ui.screens.HomeScreen
 import be.alwyapps.watch.ui.screens.KeepAdminScreen
 import be.alwyapps.watch.ui.screens.KeepForeverScreen
 import be.alwyapps.watch.ui.screens.LeavingSoonScreen
-import be.alwyapps.watch.ui.screens.LibraryGrid
 import be.alwyapps.watch.ui.screens.LibraryScreen
 import be.alwyapps.watch.ui.screens.RequestsScreen
 import be.alwyapps.watch.ui.screens.SearchScreen
@@ -452,7 +451,8 @@ private fun Root(core: AlwyWatch) {
                                         .ContinueWatchingScreen()
                                 is Route.Filtered ->
                                     CompositionLocalProvider(LocalAccount provides (r.account ?: acct)) {
-                                        LibraryGrid(r.libraryId, r.title, r.genreId, r.collectionId)
+                                        be.alwyapps.watch.ui.screens
+                                            .FilteredLibraryScreen(r.libraryId, r.title, r.genreId, r.collectionId)
                                     }
                                 is Route.Detail ->
                                     CompositionLocalProvider(LocalAccount provides (r.account ?: acct)) { DetailScreen(r.itemId, r.season) }

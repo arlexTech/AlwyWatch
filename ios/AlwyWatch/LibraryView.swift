@@ -60,11 +60,25 @@ struct LibraryView: View {
         }
         .background(Palette.background.ignoresSafeArea())
         .navigationTitle(title)
+        // Back from a genre or a collection through one of its tabs: that tab.
+        .onAppear {
+            if let p = LibraryTabs.pending, p.0 == libraryId {
+                tab = p.1
+                LibraryTabs.pending = nil
+            }
+        }
     }
 }
 
-/// A library narrowed to a genre or a collection (its own page).
+/// A tab asked of the library page below (from a genre or collection page).
+private enum LibraryTabs {
+    @MainActor static var pending: (String, LibTab)?
+}
+
+/// A library narrowed to a genre or a collection: the library's tabs stay above it (Categories
+/// or Collections chosen, then the genre's name with ✕), like the library itself.
 struct FilteredLibraryView: View {
+    @Environment(\.dismiss) private var dismiss
     let account: String
     let libraryId: String
     let title: String
@@ -72,9 +86,40 @@ struct FilteredLibraryView: View {
     let collectionId: String?
 
     var body: some View {
-        LibraryGrid(account: account, libraryId: libraryId, genreId: genreId, collectionId: collectionId)
-            .background(Palette.background.ignoresSafeArea())
-            .navigationTitle(title)
+        VStack(spacing: 0) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(LibTab.allCases, id: \.self) { t in
+                        Button { back(to: t) } label: { chip(t.label, selected: false) }
+                            .buttonStyle(.plain)
+                    }
+                    Text("›").foregroundStyle(Palette.muted)
+                    Button { back(to: genreId != nil ? .categories : .collections) } label: {
+                        chip("\(title)  ✕", selected: true)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(.isSelected)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+            }
+            LibraryGrid(account: account, libraryId: libraryId, genreId: genreId, collectionId: collectionId)
+        }
+        .background(Palette.background.ignoresSafeArea())
+        .navigationTitle(title)
+    }
+
+    private func back(to t: LibTab) {
+        LibraryTabs.pending = (libraryId, t)
+        dismiss()
+    }
+
+    private func chip(_ label: String, selected: Bool) -> some View {
+        Text(label)
+            .font(.subheadline.weight(.semibold))
+            .padding(.horizontal, 16).padding(.vertical, 9)
+            .foregroundStyle(selected ? Color.black : Palette.onSurface)
+            .background(selected ? Palette.accent : Palette.surfaceHigh, in: Capsule())
     }
 }
 
@@ -222,7 +267,7 @@ private struct LibraryCategories: View {
         List {
             if let error { ErrorText(text: error) }
             ForEach(list ?? [], id: \.id) { g in
-                NavigationLink(value: Route.filtered(account: account, libraryId: libraryId, title: "\(g.name) · \(title)", genreId: g.id, collectionId: nil)) {
+                NavigationLink(value: Route.filtered(account: account, libraryId: libraryId, title: g.name, genreId: g.id, collectionId: nil)) {
                     Text(g.name)
                 }
             }

@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import be.alwyapps.watch.core.AlwyWatch
@@ -166,14 +167,17 @@ fun LibraryScreen(
             be.alwyapps.watch.ui.FocusMemory
                 .forget("lib.$id")
         }
+        val asked = LibraryTabs.pending?.takeIf { it.first == id }?.second
+        LibraryTabs.pending = null
         val t =
             when {
+                asked != null -> runCatching { LibTab.valueOf(asked) }.getOrDefault(LibTab.RECOMMENDED)
                 back -> runCatching { LibTab.valueOf(core.getSetting(tabKey) ?: "") }.getOrDefault(LibTab.RECOMMENDED)
                 recent -> LibTab.BROWSE
                 else -> LibTab.RECOMMENDED
             }
         // Opened anew: this visit's tab is the one Back comes back to (not the last one clicked).
-        if (!back) runCatching { core.setSetting(tabKey, t.name) }
+        if (!back || asked != null) runCatching { core.setSetting(tabKey, t.name) }
         mutableStateOf(t)
     }
     Column(Modifier.fillMaxSize()) {
@@ -199,6 +203,75 @@ fun LibraryScreen(
             LibTab.COLLECTIONS -> Collections(id)
             LibTab.CATEGORIES -> Categories(id, title)
         }
+    }
+}
+
+/** A tab asked of the next LibraryScreen of a library (from a genre or collection page). */
+object LibraryTabs {
+    var pending: Pair<String, String>? = null
+}
+
+/**
+ * A library narrowed to a genre or a collection: the library's title and tabs stay above it
+ * (Categories or Collections chosen, then the genre's name with ✕), like the library itself.
+ */
+@Composable
+fun FilteredLibraryScreen(
+    libraryId: String,
+    name: String,
+    genreId: String?,
+    collectionId: String?,
+) {
+    val core = LocalCore.current
+    val account = LocalAccount.current
+    val nav = LocalNavigator.current
+    val d = LocalDimens.current
+    val library =
+        remember(libraryId) {
+            runCatching { core.cachedHome(account) }
+                .getOrNull()
+                ?.libraries
+                ?.firstOrNull { it.id == libraryId }
+                ?.title ?: ""
+        }
+    val own = if (genreId != null) LibTab.CATEGORIES else LibTab.COLLECTIONS
+    // Back to the library on that tab: the page below when it is that library, else anew.
+    val goTab: (LibTab) -> Unit = { t ->
+        LibraryTabs.pending = libraryId to t.name
+        val below = nav.stack.getOrNull(nav.stack.size - 2)
+        if (below is Route.Library && below.id == libraryId && !below.recent) {
+            nav.pop()
+        } else {
+            nav.replace(Route.Library(libraryId, library, account))
+        }
+    }
+    Column(Modifier.fillMaxSize()) {
+        Column(Modifier.padding(start = d.gutter, end = d.gutter, top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            be.alwyapps.watch.ui
+                .PageTitle(library.ifEmpty { name })
+            androidx.compose.foundation.lazy.LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                items(LibTab.entries.size) { i ->
+                    val t = LibTab.entries[i]
+                    be.alwyapps.watch.ui
+                        .TabChip(t.label(), false, { goTab(t) })
+                }
+                item {
+                    Text("›", color = Muted, style = MaterialTheme.typography.titleMedium)
+                }
+                item {
+                    be.alwyapps.watch.ui.TabChip(
+                        "$name  ✕",
+                        true,
+                        { goTab(own) },
+                        Modifier.rememberFocus("filtered.$libraryId", "chip", default = true),
+                    )
+                }
+            }
+        }
+        LibraryGrid(libraryId, name, genreId, collectionId, header = false)
     }
 }
 
@@ -359,7 +432,7 @@ private fun Categories(
                     be.alwyapps.watch.ui.ListRow(
                         g.name,
                         Modifier.rememberFocus("lib.$id", "genre.${g.id}"),
-                        onClick = { nav.push(Route.Filtered(id, "${g.name} · $title", g.id, null, account)) },
+                        onClick = { nav.push(Route.Filtered(id, g.name, g.id, null, account)) },
                         trailing = {
                             be.alwyapps.watch.ui
                                 .Chevron()
