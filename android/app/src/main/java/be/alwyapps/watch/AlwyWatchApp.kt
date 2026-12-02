@@ -202,13 +202,24 @@ class Services(
         activity: android.app.Activity,
         id: String,
         alreadyUnlocked: Boolean,
+        /** Going back (cancelling "Add a profile"): the restart slides like Back, not forward. */
+        back: Boolean = false,
     ) {
         profiles.setCurrent(id)
         profiles.unlockedOnce = if (alreadyUnlocked) id else null
+        val options =
+            if (back) {
+                android.app.ActivityOptions
+                    .makeCustomAnimation(activity, android.R.anim.slide_in_left, android.R.anim.slide_out_right)
+                    .toBundle()
+            } else {
+                null
+            }
         activity.startActivity(
             android.content
                 .Intent(activity, be.alwyapps.watch.MainActivity::class.java)
                 .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK),
+            options,
         )
         Runtime.getRuntime().exit(0)
     }

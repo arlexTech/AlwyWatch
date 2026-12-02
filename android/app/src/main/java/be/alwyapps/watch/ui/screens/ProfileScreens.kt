@@ -348,7 +348,10 @@ fun ProfileSwitcher(
  * A new, empty profile (one person): it opens on "Add a profile" (sign in to AlwyWatch, create
  * an account, or Jellyfin or Plex only) and takes its name from the first account there.
  */
-fun addProfile(services: be.alwyapps.watch.Services): String = services.profiles.add(be.alwyapps.watch.data.UNNAMED)
+fun addProfile(services: be.alwyapps.watch.Services): String {
+    services.profiles.addedFrom = services.profiles.current()
+    return services.profiles.add(be.alwyapps.watch.data.UNNAMED)
+}
 
 @Composable
 private fun SwitcherTile(

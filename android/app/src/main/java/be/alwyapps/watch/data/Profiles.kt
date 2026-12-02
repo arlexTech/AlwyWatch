@@ -79,6 +79,16 @@ class ProfileStore(
         prefs.edit().putString("current", id).commit()
     }
 
+    /**
+     * The profile "Add a profile" was started from: cancelling the new one goes back there.
+     * Kept across the restart into the new profile; null when unknown.
+     */
+    var addedFrom: String?
+        get() = prefs.getString("added_from", null)?.takeIf { id -> list().any { it.id == id } }
+        set(v) {
+            prefs.edit().putString("added_from", v).commit()
+        }
+
     @Synchronized
     fun add(name: String): String {
         val id =
