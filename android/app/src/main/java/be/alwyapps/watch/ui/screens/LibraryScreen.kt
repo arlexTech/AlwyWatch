@@ -606,7 +606,16 @@ fun LibraryGrid(
                     start = d.gutter,
                     top = 12.dp,
                     bottom = d.gutter,
-                    end = if (showAz) d.gutter + 22.dp else d.gutter,
+                    // TV: the bar sits in the page's margin (it's at the screen's edge), so
+                    // the grid keeps its sixth column.
+                    end =
+                        if (!showAz) {
+                            d.gutter
+                        } else if (d.isTv) {
+                            48.dp
+                        } else {
+                            d.gutter + 22.dp
+                        },
                 ),
             horizontalArrangement = Arrangement.spacedBy(d.railSpacing),
             verticalArrangement = Arrangement.spacedBy(20.dp),
