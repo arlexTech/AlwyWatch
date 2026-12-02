@@ -763,3 +763,14 @@ button.link:hover { background: none; }
 .az button { width: 24px; height: min(22px, calc((100vh - 160px) / 27)); font-size: 11px; font-weight: 700; color: var(--muted); border-radius: 5px; }
 .az button:hover, .az button:focus-visible { color: #000; background: var(--accent); }
 .az ~ .grid { padding-right: 30px; }
+/* A library's tabs, like the apps': text, the chosen one with an accent line under it. */
+.tabs { display: flex; align-items: center; gap: 22px; margin: 0 0 14px; overflow-x: auto; }
+.tabs .tab { color: var(--muted); font-weight: 700; padding: 6px 2px 8px; position: relative; white-space: nowrap; text-decoration: none; }
+.tabs .tab:hover, .tabs .tab:focus-visible { color: #fff; }
+.tabs .tab.on { color: #fff; }
+.tabs .tab.on::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 26px; height: 3px; margin-left: -13px; border-radius: 2px; background: var(--accent); }
+.tabs .chip { flex: none; }
+/* Categories: the genres as large buttons. */
+.genres { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+.genres .genre { padding: 16px 18px; border-radius: 12px; background: var(--surface, #1d1d22); color: #fff; font-weight: 600; text-decoration: none; }
+.genres .genre:hover, .genres .genre:focus-visible { background: #fff; color: #000; }

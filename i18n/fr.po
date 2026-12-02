@@ -3842,25 +3842,25 @@ msgstr[1] "{count} sagas"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SeerrConnectScreen.kt
-#: desktop/ui/app.slint
+#: web/src/browse.rs
 msgid "Recommended"
 msgstr "Recommandé"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
+#: web/src/browse.rs
 #: desktop/ui/app.slint
-#: ios/AlwyWatch/LibraryView.swift
 msgid "Library"
 msgstr "Bibliothèque"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
+#: web/src/browse.rs
 #: desktop/ui/app.slint
-#: ios/AlwyWatch/LibraryView.swift
 msgid "Collections"
 msgstr "Collections"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
+#: web/src/browse.rs
 #: desktop/ui/app.slint
-#: ios/AlwyWatch/LibraryView.swift
 msgid "Categories"
 msgstr "Catégories"
 
@@ -3872,7 +3872,7 @@ msgstr "Ajouts récents"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
 #: desktop/src/app.rs
-#: ios/AlwyWatch/LibraryView.swift
+#: web/src/browse.rs
 msgid "No collections in this library."
 msgstr "Aucune collection dans cette bibliothèque."
 
@@ -3884,19 +3884,19 @@ msgstr "Sagas"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
 #: desktop/src/app.rs
-#: ios/AlwyWatch/LibraryView.swift
+#: web/src/browse.rs
 msgid "Unwatched"
 msgstr "Non vus"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
 #: desktop/src/app.rs
-#: ios/AlwyWatch/LibraryView.swift
+#: web/src/browse.rs
 msgid "By title"
 msgstr "Par titre"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
 #: desktop/src/app.rs
-#: ios/AlwyWatch/LibraryView.swift
+#: web/src/browse.rs
 msgid "Release date"
 msgstr "Date de sortie"
 
@@ -7948,34 +7948,6 @@ msgid "This account isn't signed in any more."
 msgstr "Ce compte n'est plus connecté."
 
 #: web/src/browse.rs
-msgid "A–Z"
-msgstr "A–Z"
-
-#: web/src/browse.rs
-msgid "Newest releases"
-msgstr "Sorties les plus récentes"
-
-#: web/src/browse.rs
-msgid "Best rated"
-msgstr "Mieux notés"
-
-#: web/src/browse.rs
-msgid "Random"
-msgstr "Aléatoire"
-
-#: web/src/browse.rs
-msgid "Genre"
-msgstr "Genre"
-
-#: web/src/browse.rs
-msgid "All genres"
-msgstr "Tous les genres"
-
-#: web/src/browse.rs
-msgid "Not watched"
-msgstr "Non vus"
-
-#: web/src/browse.rs
 msgid "Jump to a letter"
 msgstr "Aller à une lettre"
 
@@ -10232,6 +10204,27 @@ msgstr "Met en pause quand l'écran n'a pas été touché pendant cette durée."
 #: ios/AlwyWatch/Sync.swift
 msgid "Keep AlwyWatch open until it ends: iOS pauses it shortly after you leave the app."
 msgstr "Gardez AlwyWatch ouvert jusqu'à la fin : iOS le met en pause peu après que vous quittez l'appli."
+
+#~ msgid "A–Z"
+#~ msgstr "A–Z"
+
+#~ msgid "Newest releases"
+#~ msgstr "Sorties les plus récentes"
+
+#~ msgid "Best rated"
+#~ msgstr "Mieux notés"
+
+#~ msgid "Random"
+#~ msgstr "Aléatoire"
+
+#~ msgid "Genre"
+#~ msgstr "Genre"
+
+#~ msgid "All genres"
+#~ msgstr "Tous les genres"
+
+#~ msgid "Not watched"
+#~ msgstr "Non vus"
 
 #~ msgid "Browse"
 #~ msgstr "Parcourir"

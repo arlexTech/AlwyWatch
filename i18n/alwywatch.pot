@@ -3837,25 +3837,25 @@ msgstr[1] ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SeerrConnectScreen.kt
-#: desktop/ui/app.slint
+#: web/src/browse.rs
 msgid "Recommended"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
+#: web/src/browse.rs
 #: desktop/ui/app.slint
-#: ios/AlwyWatch/LibraryView.swift
 msgid "Library"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
+#: web/src/browse.rs
 #: desktop/ui/app.slint
-#: ios/AlwyWatch/LibraryView.swift
 msgid "Collections"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
+#: web/src/browse.rs
 #: desktop/ui/app.slint
-#: ios/AlwyWatch/LibraryView.swift
 msgid "Categories"
 msgstr ""
 
@@ -3867,7 +3867,7 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
 #: desktop/src/app.rs
-#: ios/AlwyWatch/LibraryView.swift
+#: web/src/browse.rs
 msgid "No collections in this library."
 msgstr ""
 
@@ -3879,19 +3879,19 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
 #: desktop/src/app.rs
-#: ios/AlwyWatch/LibraryView.swift
+#: web/src/browse.rs
 msgid "Unwatched"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
 #: desktop/src/app.rs
-#: ios/AlwyWatch/LibraryView.swift
+#: web/src/browse.rs
 msgid "By title"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
 #: desktop/src/app.rs
-#: ios/AlwyWatch/LibraryView.swift
+#: web/src/browse.rs
 msgid "Release date"
 msgstr ""
 
@@ -7940,34 +7940,6 @@ msgstr ""
 #: web/src/browse.rs
 #: web/src/player.rs
 msgid "This account isn't signed in any more."
-msgstr ""
-
-#: web/src/browse.rs
-msgid "A–Z"
-msgstr ""
-
-#: web/src/browse.rs
-msgid "Newest releases"
-msgstr ""
-
-#: web/src/browse.rs
-msgid "Best rated"
-msgstr ""
-
-#: web/src/browse.rs
-msgid "Random"
-msgstr ""
-
-#: web/src/browse.rs
-msgid "Genre"
-msgstr ""
-
-#: web/src/browse.rs
-msgid "All genres"
-msgstr ""
-
-#: web/src/browse.rs
-msgid "Not watched"
 msgstr ""
 
 #: web/src/browse.rs

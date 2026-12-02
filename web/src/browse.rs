@@ -368,11 +368,44 @@ pub fn Library() -> impl IntoView {
     let sagas_on = Memo::new(move |_| query.read().get("kind").as_deref() == Some("sagas"));
     let collection = Memo::new(move |_| query.read().get("collection").unwrap_or_default());
     let collection_name = Memo::new(move |_| query.read().get("name").unwrap_or_default());
+    // The tabs of the apps: Recommended, Library, Collections, Categories. A view (a sort, a
+    // saga, a genre…) is in Library or the tab it came from; otherwise the tab last used here.
+    let tab_key = move || format!("aw.lib.tab.{}.{}", acc(), id());
+    let tab = Memo::new(move |_| {
+        let q = query.read();
+        if let Some(t) = q.get("tab") {
+            return t;
+        }
+        let filtered = ["sort", "unwatched", "kind", "collection", "genre"]
+            .iter()
+            .any(|k| q.get(k).is_some());
+        if filtered {
+            return "library".into();
+        }
+        state::load::<String>(&tab_key()).unwrap_or_else(|| "recommended".into())
+    });
+    // A genre or a collection opened: the tab it belongs to stays chosen above it.
+    let filtered = Memo::new(move |_| !genre.get().is_empty() || !collection.get().is_empty());
     let navigate = leptos_router::hooks::use_navigate();
     let set_view = move |sort: String, genre: String, unwatched: bool| {
-        let mut q = format!("?sort={}", net::percent_encode(&sort));
+        // A genre or a collection stays open (its name and its tab too).
+        let mut q = format!(
+            "?tab={}&sort={}",
+            tab.get_untracked(),
+            net::percent_encode(&sort)
+        );
         if !genre.is_empty() {
             q += &format!("&genre={}", net::percent_encode(&genre));
+        }
+        let col = collection.get_untracked();
+        if !col.is_empty() {
+            q += &format!("&collection={}", net::percent_encode(&col));
+        }
+        if !genre.is_empty() || !col.is_empty() {
+            q += &format!(
+                "&name={}",
+                net::percent_encode(&collection_name.get_untracked())
+            );
         }
         if unwatched {
             q += "&unwatched=1";
@@ -386,7 +419,7 @@ pub fn Library() -> impl IntoView {
             },
         );
     };
-    let (set1, set2, set3) = (set_view.clone(), set_view.clone(), set_view);
+    let (set1, set3) = (set_view.clone(), set_view);
     // Back from a title: what was loaded ("More" included) and where the page was.
     let view_key = move || {
         format!(
@@ -469,6 +502,34 @@ pub fn Library() -> impl IntoView {
         }
     });
     let saga_list = move || sagas.get().flatten().unwrap_or_default();
+    // The Collections tab: the library's other collections (sagas are under Library).
+    let others = LocalResource::new(move || {
+        let (acc, id) = (acc(), id());
+        async move {
+            let srv = state::ctx().server(&acc)?;
+            let mut list: Vec<Item> = srv
+                .collections(&id)
+                .await
+                .ok()?
+                .into_iter()
+                .filter(|i| !media_api::is_saga(i))
+                .collect();
+            list.sort_by_key(|i| i.title.to_lowercase());
+            Some(list)
+        }
+    });
+    // Recommended: the home's rows for this library (its "Continue watching", its "Recently
+    // added"), from the home's last copy, refreshed if there is none.
+    let home = RwSignal::new(state::load::<Rails>(state::HOME));
+    if home.get_untracked().is_none() {
+        spawn_local(async move {
+            if let Some((fresh, l)) = load_home(&state::ctx()).await {
+                state::save(state::HOME, &fresh);
+                state::save(state::LIBS, &l);
+                home.try_set(Some(fresh));
+            }
+        });
+    }
     // "More" waiting for its page: it says so, and can't be pressed twice.
     let more_busy = RwSignal::new(false);
     let load = move |start: u32| {
@@ -608,55 +669,138 @@ pub fn Library() -> impl IntoView {
             .find(|l| l.0 == acc && l.1 == id)
             .map(|l| l.2)
     };
+    let lib = move || format!("/library/{}/{}", acc(), id());
+    // A genre, a saga or a collection: which tab it belongs to, and where ✕ goes.
+    let own = move || {
+        if !genre.get().is_empty() {
+            "categories".to_string()
+        } else if !collection.get().is_empty() {
+            if tab.get() == "collections" {
+                "collections".into()
+            } else {
+                "library".into()
+            }
+        } else {
+            tab.get()
+        }
+    };
+    let in_grid = move || own() == "library" || filtered.get();
     view! {
         {move || title().map(|t| view! { <h1>{t}</h1> })}
+        <nav class="tabs">
+            {move || [("recommended", tr!("Recommended")), ("library", tr!("Library")),
+                      ("collections", tr!("Collections")), ("categories", tr!("Categories"))]
+                .into_iter().map(|(t, name)| {
+                    let on = own() == t;
+                    view! {
+                        <A href=format!("{}?tab={t}", lib()) attr:class=if on { "tab on" } else { "tab" }
+                            on:click=move |_| state::save(&tab_key(), &t.to_string())>{name}</A>
+                    }
+                }).collect_view()}
+            {move || filtered.get().then(|| {
+                let back = match own().as_str() {
+                    "categories" => format!("{}?tab=categories", lib()),
+                    "collections" => format!("{}?tab=collections", lib()),
+                    _ => format!("{}?tab=library&kind=sagas", lib()),
+                };
+                view! {
+                    <span class="muted">"›"</span>
+                    <A href=back attr:class="chip selected">{format!("{}  ✕", collection_name.get())}</A>
+                }
+            })}
+        </nav>
+        {move || (own() == "recommended" && !filtered.get()).then(|| {
+            let (acc, id) = (acc(), id());
+            let rows = home.get().unwrap_or_default();
+            let latest = rows.iter().find(|r| r.4.starts_with(&format!("/library/{acc}/{id}?"))).cloned();
+            // The library's kind, from its newest titles: movies, or shows and their episodes.
+            let movies = latest.as_ref().is_some_and(|r| r.1.iter().any(|(_, i)| i.kind == ItemKind::Movie));
+            let shows = latest.as_ref().is_some_and(|r| r.1.iter().any(|(_, i)| matches!(i.kind, ItemKind::Series | ItemKind::Episode)));
+            let watching: Vec<(String, Item)> = rows.first().map(|r| r.1.iter().filter(|(a, i)| {
+                *a == acc && match (movies, shows) {
+                    (true, false) => i.kind == ItemKind::Movie,
+                    (false, true) => matches!(i.kind, ItemKind::Series | ItemKind::Episode),
+                    _ => true,
+                }
+            }).cloned().collect()).unwrap_or_default();
+            view! {
+                {home.get().is_none().then(|| view! { <Loading /> })}
+                <Rail title=tr!("Continue watching") items=watching see_all="/continue".to_string() />
+                {latest.map(|(_, items, wide, notes, link)| view! {
+                    <Rail title=tr!("Recently added") items=items wide=wide notes=notes see_all=link />
+                })}
+            }
+        })}
+        {move || (own() == "collections" && !filtered.get()).then(|| {
+            let lib = lib();
+            match others.get().flatten() {
+                None => view! { <Loading /> }.into_any(),
+                Some(list) if list.is_empty() => view! { <p class="muted">{tr!("No collections in this library.")}</p> }.into_any(),
+                Some(list) => view! {
+                    <div class="grid">
+                        {list.into_iter().map(|s| {
+                            let href = format!("{lib}?tab=collections&collection={}&name={}", net::percent_encode(&s.id), net::percent_encode(&s.title));
+                            view! { <Card acc=acc() item=s href=Some(href) /> }
+                        }).collect_view()}
+                    </div>
+                }.into_any(),
+            }
+        })}
+        {move || (own() == "categories" && !filtered.get()).then(|| {
+            let lib = lib();
+            match genres.get().flatten() {
+                None => view! { <Loading /> }.into_any(),
+                Some(list) => view! {
+                    <div class="genres">
+                        {list.into_iter().map(|g| view! {
+                            <A href=format!("{lib}?genre={}&name={}", net::percent_encode(&g.id), net::percent_encode(&g.name)) attr:class="genre">{g.name}</A>
+                        }).collect_view()}
+                    </div>
+                }.into_any(),
+            }
+        })}
+        // Library (or a genre, a saga, a collection): the menus, the grid and the A–Z bar.
+        <div style:display=move || if in_grid() { "" } else { "none" }>
         <div class="chips">
             // Plex's row: what is listed, which ones, the order; then how many.
             {move || {
-                let lib = format!("/library/{}/{}", acc(), id());
-                if !collection.get().is_empty() {
-                    // A saga: its name, ✕ back to the sagas.
-                    return view! {
-                        <A href=format!("{lib}?kind=sagas") attr:class="chip selected">{format!("{}  ✕", collection_name.get())}</A>
-                    }.into_any();
-                }
-                let has_sagas = genre.get().is_empty() && !saga_list().is_empty();
+                let lib = lib();
+                let has_sagas = !filtered.get() && !saga_list().is_empty();
                 let navigate = leptos_router::hooks::use_navigate();
                 view! {
                     {has_sagas.then(|| view! {
                         <select class="chip" aria-label=tr!("Movies or sagas") prop:value=move || if sagas_on.get() { "sagas" } else { "movies" } on:change=move |ev| {
-                            let to = if event_target_value(&ev) == "sagas" { format!("{lib}?kind=sagas") } else { lib.clone() };
+                            let to = if event_target_value(&ev) == "sagas" { format!("{lib}?tab=library&kind=sagas") } else { format!("{lib}?tab=library") };
                             navigate(&to, leptos_router::NavigateOptions { replace: true, scroll: true, ..Default::default() });
                         }>
                             <option value="movies" selected=move || !sagas_on.get()>{tr!("Movies")}</option>
                             <option value="sagas" selected=move || sagas_on.get()>{tr!("Sagas")}</option>
                         </select>
                     })}
-                }.into_any()
+                }
             }}
-            {move || (collection.get().is_empty() && !sagas_on.get()).then(|| {
-                let (set1, set2, set3) = (set1.clone(), set2.clone(), set3.clone());
+            {move || (!sagas_on.get()).then(|| {
+                let (set1, set3) = (set1.clone(), set3.clone());
                 view! {
-                    <select class="chip" aria-label=tr!("Sort by") prop:value=move || sort.get() on:change=move |ev| {
-                        let v = event_target_value(&ev);
-                        state::save("aw.lib.sort", &v);
-                        set1(v, genre.get_untracked(), unwatched.get_untracked());
+                    <select class="chip" aria-label=tr!("Show") prop:value=move || if unwatched.get() { "unwatched" } else { "all" } on:change=move |ev| {
+                        set3(sort.get_untracked(), genre.get_untracked(), event_target_value(&ev) == "unwatched")
                     }>
-                        // `selected` on the options: a select's value set before its options don't exist
-                        // yet is lost (the first one shows).
-                        {[("title", tr!("A–Z")), ("added", tr!("Recently added")), ("released", tr!("Newest releases")),
-                          ("rating", tr!("Best rated")), ("random", tr!("Random"))].map(|(v, name)| view! {
-                            <option value=v selected=move || sort.get() == v>{name}</option>
-                        }).collect_view()}
+                        <option value="all" selected=move || !unwatched.get()>{tr!("All")}</option>
+                        <option value="unwatched" selected=move || unwatched.get()>{tr!("Unwatched")}</option>
                     </select>
-                    <select class="chip" aria-label=tr!("Genre") prop:value=move || genre.get() on:change=move |ev| set2(sort.get_untracked(), event_target_value(&ev), unwatched.get_untracked())>
-                        <option value="" selected=move || genre.get().is_empty()>{tr!("All genres")}</option>
-                        {move || genres.get().flatten().unwrap_or_default().into_iter().map(|g| {
-                            let id = g.id.clone();
-                            view! { <option value=g.id selected=move || genre.get() == id>{g.name}</option> }
-                        }).collect_view()}
-                    </select>
-                    <button class="chip" class:selected=move || unwatched.get() on:click=move |_| set3(sort.get_untracked(), genre.get_untracked(), !unwatched.get_untracked())>{tr!("Not watched")}</button>
+                    {collection.get().is_empty().then(|| view! {
+                        <select class="chip" aria-label=tr!("Sort by") prop:value=move || sort.get() on:change=move |ev| {
+                            let v = event_target_value(&ev);
+                            state::save("aw.lib.sort", &v);
+                            set1(v, genre.get_untracked(), unwatched.get_untracked());
+                        }>
+                            // `selected` on the options: a select's value set before its options
+                            // don't exist yet is lost (the first one shows).
+                            {[("title", tr!("By title")), ("added", tr!("Recently added")), ("released", tr!("Release date"))].map(|(v, name)| view! {
+                                <option value=v selected=move || sort.get() == v>{name}</option>
+                            }).collect_view()}
+                        </select>
+                    })}
                 }
             })}
             <span class="count muted">{move || {
@@ -670,7 +814,7 @@ pub fn Library() -> impl IntoView {
         </div>
         // The A–Z bar: title order only.
         {move || {
-            let on = sagas_on.get() || (collection.get().is_empty() && sort.get() == "title" && total.get().is_some_and(|t| t > 40));
+            let on = in_grid() && (sagas_on.get() || (collection.get().is_empty() && sort.get() == "title" && total.get().is_some_and(|t| t > 40)));
             on.then(|| view! {
                 <nav class="az" aria-label=tr!("Jump to a letter")>
                     {std::iter::once('#').chain('A'..='Z').map(|l| view! {
@@ -702,6 +846,7 @@ pub fn Library() -> impl IntoView {
             })
         }}
         {move || error.get().map(|e| view! { <ErrorText text=e /> })}
+        </div>
     }
 }
 

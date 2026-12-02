@@ -953,7 +953,9 @@ component ChoiceRow inherits Focusable {
             width: 20px;
             height: 20px;
             y: 13px;
-            colorize: !root.selected ? transparent : (root.focus-on ? #000000 : #ffffff);
+            // A transparent tint still drew the check: hidden by opacity instead.
+            opacity: root.selected ? 1 : 0;
+            colorize: root.focus-on ? #000000 : #ffffff;
         }
         Text {
             text: root.label;
