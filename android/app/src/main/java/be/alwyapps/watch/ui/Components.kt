@@ -1458,6 +1458,12 @@ fun DropChip(
             expanded = open,
             onDismissRequest = { open = false },
             containerColor = Color(0xFF1D1D22),
+            // Rounded, a little below the chip, and items inset so the focused one is a
+            // rounded pill inside the menu (edge to edge it looked cut off on the sides).
+            shape = RoundedCornerShape(14.dp),
+            offset =
+                androidx.compose.ui.unit
+                    .DpOffset(0.dp, 6.dp),
         ) {
             options.forEachIndexed { i, o ->
                 androidx.compose.material3.DropdownMenuItem(
@@ -1479,6 +1485,10 @@ fun DropChip(
                         open = false
                         if (i != selected) onSelect(i)
                     },
+                    modifier =
+                        Modifier
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                            .clip(RoundedCornerShape(10.dp)),
                 )
             }
         }
