@@ -311,7 +311,7 @@ fun AddServerScreen(
                         is Step.Receive -> tr("Sign in with a code")
                         is Step.AccountLogin -> tr("AlwyWatch account")
                         is Step.Known -> tr("Your servers")
-                        Step.Direct -> tr("Jellyfin or Plex only")
+                        Step.Direct -> tr("Your media server")
                         Step.Plex, is Step.PlexServers, is Step.PlexUsers -> "Plex"
                         else -> "Jellyfin"
                     },
@@ -819,24 +819,58 @@ private fun FirstChoices(
     onSignIn: () -> Unit,
     onDirect: () -> Unit,
 ) {
-    ChoiceCard(
-        tr("Sign in to AlwyWatch"),
-        tr("Your name, settings and servers come with you"),
-        Icons.Hourglass,
-        onSignIn,
+    BigChoice(
+        tr("Continue locally"),
+        tr("Sign in to your Jellyfin or Plex server and start watching. Nothing else to set up: your settings stay on this device."),
+        Icons.Tv,
+        onDirect,
         Modifier.initialFocus(),
     )
-    ChoiceCard(
-        tr("Jellyfin or Plex only"),
-        tr("No account: nothing synced, no Leaving soon or watch together"),
-        Icons.Person,
-        onDirect,
+    BigChoice(
+        tr("Connect to an AlwyWatch server"),
+        tr("If someone runs one for you. Your profile and settings follow you on every device, and you get Leaving soon, requests and watch together."),
+        Icons.Group,
+        onSignIn,
     )
     Text(
-        tr("New here? Accounts are created from an invitation link."),
-        color = Muted,
-        style = MaterialTheme.typography.bodyMedium,
+        tr("You can connect to an AlwyWatch server later from Settings."),
+        color = Subtle,
+        style = MaterialTheme.typography.bodySmall,
     )
+}
+
+/** A first-screen choice: a big card with what it means underneath. */
+@Composable
+private fun BigChoice(
+    title: String,
+    explanation: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    FocusCard(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), glow = false) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .background(SurfaceColor)
+                .border(1.dp, Outline, RoundedCornerShape(24.dp))
+                .padding(22.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Box(
+                    Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(SurfaceHigh),
+                    contentAlignment = Alignment.Center,
+                ) { androidx.compose.material3.Icon(icon, null, Modifier.size(26.dp), tint = Accent) }
+                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                Chevron()
+            }
+            Text(explanation, style = MaterialTheme.typography.bodyMedium, color = Muted)
+        }
+    }
 }
 
 /**

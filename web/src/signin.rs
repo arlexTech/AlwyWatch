@@ -250,19 +250,20 @@ fn after_sign_in() -> String {
     }
 }
 
-/// "Add a profile": sign in (the first-login screen), or Jellyfin/Plex logins only. New
-/// AlwyWatch accounts come from an invitation's link only, so none is offered here.
+/// "Add a profile": continue locally (Jellyfin or Plex logins only, in this browser) or sign
+/// in to AlwyWatch (the first-login screen), as the apps' first screen. New AlwyWatch accounts
+/// come from an invitation's link only, so none is offered here.
 #[component]
 pub fn StartCards(on_sign_in: Callback<()>, on_media: Callback<()>) -> impl IntoView {
     view! {
         <div class="choices">
+            <button class="choice" on:click=move |_| on_media.run(())>
+                <strong>{tr!("Continue locally")}</strong>
+                <span class="muted">{tr!("Sign in to your Jellyfin or Plex server and start watching. Your logins and settings stay in this browser.")}</span>
+            </button>
             <button class="choice" on:click=move |_| on_sign_in.run(())>
                 <strong>{tr!("Sign in to AlwyWatch")}</strong>
-                <span class="muted">{tr!("Your name and picture, Leaving soon and watch together")}</span>
-            </button>
-            <button class="choice" on:click=move |_| on_media.run(())>
-                <strong>{tr!("Jellyfin or Plex only")}</strong>
-                <span class="muted">{tr!("No AlwyWatch account: your logins and settings stay in this browser")}</span>
+                <span class="muted">{tr!("Your profile and settings follow you on every device, and you get Leaving soon, requests and watch together.")}</span>
             </button>
         </div>
     }
@@ -279,7 +280,7 @@ enum Stage {
     Welcome,
     /// A Jellyfin or Plex login on this site's servers (linked to AlwyWatch as before).
     Servers,
-    /// "Jellyfin or Plex only" (Add a profile): never linked to the AlwyWatch server.
+    /// "Continue locally" (Add a profile): never linked to the AlwyWatch server.
     MediaOnly,
 }
 
