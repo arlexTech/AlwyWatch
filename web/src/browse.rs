@@ -364,6 +364,10 @@ pub fn Library() -> impl IntoView {
     });
     let genre = Memo::new(move |_| query.read().get("genre").unwrap_or_default());
     let unwatched = Memo::new(move |_| query.read().get("unwatched").as_deref() == Some("1"));
+    // Movies ▾ → Sagas (Jellyfin's TMDB collections), and a saga opened: its movies.
+    let sagas_on = Memo::new(move |_| query.read().get("kind").as_deref() == Some("sagas"));
+    let collection = Memo::new(move |_| query.read().get("collection").unwrap_or_default());
+    let collection_name = Memo::new(move |_| query.read().get("name").unwrap_or_default());
     let navigate = leptos_router::hooks::use_navigate();
     let set_view = move |sort: String, genre: String, unwatched: bool| {
         let mut q = format!("?sort={}", net::percent_encode(&sort));
@@ -386,12 +390,13 @@ pub fn Library() -> impl IntoView {
     // Back from a title: what was loaded ("More" included) and where the page was.
     let view_key = move || {
         format!(
-            "{}/{}|{}|{}|{}",
+            "{}/{}|{}|{}|{}|{}",
             acc(),
             id(),
             sort.get(),
             genre.get(),
-            unwatched.get()
+            unwatched.get(),
+            collection.get()
         )
     };
     let key = untrack(view_key);
@@ -443,6 +448,22 @@ pub fn Library() -> impl IntoView {
             srv.genres(&id).await.ok()
         }
     });
+    let sagas = LocalResource::new(move || {
+        let (acc, id) = (acc(), id());
+        async move {
+            let srv = state::ctx().server(&acc)?;
+            let mut list: Vec<Item> = srv
+                .collections(&id)
+                .await
+                .ok()?
+                .into_iter()
+                .filter(media_api::is_saga)
+                .collect();
+            list.sort_by_key(|i| i.title.to_lowercase());
+            Some(list)
+        }
+    });
+    let saga_list = move || sagas.get().flatten().unwrap_or_default();
     // "More" waiting for its page: it says so, and can't be pressed twice.
     let more_busy = RwSignal::new(false);
     let load = move |start: u32| {
@@ -458,6 +479,12 @@ pub fn Library() -> impl IntoView {
         };
         q.unplayed_only = unwatched.get_untracked();
         q.genre_id = Some(genre.get_untracked()).filter(|g| !g.is_empty());
+        q.collection_id = Some(collection.get_untracked()).filter(|c| !c.is_empty());
+        if q.collection_id.is_some() {
+            // A saga keeps its own order.
+            (q.sort_by, q.descending) = (SortBy::Title, false);
+            q.genre_id = None;
+        }
         seq.update_value(|s| *s += 1);
         let mine = seq.get_value();
         error.set(None);
@@ -490,6 +517,67 @@ pub fn Library() -> impl IntoView {
             }
         });
     };
+    // The A–Z bar: the pages up to the letter's first title, then the page goes to its card.
+    let jump = move |letter: String| {
+        let c = state::ctx();
+        let acc = acc();
+        if sagas_on.get_untracked() {
+            let at = saga_list()
+                .iter()
+                .position(|s| letter_of(&s.title) >= letter)
+                .unwrap_or(usize::MAX);
+            spawn_local(scroll_to_card(at));
+            return;
+        }
+        let Some(srv) = c.server(&acc) else { return };
+        let mut q = ItemQuery::library(id(), 0, 60);
+        q.unplayed_only = unwatched.get_untracked();
+        q.genre_id = Some(genre.get_untracked()).filter(|g| !g.is_empty());
+        let first = letter.chars().next().unwrap_or('#');
+        let here = cur.get_value();
+        spawn_local(async move {
+            let Ok(Some(at)) = srv.letter_index(&q, first).await else {
+                return;
+            };
+            let have = items.with_untracked(Vec::len) as u32;
+            let starts: Vec<u32> = (have..=at).step_by(60).collect();
+            if !starts.is_empty() {
+                // Every missing page at once; added in order when all are in.
+                let pages = std::rc::Rc::new(std::cell::RefCell::new(vec![None; starts.len()]));
+                let left = std::rc::Rc::new(std::cell::Cell::new(starts.len()));
+                for (n, start) in starts.into_iter().enumerate() {
+                    let (srv, pages, left) = (srv.clone(), pages.clone(), left.clone());
+                    let mut page = q.clone();
+                    page.start = start;
+                    spawn_local(async move {
+                        pages.borrow_mut()[n] = srv.items(&page).await.ok();
+                        left.set(left.get() - 1);
+                    });
+                }
+                while left.get() > 0 {
+                    state::sleep(30).await;
+                }
+                if cur.try_get_value().as_ref() != Some(&here) {
+                    return;
+                }
+                // Pages "More" added meanwhile: only what is still missing.
+                let mut ids: HashSet<String> =
+                    items.with_untracked(|v| v.iter().map(|(_, i)| i.id.clone()).collect());
+                let fresh: Vec<(String, Item)> = pages
+                    .borrow_mut()
+                    .drain(..)
+                    .flatten()
+                    .flat_map(|p| p.items)
+                    .filter(|i| ids.insert(i.id.clone()))
+                    .map(|i| (acc.clone(), i))
+                    .collect();
+                items.update(|v| v.extend(fresh));
+            }
+            if cur.try_get_value().as_ref() == Some(&here) {
+                scroll_to_card(at as usize).await;
+            }
+        });
+    };
     Effect::new(move |prev: Option<(String, String)>| {
         // Another library (the page stays, only its address changes): not the last library's
         // titles while it loads.
@@ -518,33 +606,91 @@ pub fn Library() -> impl IntoView {
     view! {
         {move || title().map(|t| view! { <h1>{t}</h1> })}
         <div class="chips">
-            <select class="chip" aria-label=tr!("Sort by") prop:value=move || sort.get() on:change=move |ev| {
-                let v = event_target_value(&ev);
-                state::save("aw.lib.sort", &v);
-                set1(v, genre.get_untracked(), unwatched.get_untracked());
-            }>
-                // `selected` on the options: a select's value set before its options don't exist
-                // yet is lost (the first one shows).
-                {[("title", tr!("A–Z")), ("added", tr!("Recently added")), ("released", tr!("Newest releases")),
-                  ("rating", tr!("Best rated")), ("random", tr!("Random"))].map(|(v, name)| view! {
-                    <option value=v selected=move || sort.get() == v>{name}</option>
-                }).collect_view()}
-            </select>
-            <select class="chip" aria-label=tr!("Genre") prop:value=move || genre.get() on:change=move |ev| set2(sort.get_untracked(), event_target_value(&ev), unwatched.get_untracked())>
-                <option value="" selected=move || genre.get().is_empty()>{tr!("All genres")}</option>
-                {move || genres.get().flatten().unwrap_or_default().into_iter().map(|g| {
-                    let id = g.id.clone();
-                    view! { <option value=g.id selected=move || genre.get() == id>{g.name}</option> }
-                }).collect_view()}
-            </select>
-            <button class="chip" class:selected=move || unwatched.get() on:click=move |_| set3(sort.get_untracked(), genre.get_untracked(), !unwatched.get_untracked())>{tr!("Not watched")}</button>
+            // Plex's row: what is listed, which ones, the order; then how many.
+            {move || {
+                let lib = format!("/library/{}/{}", acc(), id());
+                if !collection.get().is_empty() {
+                    // A saga: its name, ✕ back to the sagas.
+                    return view! {
+                        <A href=format!("{lib}?kind=sagas") attr:class="chip selected">{format!("{}  ✕", collection_name.get())}</A>
+                    }.into_any();
+                }
+                let has_sagas = genre.get().is_empty() && !saga_list().is_empty();
+                let navigate = leptos_router::hooks::use_navigate();
+                view! {
+                    {has_sagas.then(|| view! {
+                        <select class="chip" aria-label=tr!("Movies or sagas") prop:value=move || if sagas_on.get() { "sagas" } else { "movies" } on:change=move |ev| {
+                            let to = if event_target_value(&ev) == "sagas" { format!("{lib}?kind=sagas") } else { lib.clone() };
+                            navigate(&to, leptos_router::NavigateOptions { replace: true, scroll: true, ..Default::default() });
+                        }>
+                            <option value="movies" selected=move || !sagas_on.get()>{tr!("Movies")}</option>
+                            <option value="sagas" selected=move || sagas_on.get()>{tr!("Sagas")}</option>
+                        </select>
+                    })}
+                }.into_any()
+            }}
+            {move || (collection.get().is_empty() && !sagas_on.get()).then(|| {
+                let (set1, set2, set3) = (set1.clone(), set2.clone(), set3.clone());
+                view! {
+                    <select class="chip" aria-label=tr!("Sort by") prop:value=move || sort.get() on:change=move |ev| {
+                        let v = event_target_value(&ev);
+                        state::save("aw.lib.sort", &v);
+                        set1(v, genre.get_untracked(), unwatched.get_untracked());
+                    }>
+                        // `selected` on the options: a select's value set before its options don't exist
+                        // yet is lost (the first one shows).
+                        {[("title", tr!("A–Z")), ("added", tr!("Recently added")), ("released", tr!("Newest releases")),
+                          ("rating", tr!("Best rated")), ("random", tr!("Random"))].map(|(v, name)| view! {
+                            <option value=v selected=move || sort.get() == v>{name}</option>
+                        }).collect_view()}
+                    </select>
+                    <select class="chip" aria-label=tr!("Genre") prop:value=move || genre.get() on:change=move |ev| set2(sort.get_untracked(), event_target_value(&ev), unwatched.get_untracked())>
+                        <option value="" selected=move || genre.get().is_empty()>{tr!("All genres")}</option>
+                        {move || genres.get().flatten().unwrap_or_default().into_iter().map(|g| {
+                            let id = g.id.clone();
+                            view! { <option value=g.id selected=move || genre.get() == id>{g.name}</option> }
+                        }).collect_view()}
+                    </select>
+                    <button class="chip" class:selected=move || unwatched.get() on:click=move |_| set3(sort.get_untracked(), genre.get_untracked(), !unwatched.get_untracked())>{tr!("Not watched")}</button>
+                }
+            })}
+            <span class="count muted">{move || {
+                let n = if sagas_on.get() { saga_list().len() as u32 } else { total.get().unwrap_or(0) };
+                match n {
+                    0 => String::new(),
+                    n if sagas_on.get() => i18n::trn!("{count} saga", "{count} sagas", n, count = n),
+                    n => i18n::trn!("{count} title", "{count} titles", n, count = n),
+                }
+            }}</span>
         </div>
-        {move || total.get().is_none().then(|| view! { <Loading /> })}
-        {move || (total.get() == Some(0) && error.with(Option::is_none)).then(|| view! { <p class="muted">{tr!("Nothing matches.")}</p> })}
-        {move || view! { <Grid items=items.get() /> }}
+        // The A–Z bar: title order only.
+        {move || {
+            let on = sagas_on.get() || (collection.get().is_empty() && sort.get() == "title" && total.get().is_some_and(|t| t > 40));
+            on.then(|| view! {
+                <nav class="az" aria-label=tr!("Jump to a letter")>
+                    {std::iter::once('#').chain('A'..='Z').map(|l| view! {
+                        <button on:click=move |_| jump(l.to_string())>{l.to_string()}</button>
+                    }).collect_view()}
+                </nav>
+            })
+        }}
+        {move || sagas_on.get().then(|| {
+            let lib = format!("/library/{}/{}", acc(), id());
+            view! {
+                <div class="grid">
+                    {saga_list().into_iter().map(|s| {
+                        let href = format!("{lib}?collection={}&name={}", net::percent_encode(&s.id), net::percent_encode(&s.title));
+                        view! { <Card acc=acc() item=s href=Some(href) /> }
+                    }).collect_view()}
+                </div>
+            }
+        })}
+        {move || (!sagas_on.get() && total.get().is_none()).then(|| view! { <Loading /> })}
+        {move || (!sagas_on.get() && total.get() == Some(0) && error.with(Option::is_none)).then(|| view! { <p class="muted">{tr!("Nothing matches.")}</p> })}
+        {move || (!sagas_on.get()).then(|| view! { <Grid items=items.get() /> })}
         {move || {
             let n = items.with(|v| v.len() as u32);
-            total.get().filter(|&t| t > n).map(|_| view! {
+            total.get().filter(|&t| t > n && !sagas_on.get()).map(|_| view! {
                 <button class="more" disabled=move || more_busy.get() on:click=move |_| { more_busy.set(true); load(n) }>
                     {move || if more_busy.get() { tr!("Loading…") } else { tr!("More") }}
                 </button>
@@ -1117,5 +1263,62 @@ pub fn ContinueWatching() -> impl IntoView {
             Some(l) if l.is_empty() => view! { <p class="muted">{tr!("Nothing in progress.")}</p> }.into_any(),
             Some(l) => view! { <Grid items=l /> }.into_any(),
         }}
+    }
+}
+
+/// The A–Z bar's letter of a title: "#" for digits and signs, "É" as "E".
+fn letter_of(title: &str) -> String {
+    let c = title
+        .chars()
+        .find(|c| c.is_alphanumeric())
+        .and_then(|c| c.to_uppercase().next())
+        .unwrap_or('#');
+    let c = match c {
+        'À'..='Å' => 'A',
+        'Ç' => 'C',
+        'È'..='Ë' => 'E',
+        'Ì'..='Ï' => 'I',
+        'Ñ' => 'N',
+        'Ò'..='Ö' => 'O',
+        'Ù'..='Ü' => 'U',
+        'Ý' => 'Y',
+        c => c,
+    };
+    if c.is_ascii_uppercase() {
+        c.to_string()
+    } else {
+        "#".into()
+    }
+}
+
+/// Scrolls the page to the grid's `index`-th card (the last one when past the end), once the
+/// pages just loaded are on the page (they render a moment after).
+async fn scroll_to_card(index: usize) {
+    let Some(doc) = web_sys::window().and_then(|w| w.document()) else {
+        return;
+    };
+    let mut cards = None;
+    for wait in [0, 30, 60, 120, 250, 500] {
+        state::sleep(wait).await;
+        let Ok(c) = doc.query_selector_all(".grid .card") else {
+            return;
+        };
+        let ready = c.length() as usize > index;
+        cards = Some(c);
+        if ready {
+            break;
+        }
+    }
+    let Some(cards) = cards.filter(|c| c.length() > 0) else {
+        return;
+    };
+    let at = (index as u32).min(cards.length() - 1);
+    if let Some(el) = cards
+        .item(at)
+        .and_then(|n| wasm_bindgen::JsCast::dyn_into::<web_sys::Element>(n).ok())
+    {
+        let o = web_sys::ScrollIntoViewOptions::new();
+        o.set_block(web_sys::ScrollLogicalPosition::Center);
+        el.scroll_into_view_with_scroll_into_view_options(&o);
     }
 }

@@ -3834,6 +3834,7 @@ msgstr "Automatique : son propre compte Seerr"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
 #: desktop/src/app.rs
+#: web/src/browse.rs
 msgid "{count} saga"
 msgid_plural "{count} sagas"
 msgstr[0] "{count} saga"
@@ -3876,6 +3877,7 @@ msgstr "Aucune collection dans cette bibliothèque."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
 #: desktop/src/app.rs
+#: web/src/browse.rs
 msgid "Sagas"
 msgstr "Sagas"
 
@@ -6531,6 +6533,7 @@ msgid "Same as the computer ({name})"
 msgstr "Comme l'ordinateur ({name})"
 
 #: desktop/src/app.rs
+#: web/src/browse.rs
 msgid "Movies or sagas"
 msgstr "Films ou sagas"
 
@@ -7969,6 +7972,10 @@ msgstr "Tous les genres"
 #: web/src/browse.rs
 msgid "Not watched"
 msgstr "Non vus"
+
+#: web/src/browse.rs
+msgid "Jump to a letter"
+msgstr "Aller à une lettre"
 
 #: web/src/browse.rs
 msgid "Nothing matches."

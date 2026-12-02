@@ -3829,6 +3829,7 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
 #: desktop/src/app.rs
+#: web/src/browse.rs
 msgid "{count} saga"
 msgid_plural "{count} sagas"
 msgstr[0] ""
@@ -3871,6 +3872,7 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/LibraryScreen.kt
 #: desktop/src/app.rs
+#: web/src/browse.rs
 msgid "Sagas"
 msgstr ""
 
@@ -6526,6 +6528,7 @@ msgid "Same as the computer ({name})"
 msgstr ""
 
 #: desktop/src/app.rs
+#: web/src/browse.rs
 msgid "Movies or sagas"
 msgstr ""
 
@@ -7963,6 +7966,10 @@ msgstr ""
 
 #: web/src/browse.rs
 msgid "Not watched"
+msgstr ""
+
+#: web/src/browse.rs
+msgid "Jump to a letter"
 msgstr ""
 
 #: web/src/browse.rs

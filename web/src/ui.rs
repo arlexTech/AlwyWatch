@@ -34,6 +34,9 @@ pub fn Card(
     #[prop(optional)] wide: bool,
     // A "recently added" show: what is new (the second line) and what opening it shows.
     #[prop(optional_no_strip)] note: Option<RailNote>,
+    /// Where it opens, when not its own page (a saga: its movies in the library).
+    #[prop(optional_no_strip)]
+    href: Option<String>,
 ) -> impl IntoView {
     let c = state::ctx();
     let srv: Option<AnyServer> = c.server(&acc);
@@ -62,7 +65,7 @@ pub fn Card(
     };
     // Under an episode shown as its show: the episode's own title too.
     let sub2 = (as_show && item.title != title).then(|| item.title.clone());
-    let (sub, href) = match note {
+    let (sub, own_href) = match note {
         Some(n) => {
             let season = n
                 .open_season_id
@@ -81,6 +84,7 @@ pub fn Card(
         ),
         None => (subtitle(&item), item_href(&acc, &item)),
     };
+    let href = href.unwrap_or(own_href);
     view! {
         <A href=href attr:class=if wide { "card wide" } else { "card" }>
             <div class="art">

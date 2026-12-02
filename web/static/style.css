@@ -757,3 +757,9 @@ button.link:hover { background: none; }
   .welcome-card h1 { font-size: 1.4rem; }
   .note-page { padding-top: 12px; }
 }
+/* The library row's count, and Plex's A–Z bar on the right (title order). */
+.chips .count { align-self: center; margin-left: 6px; }
+.az { position: fixed; right: 6px; top: 50%; transform: translateY(-50%); z-index: 5; display: flex; flex-direction: column; padding: 6px 2px; border-radius: 10px; background: #11111499; }
+.az button { width: 24px; height: min(22px, calc((100vh - 160px) / 27)); font-size: 11px; font-weight: 700; color: var(--muted); border-radius: 5px; }
+.az button:hover, .az button:focus-visible { color: #000; background: var(--accent); }
+.az ~ .grid { padding-right: 30px; }
