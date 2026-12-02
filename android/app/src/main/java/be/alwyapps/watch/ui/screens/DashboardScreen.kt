@@ -83,6 +83,7 @@ import be.alwyapps.watch.ui.Success
 import be.alwyapps.watch.ui.SurfaceColor
 import be.alwyapps.watch.ui.SurfaceHigh
 import be.alwyapps.watch.ui.dpadScroll
+import be.alwyapps.watch.ui.focusRoom
 import be.alwyapps.watch.ui.tr
 import be.alwyapps.watch.ui.trn
 import kotlinx.coroutines.Dispatchers
@@ -152,7 +153,13 @@ fun DashboardScreen() {
     ) {
         item { PageTitle(tr("Dashboard")) }
         item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyRow(
+                Modifier.focusRoom(),
+                contentPadding =
+                    be.alwyapps.watch.ui
+                        .focusRoomPadding(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 item {
                     ActionButton(tr("All servers"), {
                         server = "all"

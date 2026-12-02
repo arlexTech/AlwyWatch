@@ -57,6 +57,7 @@ import be.alwyapps.watch.ui.Route
 import be.alwyapps.watch.ui.Subtle
 import be.alwyapps.watch.ui.ToggleRow
 import be.alwyapps.watch.ui.dpadEscape
+import be.alwyapps.watch.ui.focusRoom
 import be.alwyapps.watch.ui.initialFocus
 import be.alwyapps.watch.ui.tr
 import be.alwyapps.watch.ui.trn
@@ -607,7 +608,14 @@ private fun InvitationList(
     val shown = if (filter.isEmpty()) items else items.filter { kind(it) == filter }
     // Scrolls sideways when the counts make it wider than a phone.
     Row(
-        Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+        Modifier
+            .focusRoom()
+            .horizontalScroll(
+                androidx.compose.foundation.rememberScrollState(),
+            ).padding(
+                be.alwyapps.watch.ui
+                    .focusRoomPadding(),
+            ),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         for ((k, label) in listOf("" to tr("All"), "pending" to tr("Pending"), "accepted" to tr("Accepted"), "ended" to tr("Ended"))) {

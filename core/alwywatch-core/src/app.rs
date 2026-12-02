@@ -1400,6 +1400,11 @@ impl AlwyWatch {
     }
 
     /// A saga (TMDB collection), as opposed to another collection.
+    /// A saga's name without "- Saga" or "Collection" (see `media_api::saga_name`).
+    pub fn saga_name(&self, title: String) -> String {
+        media_api::saga_name(&title)
+    }
+
     pub fn is_saga(&self, item: Item) -> bool {
         media_api::is_saga(&item)
     }

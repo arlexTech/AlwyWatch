@@ -44,6 +44,7 @@ import be.alwyapps.watch.ui.PageTitle
 import be.alwyapps.watch.ui.SurfaceHigh
 import be.alwyapps.watch.ui.UrlImage
 import be.alwyapps.watch.ui.Value
+import be.alwyapps.watch.ui.focusRoom
 import be.alwyapps.watch.ui.tr
 import be.alwyapps.watch.ui.trn
 
@@ -130,7 +131,13 @@ fun KeepForeverScreen() {
                 }
             }
             item {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyRow(
+                    Modifier.focusRoom(),
+                    contentPadding =
+                        be.alwyapps.watch.ui
+                            .focusRoomPadding(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     items(Spread.entries.toList()) { v ->
                         ActionButton(v.label(), { spread = v }, selected = spread == v)
                     }

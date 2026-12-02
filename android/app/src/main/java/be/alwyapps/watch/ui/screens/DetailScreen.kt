@@ -84,6 +84,7 @@ import be.alwyapps.watch.ui.backdrop
 import be.alwyapps.watch.ui.dpadScroll
 import be.alwyapps.watch.ui.fadeEdges
 import be.alwyapps.watch.ui.focusOnAppear
+import be.alwyapps.watch.ui.focusRoom
 import be.alwyapps.watch.ui.formatRuntime
 import be.alwyapps.watch.ui.poster
 import be.alwyapps.watch.ui.progress
@@ -1564,8 +1565,9 @@ private fun SeasonPicker(
                         // A request for a chip of its own ("More seasons" after its dialog) is kept.
                         if (direct[0]) direct[0] = false else runCatching { selectedChip.requestFocus() }
                     }
-                }.focusGroup(),
-            contentPadding = PaddingValues(horizontal = d.gutter),
+                }.focusGroup()
+                .focusRoom(x = 0.dp),
+            contentPadding = PaddingValues(horizontal = d.gutter, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

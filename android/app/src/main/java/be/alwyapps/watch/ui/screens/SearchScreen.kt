@@ -50,6 +50,7 @@ import be.alwyapps.watch.ui.PageTitle
 import be.alwyapps.watch.ui.PosterCard
 import be.alwyapps.watch.ui.Route
 import be.alwyapps.watch.ui.dpadEscape
+import be.alwyapps.watch.ui.focusRoom
 import be.alwyapps.watch.ui.rememberFocus
 import be.alwyapps.watch.ui.tr
 import kotlinx.coroutines.delay
@@ -298,7 +299,14 @@ fun SearchScreen() {
         if (query.length >= 2) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Row(
-                    Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+                    Modifier
+                        .focusRoom()
+                        .horizontalScroll(
+                            androidx.compose.foundation.rememberScrollState(),
+                        ).padding(
+                            be.alwyapps.watch.ui
+                                .focusRoomPadding(),
+                        ),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     for ((key, label) in listOf("all" to tr("All"), "mine" to tr("On my servers"), "other" to tr("Not on my servers"))) {

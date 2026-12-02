@@ -24,6 +24,30 @@ pub use recent::{RailNote, RecentlyAdded, recently_added, show_card};
 /// A collection that is a saga (a TMDB collection: Jellyfin makes one per film series) rather
 /// than one made by hand or by a tool (Maintainerr's "leaving soon"). Browse shows sagas in
 /// place of movies; the Collections tab keeps the others.
+/// A saga's name without what says it is one ("Mad Max - Saga", "Avatar Collection" →
+/// "Mad Max", "Avatar"): in a list of sagas, or under the Sagas menu, it says nothing.
+pub fn saga_name(title: &str) -> String {
+    let whole = title.trim();
+    // "(Trilogie)": the word inside the brackets.
+    let t = whole.strip_suffix(')').unwrap_or(whole).trim_end();
+    for end in ["saga", "collection", "trilogie", "trilogy"] {
+        let at = t.len().saturating_sub(end.len());
+        if t.len() > end.len() && t.is_char_boundary(at) && t[at..].eq_ignore_ascii_case(end) {
+            let cut = t[..at]
+                .trim_end_matches([' ', '-', '–', '—', ':', '('])
+                .trim_end();
+            let cut = cut
+                .strip_suffix(" la")
+                .or_else(|| cut.strip_suffix(" La"))
+                .unwrap_or(cut);
+            if !cut.is_empty() {
+                return cut.to_owned();
+            }
+        }
+    }
+    whole.to_owned()
+}
+
 pub fn is_saga(item: &Item) -> bool {
     item.kind == ItemKind::Collection && item.provider_ids.tmdb.is_some()
 }

@@ -51,6 +51,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
@@ -65,6 +66,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -1487,6 +1489,8 @@ fun DropChip(
 @Composable
 fun AlphabetBar(
     modifier: Modifier = Modifier,
+    // Where Left goes from a letter (the first title of the letter last chosen).
+    left: FocusRequester? = null,
     onLetter: (String) -> Unit,
 ) {
     val d = LocalDimens.current
@@ -1508,6 +1512,7 @@ fun AlphabetBar(
                 Box(
                     Modifier
                         .size(width = if (d.isTv) 24.dp else 20.dp, height = each)
+                        .focusProperties { if (left != null) this.left = left }
                         .clip(RoundedCornerShape(5.dp))
                         .background(if (focused) Accent else Color.Transparent)
                         .clickable(interactionSource = interaction, indication = null) {
@@ -1543,3 +1548,29 @@ fun AlphabetBar(
         }
     }
 }
+
+/**
+ * Room at a row's edges for its focused element's outline and zoom: the row reaches [x]/[y]
+ * past where it sits and pads its content back by as much ([focusRoomPadding]), so nothing
+ * moves but the first chip's outline and a zoomed tab are no longer cut by the row's clip.
+ */
+fun Modifier.focusRoom(
+    x: androidx.compose.ui.unit.Dp = 14.dp,
+    y: androidx.compose.ui.unit.Dp = 8.dp,
+): Modifier =
+    layout { m, c ->
+        val (px, py) = x.roundToPx() to y.roundToPx()
+        val wider =
+            c.copy(
+                minWidth = c.minWidth,
+                maxWidth = if (c.hasBoundedWidth) c.maxWidth + 2 * px else c.maxWidth,
+                maxHeight = if (c.hasBoundedHeight) c.maxHeight + 2 * py else c.maxHeight,
+            )
+        val p = m.measure(wider)
+        layout((p.width - 2 * px).coerceAtLeast(0), (p.height - 2 * py).coerceAtLeast(0)) { p.place(-px, -py) }
+    }
+
+fun focusRoomPadding(
+    x: androidx.compose.ui.unit.Dp = 14.dp,
+    y: androidx.compose.ui.unit.Dp = 8.dp,
+) = PaddingValues(horizontal = x, vertical = y)

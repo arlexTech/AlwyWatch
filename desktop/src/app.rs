@@ -3144,9 +3144,14 @@ impl App {
         self.state.borrow_mut().grid = None;
         let acct = account.clone();
         let render = move |this: &Rc<Self>, cols: Vec<Item>| {
+            // Named without "- Saga": under the Sagas menu it says nothing.
             let mut sagas: Vec<Item> = cols
                 .into_iter()
                 .filter(|c| this.core.is_saga(c.clone()))
+                .map(|mut c| {
+                    c.title = this.core.saga_name(c.title);
+                    c
+                })
                 .collect();
             sagas.sort_by_key(|c| c.title.to_lowercase());
             this.own(&sagas, &acct);

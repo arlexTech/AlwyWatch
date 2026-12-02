@@ -458,6 +458,11 @@ pub fn Library() -> impl IntoView {
                 .ok()?
                 .into_iter()
                 .filter(media_api::is_saga)
+                // Named without "- Saga": under the Sagas menu it says nothing.
+                .map(|mut i| {
+                    i.title = media_api::saga_name(&i.title);
+                    i
+                })
                 .collect();
             list.sort_by_key(|i| i.title.to_lowercase());
             Some(list)

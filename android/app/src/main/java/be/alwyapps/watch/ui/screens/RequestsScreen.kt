@@ -47,6 +47,7 @@ import be.alwyapps.watch.ui.LocalDimens
 import be.alwyapps.watch.ui.Muted
 import be.alwyapps.watch.ui.UrlImage
 import be.alwyapps.watch.ui.focusOnAppear
+import be.alwyapps.watch.ui.focusRoom
 import be.alwyapps.watch.ui.initialFocus
 import be.alwyapps.watch.ui.rememberSwr
 import be.alwyapps.watch.ui.tr
@@ -314,6 +315,10 @@ fun RequestPanel(
                         }
                     }
                     androidx.compose.foundation.lazy.LazyRow(
+                        Modifier.focusRoom(),
+                        contentPadding =
+                            be.alwyapps.watch.ui
+                                .focusRoomPadding(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {

@@ -479,7 +479,10 @@ struct LibraryGrid: View {
     }
 
     private func sorted(_ c: [Item]) -> [Item] {
-        c.filter { model.core.isSaga(item: $0) }.sorted { $0.title.lowercased() < $1.title.lowercased() }
+        // Named without "- Saga": under the Sagas menu it says nothing.
+        c.filter { model.core.isSaga(item: $0) }
+            .map { var i = $0; i.title = model.core.sagaName(title: i.title); return i }
+            .sorted { $0.title.lowercased() < $1.title.lowercased() }
     }
 
     /// A title's letter: "#" for digits and signs, "É" as "E".

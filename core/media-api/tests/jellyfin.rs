@@ -894,3 +894,14 @@ async fn a_letter_starts_after_the_titles_sorting_before_it() {
     assert_eq!(c.letter_index(&q, 'm').await.unwrap(), Some(833));
     assert_eq!(c.letter_index(&q, '#').await.unwrap(), Some(0));
 }
+
+#[test]
+fn a_saga_is_named_without_saying_it_is_one() {
+    use media_api::saga_name;
+    assert_eq!(saga_name("Mad Max - Saga"), "Mad Max");
+    assert_eq!(saga_name("Avatar Collection"), "Avatar");
+    assert_eq!(saga_name("28... plus tard - Saga"), "28... plus tard");
+    assert_eq!(saga_name("Matrix (Trilogie)"), "Matrix");
+    assert_eq!(saga_name("Saga"), "Saga");
+    assert_eq!(saga_name("Star Wars"), "Star Wars");
+}

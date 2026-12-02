@@ -40,6 +40,7 @@ import be.alwyapps.watch.ui.LocalNavigator
 import be.alwyapps.watch.ui.Muted
 import be.alwyapps.watch.ui.PosterCard
 import be.alwyapps.watch.ui.Route
+import be.alwyapps.watch.ui.focusRoom
 import be.alwyapps.watch.ui.rememberFocus
 import be.alwyapps.watch.ui.tr
 import be.alwyapps.watch.ui.trn
@@ -202,7 +203,13 @@ fun LibraryScreen(
         Column(Modifier.padding(start = d.gutter, end = d.gutter, top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             be.alwyapps.watch.ui
                 .PageTitle(title)
-            androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            androidx.compose.foundation.lazy.LazyRow(
+                Modifier.focusRoom(),
+                contentPadding =
+                    be.alwyapps.watch.ui
+                        .focusRoomPadding(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 items(LibTab.entries.size) { i ->
                     val t = LibTab.entries[i]
                     // Selected = accent fill, focused = white outline (they looked alike); OK switches.
@@ -286,6 +293,10 @@ fun FilteredLibraryScreen(
             be.alwyapps.watch.ui
                 .PageTitle(library.ifEmpty { name })
             androidx.compose.foundation.lazy.LazyRow(
+                Modifier.focusRoom(),
+                contentPadding =
+                    be.alwyapps.watch.ui
+                        .focusRoomPadding(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -531,11 +542,13 @@ fun LibraryGrid(
         } else {
             null
         }
+    // Named without "- Saga": under the Sagas menu it says nothing.
     val allSagas =
         sagaList
             ?.value
             .orEmpty()
             .filter { core.isSaga(it) }
+            .map { it.copy(title = core.sagaName(it.title)) }
             .sortedBy { it.title.lowercase() }
     val pager =
         remember(id, sort, genreId, collectionId, unwatched) {
@@ -558,19 +571,14 @@ fun LibraryGrid(
     }
     // The A–Z bar: by title only (other orders have no letters to jump to).
     val showAz = sagas || (sort == SortBy.TITLE && pager.total > 40)
-    // TV: after a jump the focus goes to the letter's first title (the card it was on before
-    // scrolled away; Left from the bar fell through to the side menu).
+    // TV: after a jump the focus stays on the bar; Left goes to the letter's first title (the
+    // card it came from scrolled away, and Left fell through to the side menu).
     var focusTo by remember { mutableStateOf<String?>(null) }
     val jumpFocus =
         remember {
             androidx.compose.ui.focus
                 .FocusRequester()
         }
-    LaunchedEffect(focusTo) {
-        if (focusTo == null || !d.isTv) return@LaunchedEffect
-        androidx.compose.runtime.withFrameNanos { }
-        runCatching { jumpFocus.requestFocus() }
-    }
     val jump: (String) -> Unit = { letter ->
         scope.launch {
             val index =
@@ -611,6 +619,10 @@ fun LibraryGrid(
                     }
                     // Plex's row: what is listed, which ones, the order, how many.
                     androidx.compose.foundation.lazy.LazyRow(
+                        Modifier.focusRoom(),
+                        contentPadding =
+                            be.alwyapps.watch.ui
+                                .focusRoomPadding(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -712,9 +724,11 @@ fun LibraryGrid(
         }
         if (showAz) {
             be.alwyapps.watch.ui.AlphabetBar(
-                Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = 4.dp, top = 8.dp, bottom = 8.dp),
+                left = jumpFocus.takeIf { focusTo != null },
+                modifier =
+                    Modifier
+                        .align(Alignment.CenterEnd)
+                        .padding(end = 4.dp, top = 8.dp, bottom = 8.dp),
                 onLetter = jump,
             )
         }
