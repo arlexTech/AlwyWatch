@@ -171,6 +171,27 @@ fun AddServerScreen(
         back()
         error = null
     }
+    // A profile being added (others exist): Back gives up, returning to the one it was added
+    // from (or "Who's watching?"); the empty profile is removed at the next start.
+    val adding =
+        firstRun &&
+            remember {
+                ctx.services.profiles
+                    .list()
+                    .size > 1
+            }
+
+    fun cancelAdding() {
+        val from = ctx.services.profiles.addedFrom
+        ctx.services.profiles.addedFrom = null
+        if (from != null) {
+            ctx.services.switchProfile(ctx as android.app.Activity, from, alreadyUnlocked = true, back = true)
+        } else {
+            ProfileSession.open = false
+            (ctx as android.app.Activity).recreate()
+        }
+    }
+    androidx.activity.compose.BackHandler(enabled = adding && history.size == 1) { cancelAdding() }
 
     // The AlwyWatch address and what it serves: kept while going on to a way of signing in and
     // back, so Back never asks for the address again.
@@ -285,19 +306,21 @@ fun AddServerScreen(
         if (step == Step.Choose && !firstRun) {
             be.alwyapps.watch.ui
                 .PageTitle(tr("Add a server"))
-        } else if (step == Step.Choose) {
-            // A new profile starts here: a way back to the others.
-            val profiles = remember { ctx.services.profiles.list() }
-            Column(Modifier.padding(top = 24.dp, bottom = 8.dp)) {
-                Text(if (profiles.size > 1) tr("Add a profile") else tr("Welcome to AlwyWatch"), style = MaterialTheme.typography.displaySmall)
-                Text(tr("Your Jellyfin and Plex, fast and beautiful."), style = MaterialTheme.typography.bodyLarge, color = Muted)
+        } else if (step == Step.Choose && adding) {
+            // Adding a profile: Back cancels it.
+            Row(
+                Modifier.padding(top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                IconAction(Icons.Back, tr("Back"), { cancelAdding() })
+                Text(tr("Add a profile"), style = MaterialTheme.typography.headlineMedium)
             }
-            if (profiles.size > 1) {
-                // This new profile is still empty: back to the list to use another one.
-                ActionButton(tr("Use another profile"), {
-                    ProfileSession.open = false
-                    (ctx as android.app.Activity).recreate()
-                }, icon = Icons.Person)
+        } else if (step == Step.Choose) {
+            // A device's first profile starts here.
+            Column(Modifier.padding(top = 24.dp, bottom = 8.dp)) {
+                Text(tr("Welcome to AlwyWatch"), style = MaterialTheme.typography.displaySmall)
+                Text(tr("Your Jellyfin and Plex, fast and beautiful."), style = MaterialTheme.typography.bodyLarge, color = Muted)
             }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

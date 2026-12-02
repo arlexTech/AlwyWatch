@@ -196,6 +196,7 @@ impl App {
             "add" => {
                 // A new profile starts empty: its own sign-in.
                 let id = self.profiles.add(&input);
+                self.profiles.set_added_from(Some(&self.current_profile()));
                 self.switch_profile(&id);
             }
             "rename" => {
@@ -251,6 +252,21 @@ impl App {
         let _ = self.core.release_profile_downloads(id.to_owned());
         let _ = std::fs::remove_dir_all(self.profiles.data_dir(id));
         self.profiles.remove(id);
+    }
+
+    /// Gives up the profile being added (still empty): back to the one it was added from,
+    /// and the new one is removed with its files.
+    pub(super) fn cancel_adding_profile(&self) {
+        let Some(from) = self.profiles.added_from() else {
+            return;
+        };
+        let new = self.current_profile();
+        self.profiles.set_added_from(None);
+        if new != profiles::DEFAULT && self.core.accounts().unwrap_or_default().is_empty() {
+            let _ = std::fs::remove_dir_all(self.profiles.data_dir(&new));
+            self.profiles.remove(&new);
+        }
+        self.switch_profile(&from);
     }
 
     pub(super) fn profile_pin_remove(&self) {

@@ -2549,6 +2549,8 @@ export component AppWindow inherits Window {
     in property <[ServerChoice]> preset-servers;
     /// Add page opened while connected to an AlwyWatch server: its list comes first.
     in property <bool> add-from-keep;
+    /// A profile just added from another one: its first screen offers Back (cancel).
+    in property <bool> adding-profile;
     callback use-account(string);
     callback remove-account(string);
     callback sign-in-linked(string);
@@ -3341,7 +3343,14 @@ export component AppWindow inherits Window {
                                     icon: @image-url("icons/play_arrow_fill1.svg");
                                     clicked => { root.add-choose("plex"); }
                                 }
-                                if root.add-step == "choose" && !root.add-from-keep : VerticalLayout {
+                                // Adding a profile: Back cancels it (back to the profile it was added from).
+                                if root.add-step == "choose" && !root.add-from-keep && root.adding-profile : HorizontalLayout {
+                                    spacing: 12px;
+                                    alignment: start;
+                                    IconButton { icon: @image-url("icons/arrow_back.svg"); tip: @tr("Back"); clicked => { root.add-choose("cancel-profile"); } }
+                                    Text { text: @tr("Add a profile"); color: Palette.text; font-size: 28px; font-weight: 800; vertical-alignment: center; }
+                                }
+                                if root.add-step == "choose" && !root.add-from-keep && !root.adding-profile : VerticalLayout {
                                     spacing: 4px;
                                     Text { text: @tr("Welcome to AlwyWatch"); color: Palette.text; font-size: 44px; font-weight: 800; letter-spacing: -1px; wrap: word-wrap; }
                                     Text { text: @tr("Your Jellyfin and Plex, fast and beautiful."); color: Palette.muted; font-size: 17px; }

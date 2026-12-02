@@ -2396,6 +2396,13 @@ impl App {
                 // Connected to an AlwyWatch server: offer its servers not added yet, then
                 // Jellyfin or Plex directly.
                 ui.set_add_step("choose".into());
+                ui.set_adding_profile(
+                    self.core.accounts().unwrap_or_default().is_empty()
+                        && self
+                            .profiles
+                            .added_from()
+                            .is_some_and(|f| f != self.core.profile()),
+                );
                 if let Some(k) = self.core.keep_connection() {
                     ui.set_add_from_keep(true);
                     ui.set_preset_servers(ModelRc::default());
@@ -5233,6 +5240,10 @@ impl App {
     /// from, or to the app when the page was opened from it (Settings: Add a server, Connect
     /// to AlwyWatch).
     fn add_choose(self: &Rc<Self>, which: String) {
+        if which == "cancel-profile" {
+            self.cancel_adding_profile();
+            return;
+        }
         let ui = self.ui();
         ui.set_status(SharedString::new());
         self.state.borrow_mut().poll_gen += 1;

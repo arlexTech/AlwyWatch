@@ -217,6 +217,16 @@ impl ProfileStore {
         Some(id)
     }
 
+    /// The profile "Add a profile" was started from: cancelling the new one goes back there.
+    pub fn added_from(&self) -> Option<String> {
+        let id = self.raw()["added_from"].as_str().map(str::to_owned)?;
+        self.list().iter().any(|p| p.id == id).then_some(id)
+    }
+
+    pub fn set_added_from(&self, id: Option<&str>) {
+        self.edit(|v| v["added_from"] = json!(id));
+    }
+
     pub fn set_unlocked_once(&self, id: &str) {
         self.edit(|v| v["unlocked_once"] = json!(id));
     }

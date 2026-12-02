@@ -1111,10 +1111,6 @@ msgid "Your Jellyfin and Plex, fast and beautiful."
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
-msgid "Use another profile"
-msgstr ""
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
 #: web/src/signin.rs
 #: desktop/ui/app.slint
 msgid "Sign in to AlwyWatch"
@@ -1403,25 +1399,21 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
 #: desktop/ui/app.slint
-#: ios/AlwyWatch/SignInView.swift
 msgid "Sign in to your Jellyfin or Plex server and start watching. Nothing else to set up: your settings stay on this device."
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
 #: desktop/ui/app.slint
-#: ios/AlwyWatch/SignInView.swift
 msgid "Connect to an AlwyWatch server"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
 #: desktop/ui/app.slint
-#: ios/AlwyWatch/SignInView.swift
 msgid "If someone runs one for you. Your profile and settings follow you on every device, and you get Leaving soon, requests and watch together."
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
 #: desktop/ui/app.slint
-#: ios/AlwyWatch/SignInView.swift
 msgid "You can connect to an AlwyWatch server later from Settings."
 msgstr ""
 
@@ -10158,6 +10150,22 @@ msgstr ""
 
 #: ios/AlwyWatch/SettingsScreen.swift
 msgid "Pauses when the screen has not been touched for that long."
+msgstr ""
+
+#: ios/AlwyWatch/SignInView.swift
+msgid "Jellyfin or Plex only"
+msgstr ""
+
+#: ios/AlwyWatch/SignInView.swift
+msgid "Your name, settings and servers come with you"
+msgstr ""
+
+#: ios/AlwyWatch/SignInView.swift
+msgid "No account: nothing synced, no Leaving soon or watch together"
+msgstr ""
+
+#: ios/AlwyWatch/SignInView.swift
+msgid "New here? Accounts are created from an invitation link."
 msgstr ""
 
 #: ios/AlwyWatch/Sync.swift
