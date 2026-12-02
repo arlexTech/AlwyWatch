@@ -5227,8 +5227,8 @@ impl App {
         self.refresh_settings();
     }
 
-    /// Moves between the add-server steps. "alwywatch" (sign in to AlwyWatch) and "direct"
-    /// (Jellyfin or Plex only) are the two paths from the welcome step (accounts are created
+    /// Moves between the add-server steps. "alwywatch" (connect to an AlwyWatch server) and
+    /// "direct" (continue locally: Jellyfin or Plex) are the two paths from the welcome step (accounts are created
     /// from an invitation link, in the web app); "back" returns to the path the user came
     /// from, or to the app when the page was opened from it (Settings: Add a server, Connect
     /// to AlwyWatch).

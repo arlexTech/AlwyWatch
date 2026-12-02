@@ -541,6 +541,34 @@ component ChoiceCard inherits Focusable {
     }
 }
 
+// A first-screen choice: a big card with what it means underneath.
+component BigChoiceCard inherits Focusable {
+    in property <string> title;
+    in property <string> explanation;
+    in property <image> icon;
+    border-radius: 24px;
+    background: self.active ? Palette.surface-high : Palette.surface;
+    border-width: 1px;
+    border-color: Palette.outline;
+    VerticalLayout {
+        padding: 20px;
+        spacing: 10px;
+        HorizontalLayout {
+            spacing: 14px;
+            Rectangle {
+                width: 44px;
+                height: 44px;
+                border-radius: 12px;
+                background: Palette.surface-high;
+                Icon { source: root.icon; tint: Palette.accent; }
+            }
+            Text { text: root.title; color: Palette.text; font-size: 20px; font-weight: 700; vertical-alignment: center; horizontal-stretch: 1; wrap: word-wrap; }
+            Icon { source: @image-url("icons/chevron_right.svg"); tint: Palette.subtle; y: (parent.height - self.height) / 2; }
+        }
+        Text { text: root.explanation; color: Palette.muted; font-size: 14px; wrap: word-wrap; }
+    }
+}
+
 // The keep choices of a Leaving soon title (its row, and the title page's keep panel).
 component KeepChoices inherits HorizontalLayout {
     in property <string> key;
@@ -3327,7 +3355,7 @@ export component AppWindow inherits Window {
                                         text: root.add-step == "alwywatch" ? @tr("Sign in to AlwyWatch")
                                             : root.add-step == "receive" ? @tr("Sign in with a code")
                                             : root.add-step == "account" ? @tr("AlwyWatch account")
-                                            : root.add-step == "direct" ? (root.accounts.length > 0 ? @tr("Add a server") : @tr("Jellyfin or Plex only"))
+                                            : root.add-step == "direct" ? (root.accounts.length > 0 ? @tr("Add a server") : @tr("Your media server"))
                                             : root.add-step == "plex" || root.add-step == "plex-servers" ? "Plex" : "Jellyfin";
                                         color: Palette.text;
                                         font-size: 28px;
@@ -3335,21 +3363,22 @@ export component AppWindow inherits Window {
                                         vertical-alignment: center;
                                     }
                                 }
-                                if root.add-step == "choose" && !root.add-from-keep : ChoiceCard {
-                                    title: @tr("Sign in to AlwyWatch");
-                                    subtitle: @tr("Your name, settings and servers come with you.");
-                                    icon: @image-url("icons/hourglass_bottom.svg");
-                                    clicked => { root.add-choose("alwywatch"); }
-                                }
-                                if root.add-step == "choose" && !root.add-from-keep : ChoiceCard {
-                                    title: @tr("Jellyfin or Plex only");
-                                    subtitle: @tr("No account: nothing synced, no Leaving soon or watch together.");
-                                    icon: @image-url("icons/person.svg");
+                                if root.add-step == "choose" && !root.add-from-keep : BigChoiceCard {
+                                    title: @tr("Continue locally");
+                                    explanation: @tr("Sign in to your Jellyfin or Plex server and start watching. Nothing else to set up: your settings stay on this device.");
+                                    icon: @image-url("icons/tv_gen.svg");
                                     clicked => { root.add-choose("direct"); }
                                 }
+                                if root.add-step == "choose" && !root.add-from-keep : BigChoiceCard {
+                                    title: @tr("Connect to an AlwyWatch server");
+                                    explanation: @tr("If someone runs one for you. Your profile and settings follow you on every device, and you get Leaving soon, requests and watch together.");
+                                    icon: @image-url("icons/group.svg");
+                                    clicked => { root.add-choose("alwywatch"); }
+                                }
                                 if root.add-step == "choose" && !root.add-from-keep : Text {
-                                    text: @tr("New here? Accounts are created from an invitation link.");
-                                    color: Palette.muted;
+                                    text: @tr("You can connect to an AlwyWatch server later from Settings.");
+                                    color: Palette.subtle;
+                                    font-size: 13px;
                                     wrap: word-wrap;
                                 }
                                 if root.add-step == "direct" : ChoiceCard {
@@ -5383,7 +5412,7 @@ export component AppWindow inherits Window {
                         wrap: word-wrap;
                     }
                     Text {
-                        text: root.profile-dialog == "add" ? @tr("A profile is one person on this computer. Next you choose how they sign in: with an AlwyWatch account, or with Jellyfin or Plex only.")
+                        text: root.profile-dialog == "add" ? @tr("A profile is one person on this computer. Next you choose how they sign in: locally with Jellyfin or Plex, or through an AlwyWatch server.")
                             : root.profile-dialog == "pin" ? @tr("Asked when opening this profile.")
                             : root.profile-dialog == "switch" ? @tr("PIN for {}", root.profile-target.name)
                             : root.profile-dialog == "remove" ? @tr("Their servers, history and settings on this computer are deleted. Downloads only they wanted are deleted too.")

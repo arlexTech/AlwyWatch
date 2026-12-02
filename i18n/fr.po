@@ -1144,10 +1144,10 @@ msgid "Your servers"
 msgstr "Vos serveurs"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
-#: web/src/signin.rs
+#: web/src/setup.rs
 #: desktop/ui/app.slint
-msgid "Jellyfin or Plex only"
-msgstr "Jellyfin ou Plex uniquement"
+msgid "Your media server"
+msgstr "Votre serveur multimédia"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
 #: desktop/ui/app.slint
@@ -1401,20 +1401,34 @@ msgid "Jellyfin · Quick Connect or password"
 msgstr "Jellyfin · Connexion rapide ou mot de passe"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
-#: ios/AlwyWatch/SignInView.swift
-msgid "Your name, settings and servers come with you"
-msgstr "Votre nom, vos paramètres et vos serveurs vous suivent"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
-#: ios/AlwyWatch/SignInView.swift
-msgid "No account: nothing synced, no Leaving soon or watch together"
-msgstr "Sans compte : rien n'est synchronisé, ni Bientôt supprimés ni Regarder ensemble"
+#: web/src/signin.rs
+#: desktop/ui/app.slint
+msgid "Continue locally"
+msgstr "Continuer en local"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
 #: desktop/ui/app.slint
 #: ios/AlwyWatch/SignInView.swift
-msgid "New here? Accounts are created from an invitation link."
-msgstr "Nouveau ici ? Les comptes se créent depuis un lien d'invitation."
+msgid "Sign in to your Jellyfin or Plex server and start watching. Nothing else to set up: your settings stay on this device."
+msgstr "Connectez-vous à votre serveur Jellyfin ou Plex et regardez tout de suite. Rien d'autre à configurer : vos réglages restent sur cet appareil."
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
+#: desktop/ui/app.slint
+#: ios/AlwyWatch/SignInView.swift
+msgid "Connect to an AlwyWatch server"
+msgstr "Se connecter à un serveur AlwyWatch"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
+#: desktop/ui/app.slint
+#: ios/AlwyWatch/SignInView.swift
+msgid "If someone runs one for you. Your profile and settings follow you on every device, and you get Leaving soon, requests and watch together."
+msgstr "Si quelqu'un en gère un pour vous. Votre profil et vos réglages vous suivent sur tous vos appareils, et vous avez Bientôt supprimés, les demandes et Regarder ensemble."
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
+#: desktop/ui/app.slint
+#: ios/AlwyWatch/SignInView.swift
+msgid "You can connect to an AlwyWatch server later from Settings."
+msgstr "Vous pourrez vous connecter à un serveur AlwyWatch plus tard depuis les Paramètres."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
 #: ios/AlwyWatch/SignInView.swift
@@ -8582,10 +8596,6 @@ msgid "It is in the AlwyWatch server's log, on a line with “setup code” (doc
 msgstr "Il se trouve dans le journal du serveur AlwyWatch, sur une ligne contenant « setup code » (docker logs alwywatch-server)."
 
 #: web/src/setup.rs
-msgid "Your media server"
-msgstr "Votre serveur multimédia"
-
-#: web/src/setup.rs
 msgid "With an administrator's login"
 msgstr "Avec un compte administrateur"
 
@@ -8618,12 +8628,12 @@ msgid "This server is not served here."
 msgstr "Ce serveur n'est pas proposé ici."
 
 #: web/src/signin.rs
-msgid "Your name and picture, Leaving soon and watch together"
-msgstr "Votre nom et votre image, Bientôt supprimés et Regarder ensemble"
+msgid "Sign in to your Jellyfin or Plex server and start watching. Your logins and settings stay in this browser."
+msgstr "Connectez-vous à votre serveur Jellyfin ou Plex et regardez tout de suite. Vos connexions et réglages restent dans ce navigateur."
 
 #: web/src/signin.rs
-msgid "No AlwyWatch account: your logins and settings stay in this browser"
-msgstr "Sans compte AlwyWatch : vos identifiants et paramètres restent dans ce navigateur"
+msgid "Your profile and settings follow you on every device, and you get Leaving soon, requests and watch together."
+msgstr "Votre profil et vos réglages vous suivent sur tous vos appareils, et vous avez Bientôt supprimés, les demandes et Regarder ensemble."
 
 #: web/src/signin.rs
 msgid "Use the username and password you chose from your invitation."
@@ -9050,14 +9060,6 @@ msgid "Password, or a code from another Jellyfin app"
 msgstr "Mot de passe, ou code d'une autre appli Jellyfin"
 
 #: desktop/ui/app.slint
-msgid "Your name, settings and servers come with you."
-msgstr "Votre nom, vos paramètres et vos serveurs vous suivent."
-
-#: desktop/ui/app.slint
-msgid "No account: nothing synced, no Leaving soon or watch together."
-msgstr "Sans compte : rien n'est synchronisé, ni Bientôt supprimés ni Regarder ensemble."
-
-#: desktop/ui/app.slint
 msgid "Type the AlwyWatch address the person who runs your server gave you. You then sign in with your Jellyfin or Plex login, or with a code from a device where you already use AlwyWatch."
 msgstr "Saisissez l'adresse AlwyWatch que vous a donnée la personne qui gère votre serveur. Vous vous connectez ensuite avec vos identifiants Jellyfin ou Plex, ou avec un code depuis un appareil où vous utilisez déjà AlwyWatch."
 
@@ -9382,8 +9384,8 @@ msgid "Remove {}?"
 msgstr "Supprimer {} ?"
 
 #: desktop/ui/app.slint
-msgid "A profile is one person on this computer. Next you choose how they sign in: with an AlwyWatch account, or with Jellyfin or Plex only."
-msgstr "Un profil, c'est une personne sur cet ordinateur. Vous choisirez ensuite comment elle se connecte : avec un compte AlwyWatch, ou avec Jellyfin ou Plex uniquement."
+msgid "A profile is one person on this computer. Next you choose how they sign in: locally with Jellyfin or Plex, or through an AlwyWatch server."
+msgstr "Un profil, c'est une personne sur cet ordinateur. Ensuite, vous choisissez comment elle se connecte : en local avec Jellyfin ou Plex, ou via un serveur AlwyWatch."
 
 #: desktop/ui/app.slint
 msgid "Their servers, history and settings on this computer are deleted. Downloads only they wanted are deleted too."
@@ -10166,6 +10168,33 @@ msgstr "Met en pause quand l'écran n'a pas été touché pendant cette durée."
 #: ios/AlwyWatch/Sync.swift
 msgid "Keep AlwyWatch open until it ends: iOS pauses it shortly after you leave the app."
 msgstr "Gardez AlwyWatch ouvert jusqu'à la fin : iOS le met en pause peu après que vous quittez l'appli."
+
+#~ msgid "Jellyfin or Plex only"
+#~ msgstr "Jellyfin ou Plex uniquement"
+
+#~ msgid "Your name, settings and servers come with you"
+#~ msgstr "Votre nom, vos paramètres et vos serveurs vous suivent"
+
+#~ msgid "No account: nothing synced, no Leaving soon or watch together"
+#~ msgstr "Sans compte : rien n'est synchronisé, ni Bientôt supprimés ni Regarder ensemble"
+
+#~ msgid "New here? Accounts are created from an invitation link."
+#~ msgstr "Nouveau ici ? Les comptes se créent depuis un lien d'invitation."
+
+#~ msgid "Your name and picture, Leaving soon and watch together"
+#~ msgstr "Votre nom et votre image, Bientôt supprimés et Regarder ensemble"
+
+#~ msgid "No AlwyWatch account: your logins and settings stay in this browser"
+#~ msgstr "Sans compte AlwyWatch : vos identifiants et paramètres restent dans ce navigateur"
+
+#~ msgid "Your name, settings and servers come with you."
+#~ msgstr "Votre nom, vos paramètres et vos serveurs vous suivent."
+
+#~ msgid "No account: nothing synced, no Leaving soon or watch together."
+#~ msgstr "Sans compte : rien n'est synchronisé, ni Bientôt supprimés ni Regarder ensemble."
+
+#~ msgid "A profile is one person on this computer. Next you choose how they sign in: with an AlwyWatch account, or with Jellyfin or Plex only."
+#~ msgstr "Un profil, c'est une personne sur cet ordinateur. Vous choisirez ensuite comment elle se connecte : avec un compte AlwyWatch, ou avec Jellyfin ou Plex uniquement."
 
 #~ msgid "Volume down"
 #~ msgstr "Baisser le volume"
