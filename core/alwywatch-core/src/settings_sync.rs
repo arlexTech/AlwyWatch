@@ -57,6 +57,7 @@ pub(crate) fn synced(key: &str) -> bool {
         || key.starts_with(crate::offsets::SUB_PREFIX)
         || key.starts_with("version.")
         || key.starts_with("hidden.")
+        || key.starts_with("kept.")
 }
 
 fn now_ms() -> i64 {

@@ -1280,6 +1280,85 @@ impl Core {
         self.enqueue_all(&a.account_id, next, a.rule).await
     }
 
+    /// Watched or not: shown at once, sent in the background (see `set_played`).
+    pub(crate) fn change_played(
+        self: &Arc<Self>,
+        account_id: String,
+        item_id: String,
+        played: bool,
+    ) -> Result<()> {
+        let c = self.clone();
+        {
+            // Shown at once (pages, lists, home), then sent in the background: queued, so a
+            // server that doesn't answer gets it later, in order with the rest.
+            c.store.cache_changed_locally();
+            c.note_played(&account_id, &item_id, played)?;
+            if played {
+                c.mark_watched(&account_id, &item_id);
+                // Watched: no longer kept in Continue watching from its start.
+                c.store.remove_setting(&kept_key(&account_id, &item_id))?;
+            }
+            c.store.queue_progress(
+                &account_id,
+                &Pending::Played {
+                    item_id: item_id.clone(),
+                    mark_played: played,
+                },
+            )?;
+            // Held from now: a page refresh asked right after waits for the send (see
+            // `settled`), so it doesn't bring back the state from before the change.
+            let held = c.flushing.clone().try_lock_owned().ok();
+            tokio::spawn(async move {
+                let _one = match held {
+                    Some(g) => g,
+                    None => c.flushing.clone().lock_owned().await,
+                };
+                let _ = c.flush_held().await;
+                let waiting = c
+                    .store
+                    .pending_progress::<Pending>()
+                    .map(|q| q.iter().any(|(_, a, _)| a == &account_id))
+                    .unwrap_or(true);
+                if !waiting {
+                    // On the server: the next visits show its state (and synced servers follow).
+                    let _ = c.watch_state_changed(&account_id);
+                    c.mirror(account_id, item_id).await;
+                }
+            });
+            Ok(())
+        }
+    }
+
+    /// Continue watching: what the servers list, plus the titles started over here (kept at
+    /// their start until watched), minus those taken out of the row.
+    pub(crate) fn continue_for(&self, account: &str, home: &Home) -> Vec<Item> {
+        let mut resume = home.resume.clone();
+        let prefix = format!("kept.{account}.");
+        for (_, v) in self.store.settings_with_prefix(&prefix).unwrap_or_default() {
+            let Ok(kept) = serde_json::from_str::<Item>(&v) else {
+                continue;
+            };
+            let at = kept.user.last_played_at.unwrap_or(0);
+            let watched_since = self
+                .store
+                .setting(&watched_key(account, &kept.id))
+                .ok()
+                .flatten()
+                .and_then(|v| v.parse::<i64>().ok())
+                .is_some_and(|w| w > at);
+            let played = self
+                .store
+                .cache_get::<Item>(&key(account, &["item", &kept.id]))
+                .ok()
+                .flatten()
+                .is_some_and(|c| c.value.user.played);
+            if !watched_since && !played {
+                resume.push(kept);
+            }
+        }
+        self.without_hidden(account, continue_watching(&resume, &home.next_up))
+    }
+
     async fn flush_pending(&self) -> Result<u32> {
         let _one = self.flushing.lock().await;
         self.flush_held().await
@@ -1636,10 +1715,7 @@ impl AlwyWatch {
             .cache_get::<Home>(&key(&account_id, &["home"]))?
             .map(|c| Home {
                 fetched_at: c.fetched_at,
-                continue_watching: self.core.without_hidden(
-                    &account_id,
-                    continue_watching(&c.value.resume, &c.value.next_up),
-                ),
+                continue_watching: self.core.continue_for(&account_id, &c.value),
                 ..c.value
             }))
     }
@@ -1653,8 +1729,7 @@ impl AlwyWatch {
                 .await?;
             Ok(Home {
                 fetched_at: at,
-                continue_watching: c
-                    .without_hidden(&account_id, continue_watching(&home.resume, &home.next_up)),
+                continue_watching: c.continue_for(&account_id, &home),
                 ..home
             })
         })
@@ -1897,7 +1972,9 @@ impl AlwyWatch {
                 .server(&account_id)?
                 .remove_from_continue_watching(&item_id)
                 .await?;
-            if !done {
+            // Started over here, it is kept in the row by this app: hidden here too.
+            let kept = c.store.setting(&kept_key(&account_id, &item_id))?.is_some();
+            if !done || kept {
                 // Hidden on every device of the viewer (a synced setting).
                 let k = hidden_key(&account_id, &item_id);
                 c.store.set_setting(&k, &unix_now().to_string())?;
@@ -1915,41 +1992,49 @@ impl AlwyWatch {
         item_id: String,
         played: bool,
     ) -> Result<()> {
+        self.run(|c| async move { c.change_played(account_id, item_id, played) })
+            .await
+    }
+
+    /// "Mark unwatched" on a started movie or episode: forgets where it stopped (on the
+    /// server too) but keeps it in Continue watching, from the start, on every device, until
+    /// it is watched or taken out of the row.
+    pub async fn start_over(&self, account_id: String, item_id: String) -> Result<()> {
         self.run(|c| async move {
-            // Shown at once (pages, lists, home), then sent in the background: queued, so a
-            // server that doesn't answer gets it later, in order with the rest.
-            c.store.cache_changed_locally();
-            c.note_played(&account_id, &item_id, played)?;
-            if played {
-                c.mark_watched(&account_id, &item_id);
+            let before = c
+                .store
+                .cache_get::<Item>(&key(&account_id, &["item", &item_id]))?
+                .map(|c| c.value)
+                .or_else(|| {
+                    c.store
+                        .cache_get::<Home>(&key(&account_id, &["home"]))
+                        .ok()
+                        .flatten()
+                        .and_then(|h| {
+                            h.value
+                                .resume
+                                .into_iter()
+                                .chain(h.value.next_up)
+                                .find(|i| i.id == item_id)
+                        })
+                })
+                .or_else(|| {
+                    c.store
+                        .setting(&kept_key(&account_id, &item_id))
+                        .ok()
+                        .flatten()
+                        .and_then(|v| serde_json::from_str(&v).ok())
+                });
+            c.change_played(account_id.clone(), item_id.clone(), false)?;
+            if let Some(mut item) = before {
+                item.user.played = false;
+                item.user.position_ms = 0;
+                item.user.last_played_at = Some(unix_now());
+                let k = kept_key(&account_id, &item_id);
+                c.store
+                    .set_setting(&k, &serde_json::to_string(&item).unwrap_or_default())?;
+                c.setting_changed(&k);
             }
-            c.store.queue_progress(
-                &account_id,
-                &Pending::Played {
-                    item_id: item_id.clone(),
-                    mark_played: played,
-                },
-            )?;
-            // Held from now: a page refresh asked right after waits for the send (see
-            // `settled`), so it doesn't bring back the state from before the change.
-            let held = c.flushing.clone().try_lock_owned().ok();
-            tokio::spawn(async move {
-                let _one = match held {
-                    Some(g) => g,
-                    None => c.flushing.clone().lock_owned().await,
-                };
-                let _ = c.flush_held().await;
-                let waiting = c
-                    .store
-                    .pending_progress::<Pending>()
-                    .map(|q| q.iter().any(|(_, a, _)| a == &account_id))
-                    .unwrap_or(true);
-                if !waiting {
-                    // On the server: the next visits show its state (and synced servers follow).
-                    let _ = c.watch_state_changed(&account_id);
-                    c.mirror(account_id, item_id).await;
-                }
-            });
             Ok(())
         })
         .await
@@ -3891,6 +3976,12 @@ fn internal(e: impl std::fmt::Display) -> CoreError {
 /// A title taken out of "continue watching" (synced: `settings_sync`); its value is when.
 pub(crate) fn hidden_key(account: &str, item_id: &str) -> String {
     format!("hidden.{account}.{item_id}")
+}
+
+/// A title started over here: kept in "continue watching" from its start (synced); its value is
+/// the item as shown, `last_played_at` saying when.
+pub(crate) fn kept_key(account: &str, item_id: &str) -> String {
+    format!("kept.{account}.{item_id}")
 }
 
 fn watched_key(account: &str, item_id: &str) -> String {

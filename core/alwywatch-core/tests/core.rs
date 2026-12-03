@@ -950,6 +950,94 @@ fn continue_watching_hides_removed_next_episodes_until_watched_again() {
     );
 }
 
+#[test]
+fn started_over_a_title_stays_in_continue_watching_from_its_start() {
+    let env = Env::new();
+    let s = env.sign_in();
+    let app = env.app();
+    let acct = s.account.id.clone();
+    let mount_home = |resume: serde_json::Value| {
+        env.block(env.server.reset());
+        env.mount(
+            Mock::given(path("/UserViews"))
+                .respond_with(ResponseTemplate::new(200).set_body_json(json!({"Items": []}))),
+        );
+        env.mount(
+            Mock::given(path("/UserItems/Resume"))
+                .respond_with(ResponseTemplate::new(200).set_body_json(json!({"Items": resume}))),
+        );
+        env.mount(
+            Mock::given(path("/Items"))
+                .respond_with(ResponseTemplate::new(200).set_body_json(json!({"Items": []}))),
+        );
+        env.mount(
+            Mock::given(path("/UserPlayedItems/m1"))
+                .respond_with(ResponseTemplate::new(200).set_body_json(json!({}))),
+        );
+    };
+    mount_home(json!([{"Id": "m1", "Name": "Film", "Type": "Movie",
+        "RunTimeTicks": 36_000_000_000i64,
+        "UserData": {"PlaybackPositionTicks": 6_000_000_000i64, "Played": false,
+                     "LastPlayedDate": iso_days_ago(1)}}]));
+    let h = env.block(app.refresh_home(acct.clone(), true)).unwrap();
+    assert_eq!(h.continue_watching.len(), 1);
+    // Its page is open (the X is there).
+    env.mount(Mock::given(path("/Items/m1")).respond_with(
+        ResponseTemplate::new(200).set_body_json(json!({
+            "Id": "m1", "Name": "Film", "Type": "Movie", "RunTimeTicks": 36_000_000_000i64,
+            "UserData": {"PlaybackPositionTicks": 6_000_000_000i64, "Played": false}
+        })),
+    ));
+    env.block(app.refresh_item(acct.clone(), "m1".into(), true))
+        .unwrap();
+    // The server forgets the place, and with it the title in its resume list.
+    mount_home(json!([]));
+    env.block(app.start_over(acct.clone(), "m1".into()))
+        .unwrap();
+    let cw = app
+        .cached_home(acct.clone())
+        .unwrap()
+        .unwrap()
+        .continue_watching;
+    assert_eq!(cw.len(), 1, "still there, at once");
+    assert_eq!(cw[0].user.position_ms, 0, "from the start");
+    let h = env.block(app.refresh_home(acct.clone(), true)).unwrap();
+    assert_eq!(
+        h.continue_watching.len(),
+        1,
+        "after the server's answer too"
+    );
+    // Watched: out of the row.
+    env.block(app.set_played(acct.clone(), "m1".into(), true))
+        .unwrap();
+    let h = env.block(app.refresh_home(acct.clone(), true)).unwrap();
+    assert!(h.continue_watching.is_empty());
+    // Started over again, then taken out of the row: out.
+    env.block(app.start_over(acct.clone(), "m1".into()))
+        .unwrap();
+    assert_eq!(
+        app.cached_home(acct.clone())
+            .unwrap()
+            .unwrap()
+            .continue_watching
+            .len(),
+        1
+    );
+    env.mount(
+        Mock::given(method("DELETE"))
+            .and(path("/UserItems/m1/UserData"))
+            .respond_with(ResponseTemplate::new(200)),
+    );
+    let _ = env.block(app.remove_from_continue_watching(acct.clone(), "m1".into()));
+    assert!(
+        app.cached_home(acct)
+            .unwrap()
+            .unwrap()
+            .continue_watching
+            .is_empty()
+    );
+}
+
 /// A fake relay: remembers the registered key and the sealed bundle like the real server.
 struct Relay(std::sync::Arc<std::sync::Mutex<(Option<String>, Option<String>)>>);
 

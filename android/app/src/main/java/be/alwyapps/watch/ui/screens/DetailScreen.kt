@@ -244,7 +244,8 @@ fun DetailScreen(
         item?.takeIf { playable && started }?.let { it ->
             {
                 ctx.services.scope.launch {
-                    val r = runCatching { core.setPlayed(account, it.id, false) }
+                    // Forgets where it stopped, stays in Continue watching (from the start).
+                    val r = runCatching { core.startOver(account, it.id) }
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
                         r.exceptionOrNull()?.let { e ->
                             android.widget.Toast

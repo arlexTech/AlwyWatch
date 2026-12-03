@@ -4936,8 +4936,11 @@ impl App {
             if !i.user.played {
                 actions.push(("watched", tr!("Mark watched")));
             }
-            if i.user.played || started {
+            if i.user.played {
                 actions.push(("unwatched", tr!("Mark unwatched")));
+            } else if started {
+                // Forgets the place, stays in Continue watching (from the start).
+                actions.push(("start_over", tr!("Mark unwatched")));
             }
         }
         if playable && (!i.user.played || in_continue) && (started || in_continue) {
@@ -5127,6 +5130,7 @@ impl App {
                 "watched" | "all_watched" => {
                     core.set_played(account.clone(), id.clone(), true).await
                 }
+                "start_over" => core.start_over(account.clone(), id.clone()).await,
                 "unwatched" | "all_unwatched_ok" => {
                     core.set_played(account.clone(), id.clone(), false).await
                 }
@@ -5170,6 +5174,31 @@ impl App {
             .get(&id)
             .is_some_and(|i| i.user.played);
         self.set_played_to(id, !played);
+    }
+
+    /// The page's X on a started title: forgets where it stopped, stays in Continue watching.
+    fn start_over(self: &Rc<Self>, id: String) {
+        let Some(account) = self.account_of(&id) else {
+            return;
+        };
+        let (core, this) = (self.core.clone(), Rc::downgrade(self));
+        slint::spawn_local(async move {
+            let r = core.start_over(account.clone(), id.clone()).await;
+            let Some(this) = this.upgrade() else { return };
+            match r {
+                Ok(()) => {
+                    if let Ok(Some(i)) = core.cached_item(account.clone(), id.clone()) {
+                        this.render_detail(&i.item);
+                    }
+                    this.load_home();
+                    if let Ok(i) = core.refresh_item(account, id, true).await {
+                        this.render_detail(&i.item);
+                    }
+                }
+                Err(e) => this.set_error(Some(e)),
+            }
+        })
+        .ok();
     }
 
     /// Watched or not (unwatched also forgets where it stopped), offline too (sent later).
@@ -6732,7 +6761,7 @@ impl App {
             a.card_menu_pick("remove_cw".into());
         });
         on!(on_toggle_played, |a, id| a.toggle_played(id.into()));
-        on!(on_detail_unwatch, |a, id| a.set_played_to(id.into(), false));
+        on!(on_detail_unwatch, |a, id| a.start_over(id.into()));
         on!(on_mark_many, |a, kind, played| a
             .mark_many(kind.into(), played));
         on!(on_mark_confirm_ok, |a| a.mark_confirmed(true));

@@ -365,7 +365,8 @@ fun ItemMenu(
             // Watched, or partly watched: back to unwatched (forgets where it stopped).
             if ((played || started) && !series) {
                 ListRow(tr("Mark unwatched"), subtitle = if (started && !played) tr("Forgets where you stopped") else null, icon = Icons.Refresh, onClick = {
-                    act { core.setPlayed(account, item.id, false) }
+                    // Started: forgets the place but stays in Continue watching (from the start).
+                    act { if (started && !played) core.startOver(account, item.id) else core.setPlayed(account, item.id, false) }
                 })
             }
             // Only for what is in that row: started, or shown there (the next episode of a show).

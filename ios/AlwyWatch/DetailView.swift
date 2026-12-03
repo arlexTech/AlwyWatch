@@ -221,7 +221,15 @@ struct DetailView: View {
                 // Started: back to unwatched (forgets where it stopped; offline too, sent later).
                 if resumable, item.playable {
                     Button {
-                        markPlayed(item, false)
+                        // Forgets where it stopped, stays in Continue watching (from the start).
+                        Task {
+                            do {
+                                try await model.core.startOver(accountId: account, itemId: item.id)
+                                changed += 1
+                            } catch {
+                                self.error = message(error)
+                            }
+                        }
                     } label: {
                         Image(systemName: "xmark.circle")
                     }
