@@ -480,14 +480,15 @@ struct DetailView: View {
 
     private func load() async {
         let fresh = changed > 0
-        if !fresh, let cached = (try? model.core.cachedItem(accountId: account, itemId: itemId)) ?? nil { item = cached.item }
+        // The cache first, also after a change made here (it already carries it).
+        if let cached = (try? model.core.cachedItem(accountId: account, itemId: itemId)) ?? nil { item = cached.item }
         do {
             item = try await model.core.refreshItem(accountId: account, itemId: itemId, force: fresh).item
         } catch {
             if item == nil { self.error = message(error) }
         }
         guard let item, item.kind == .series else { return }
-        if !fresh, let cached = (try? model.core.cachedSeasons(accountId: account, seriesId: itemId)) ?? nil { seasons = cached.items }
+        if let cached = (try? model.core.cachedSeasons(accountId: account, seriesId: itemId)) ?? nil { seasons = cached.items }
         if let s = try? await model.core.refreshSeasons(accountId: account, seriesId: itemId, force: fresh) { seasons = s.items }
         // The episode to continue with: the server's continue watching, else the first unwatched.
         var home: Home?

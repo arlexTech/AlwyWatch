@@ -34,8 +34,12 @@ class Swr<T : Any>(
         runCatching { cached?.invoke() }.getOrNull()?.let { value = it }
     }
 
-    /** User-triggered refresh (pull, retry button): bypasses the freshness TTL. */
+    /**
+     * User-triggered refresh (pull, retry button, a change made here): what the cache holds
+     * shows at once (a watched mark is already in it), then the server's answer.
+     */
     fun reload() {
+        showCached()
         force = true
         nonce++
     }

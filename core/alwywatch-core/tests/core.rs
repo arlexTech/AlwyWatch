@@ -395,6 +395,8 @@ fn marked_unwatched_offline_shows_at_once_and_reaches_the_server_later() {
         );
         env.block(app.set_played(acct.clone(), "e1".into(), false))
             .unwrap();
+        // The background send meets the server down: the change stays queued.
+        wait_for(&env, "DELETE", "/UserPlayedItems/e1");
     }
     let item = app
         .cached_item(acct.clone(), "e1".into())
@@ -410,7 +412,7 @@ fn marked_unwatched_offline_shows_at_once_and_reaches_the_server_later() {
             .expect(1),
     );
     assert_eq!(env.block(app.flush_pending_progress()).unwrap(), 1);
-    // Online, the saved page changes too (offline next, it shows the same).
+    // Online: the saved page changes at once, the server gets it right after.
     env.mount(
         Mock::given(method("POST"))
             .and(path("/UserPlayedItems/e1"))
@@ -420,6 +422,26 @@ fn marked_unwatched_offline_shows_at_once_and_reaches_the_server_later() {
         .unwrap();
     let item = app.cached_item(acct, "e1".into()).unwrap().unwrap().item;
     assert!(item.user.played);
+    wait_for(&env, "POST", "/UserPlayedItems/e1");
+}
+
+/// Waits (up to 5 s) until the mock server got a request (sent in the background).
+fn wait_for(env: &Env, verb: &str, at: &str) {
+    for _ in 0..500 {
+        let got = env
+            .block(env.server.received_requests())
+            .unwrap_or_default();
+        if got
+            .iter()
+            .any(|r| r.method.as_str() == verb && r.url.path() == at)
+        {
+            // Let the sender finish with its answer (queue kept or acknowledged).
+            std::thread::sleep(std::time::Duration::from_millis(50));
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    panic!("no {verb} {at}");
 }
 
 #[test]

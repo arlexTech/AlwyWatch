@@ -5194,15 +5194,16 @@ impl App {
             let r = core.set_played(account.clone(), id.clone(), !played).await;
             let Some(this) = this.upgrade() else { return };
             match r {
-                Ok(()) => match core.refresh_item(account.clone(), id.clone(), true).await {
-                    Ok(i) => this.render_detail(&i.item),
-                    // Offline: the saved page already carries the change.
-                    Err(_) => {
-                        if let Ok(Some(i)) = core.cached_item(account, id) {
-                            this.render_detail(&i.item);
-                        }
+                Ok(()) => {
+                    // The saved page carries the change at once (offline too); the server's
+                    // copy follows once the change reached it.
+                    if let Ok(Some(i)) = core.cached_item(account.clone(), id.clone()) {
+                        this.render_detail(&i.item);
                     }
-                },
+                    if let Ok(i) = core.refresh_item(account, id, true).await {
+                        this.render_detail(&i.item);
+                    }
+                }
                 Err(e) => {
                     shown(&this, played);
                     this.set_error(Some(e));

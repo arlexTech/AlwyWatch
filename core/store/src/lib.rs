@@ -252,6 +252,13 @@ impl Store {
         Ok(())
     }
 
+    /// A change was made locally: fetches already running may predate it, so their answers
+    /// are stored as stale (see [`Store::cache_put_since`]). Nothing is marked stale.
+    pub fn cache_changed_locally(&self) {
+        let _conn = self.conn();
+        self.invalidations.fetch_add(1, Ordering::SeqCst);
+    }
+
     /// Marks every entry whose key starts with `prefix` as stale (shown, then refreshed).
     pub fn cache_mark_stale_prefix(&self, prefix: &str) -> Result<()> {
         let conn = self.conn();

@@ -258,6 +258,8 @@ pub struct Core {
     image_permits: Semaphore,
     /// One run of `keep_pages` at a time.
     page_keeper: tokio::sync::Mutex<()>,
+    /// One sender of queued changes at a time (each is sent once, in order).
+    flushing: Arc<tokio::sync::Mutex<()>>,
     servers: RwLock<HashMap<String, Arc<AnyServer>>>,
     playback: Mutex<HashMap<String, (Instant, PlaybackInfo)>>,
     /// New device: transfer keys waiting for their bundle, by handle.
@@ -1279,6 +1281,18 @@ impl Core {
     }
 
     async fn flush_pending(&self) -> Result<u32> {
+        let _one = self.flushing.lock().await;
+        self.flush_held().await
+    }
+
+    /// Changes made here and still being sent are on the server once this returns: a refresh
+    /// that waits for it can't bring back the state from before them.
+    async fn settled(&self) {
+        drop(self.flushing.lock().await);
+    }
+
+    /// [`Self::flush_pending`] with `flushing` already held.
+    async fn flush_held(&self) -> Result<u32> {
         let mut sent = 0;
         for (row, account, change) in self.store.pending_progress::<Pending>()? {
             let Ok(srv) = self.server(&account) else {
@@ -1413,6 +1427,7 @@ impl AlwyWatch {
                 images,
                 image_permits: Semaphore::new(6),
                 page_keeper: tokio::sync::Mutex::new(()),
+                flushing: Arc::new(tokio::sync::Mutex::new(())),
                 servers: RwLock::new(HashMap::new()),
                 playback: Mutex::new(HashMap::new()),
                 snapshots: Mutex::new(HashMap::new()),
@@ -1631,6 +1646,7 @@ impl AlwyWatch {
 
     pub async fn refresh_home(&self, account_id: String, force: bool) -> Result<Home> {
         self.run(|c| async move {
+            c.settled().await;
             let k = key(&account_id, &["home"]);
             let (home, at) = c
                 .swr(&k, TTL_HOME, force, || c.fetch_home(&account_id))
@@ -1780,6 +1796,7 @@ impl AlwyWatch {
         force: bool,
     ) -> Result<ItemResult> {
         self.run(|c| async move {
+            c.settled().await;
             let k = key(&account_id, &["item", &item_id]);
             let srv = c.server(&account_id)?;
             let (item, at) = c
@@ -1842,6 +1859,7 @@ impl AlwyWatch {
         force: bool,
     ) -> Result<ItemsResult> {
         self.run(|c| async move {
+            c.settled().await;
             let k = key(&account_id, &["episodes", &series_id, &season_id]);
             let srv = c.server(&account_id)?;
             let (items, at) = c
@@ -1898,39 +1916,40 @@ impl AlwyWatch {
         played: bool,
     ) -> Result<()> {
         self.run(|c| async move {
-            let sent = match c.server(&account_id) {
-                Ok(srv) => srv
-                    .set_played(&item_id, played)
-                    .await
-                    .map_err(CoreError::from),
-                Err(e) => Err(e),
-            };
-            match sent {
-                // The saved pages and home follow at once (offline later, they'd show the old
-                // state until the next refresh).
-                Ok(()) => c.note_played(&account_id, &item_id, played)?,
-                // Offline: shown at once on the saved pages, sent when the server answers.
-                Err(e) if e.is_transient() || matches!(e, CoreError::NotSignedIn { .. }) => {
-                    c.store.queue_progress(
-                        &account_id,
-                        &Pending::Played {
-                            item_id: item_id.clone(),
-                            mark_played: played,
-                        },
-                    )?;
-                    c.note_played(&account_id, &item_id, played)?;
-                    if played {
-                        c.mark_watched(&account_id, &item_id);
-                    }
-                    return c.watch_state_changed(&account_id);
-                }
-                Err(e) => return Err(e),
-            }
+            // Shown at once (pages, lists, home), then sent in the background: queued, so a
+            // server that doesn't answer gets it later, in order with the rest.
+            c.store.cache_changed_locally();
+            c.note_played(&account_id, &item_id, played)?;
             if played {
                 c.mark_watched(&account_id, &item_id);
             }
-            c.watch_state_changed(&account_id)?;
-            tokio::spawn(c.clone().mirror(account_id, item_id));
+            c.store.queue_progress(
+                &account_id,
+                &Pending::Played {
+                    item_id: item_id.clone(),
+                    mark_played: played,
+                },
+            )?;
+            // Held from now: a page refresh asked right after waits for the send (see
+            // `settled`), so it doesn't bring back the state from before the change.
+            let held = c.flushing.clone().try_lock_owned().ok();
+            tokio::spawn(async move {
+                let _one = match held {
+                    Some(g) => g,
+                    None => c.flushing.clone().lock_owned().await,
+                };
+                let _ = c.flush_held().await;
+                let waiting = c
+                    .store
+                    .pending_progress::<Pending>()
+                    .map(|q| q.iter().any(|(_, a, _)| a == &account_id))
+                    .unwrap_or(true);
+                if !waiting {
+                    // On the server: the next visits show its state (and synced servers follow).
+                    let _ = c.watch_state_changed(&account_id);
+                    c.mirror(account_id, item_id).await;
+                }
+            });
             Ok(())
         })
         .await
