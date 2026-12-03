@@ -721,9 +721,12 @@ struct DownloadSheet: View {
                 if choice == "next" {
                     Text(tr("Keeps your next unwatched episodes on this device and replaces them as you watch."))
                         .font(.footnote).foregroundStyle(Palette.muted)
-                    HStack(spacing: 8) {
-                        ForEach([1, 3, 5, 10], id: \.self) { n in
-                            Button("\(n)") { count = n }.buttonStyle(ActionButtonStyle(primary: count == n))
+                    // Six choices: scrolls sideways on a narrow phone.
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach([1, 3, 5, 10, 15, 20], id: \.self) { n in
+                                Button("\(n)") { count = n }.buttonStyle(ActionButtonStyle(primary: count == n))
+                            }
                         }
                     }
                 }

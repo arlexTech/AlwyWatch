@@ -744,8 +744,11 @@ fun DownloadSheet(
                     style = MaterialTheme.typography.bodySmall,
                     color = Muted,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (n in listOf(1, 3, 5, 10)) ActionButton("$n", { count = n }, primary = count == n)
+                androidx.compose.foundation.layout.FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    for (n in listOf(1, 3, 5, 10, 15, 20)) ActionButton("$n", { count = n }, primary = count == n)
                 }
             }
             Text(tr("Delete them"), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleMedium)
