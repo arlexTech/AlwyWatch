@@ -110,16 +110,38 @@ impl ImageCache {
         }
     }
 
+    /// Keeps the cached image `key` while `owner` is there (see [`Self::keep_owners`]).
+    pub fn pin(&self, owner: &str, key: &str) -> Result<()> {
+        self.store.image_pin(owner, key)
+    }
+
+    /// The owners that pin images.
+    pub fn pin_owners(&self) -> Result<Vec<String>> {
+        self.store.image_pin_owners()
+    }
+
+    /// Releases the pins of every owner not in `live`: their images can be evicted again.
+    pub fn keep_owners(&self, live: &std::collections::HashSet<String>) -> Result<()> {
+        for owner in self.store.image_pin_owners()? {
+            if !live.contains(&owner) {
+                self.store.image_unpin(&owner)?;
+            }
+        }
+        Ok(())
+    }
+
     pub fn total_bytes(&self) -> u64 {
         self.total.load(Ordering::Relaxed)
     }
 
+    /// Removes every image but the pinned ones (the pages of downloads).
     pub fn clear(&self) -> Result<()> {
         let all = self.store.image_evict(u64::MAX)?;
         for (k, _) in all {
             let _ = std::fs::remove_file(image_file(&self.dir, &k));
         }
-        self.total.store(0, Ordering::Relaxed);
+        self.total
+            .store(self.store.image_total()?, Ordering::Relaxed);
         Ok(())
     }
 }
@@ -183,6 +205,36 @@ mod tests {
         assert_eq!(cache.total_bytes(), 700);
         assert!(cache.get("keep").unwrap().is_some(), "nothing was evicted");
         assert_eq!(store.image_total().unwrap(), 700);
+    }
+
+    #[test]
+    fn pinned_images_are_never_evicted_until_released() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Arc::new(Store::open_in_memory().unwrap());
+        let cache = ImageCache::new(store.clone(), dir.path(), 1000).unwrap();
+        cache.put("poster", &[0u8; 400]).unwrap();
+        cache.pin("download", "poster").unwrap();
+        store
+            .conn()
+            .execute("UPDATE images SET last_access = 1 WHERE key = 'poster'", [])
+            .unwrap();
+        cache.put("b", &[0u8; 400]).unwrap();
+        cache.put("c", &[0u8; 400]).unwrap(); // over the cap: "b" goes, not the pinned one
+        assert!(cache.get("poster").unwrap().is_some());
+        assert!(cache.get("b").unwrap().is_none());
+        cache.clear().unwrap();
+        assert!(
+            cache.get("poster").unwrap().is_some(),
+            "clearing keeps it too"
+        );
+        assert_eq!(cache.total_bytes(), 400);
+        cache.keep_owners(&Default::default()).unwrap();
+        assert!(cache.pin_owners().unwrap().is_empty());
+        cache.clear().unwrap();
+        assert!(
+            cache.get("poster").unwrap().is_none(),
+            "released, it is ordinary cache"
+        );
     }
 
     #[test]

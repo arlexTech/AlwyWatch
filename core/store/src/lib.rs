@@ -119,6 +119,12 @@ CREATE TABLE IF NOT EXISTS images (
     last_access INTEGER NOT NULL
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS images_lru ON images(last_access);
+CREATE TABLE IF NOT EXISTS image_pins (
+    owner TEXT NOT NULL,
+    key TEXT NOT NULL,
+    PRIMARY KEY (owner, key)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS image_pins_key ON image_pins(key);
 ";
 
 pub struct Store {
@@ -432,7 +438,11 @@ impl Store {
     pub(crate) fn image_evict(&self, bytes_to_free: u64) -> Result<Vec<(String, u64)>> {
         let mut conn = self.conn();
         let tx = conn.transaction()?;
-        let mut stmt = tx.prepare("SELECT key, size FROM images ORDER BY last_access, key")?;
+        // Pinned images (the pages of downloads, for offline) are never evicted.
+        let mut stmt = tx.prepare(
+            "SELECT key, size FROM images WHERE key NOT IN (SELECT key FROM image_pins)
+             ORDER BY last_access, key",
+        )?;
         let mut freed = 0u64;
         let mut victims = Vec::new();
         let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))?;
@@ -451,6 +461,30 @@ impl Store {
         }
         tx.commit()?;
         Ok(victims)
+    }
+
+    /// Keeps the image `key` while `owner` (a download) is there: eviction skips it.
+    pub(crate) fn image_pin(&self, owner: &str, key: &str) -> Result<()> {
+        self.conn().execute(
+            "INSERT OR IGNORE INTO image_pins(owner, key) VALUES (?1, ?2)",
+            params![owner, key],
+        )?;
+        Ok(())
+    }
+
+    /// The owners that pin images.
+    pub(crate) fn image_pin_owners(&self) -> Result<Vec<String>> {
+        let conn = self.conn();
+        let mut stmt = conn.prepare("SELECT DISTINCT owner FROM image_pins")?;
+        let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
+        Ok(rows.collect::<std::result::Result<_, _>>()?)
+    }
+
+    /// Drops the pins of an owner that is gone (its images become ordinary cache again).
+    pub(crate) fn image_unpin(&self, owner: &str) -> Result<()> {
+        self.conn()
+            .execute("DELETE FROM image_pins WHERE owner = ?1", [owner])?;
+        Ok(())
     }
 
     /// Forgets an image; returns its recorded size, if it was there.

@@ -2646,6 +2646,7 @@ export component AppWindow inherits Window {
     /// The download whose Delete waits for its confirmation (-1: none).
     in-out property <int> dl-armed: -1;
     callback play-download(string, string); // account, item
+    callback open-download(string, string); // account, item: its page
     callback seerr-url(string);
     callback seerr-login(string);
     callback seerr-password(string, string);
@@ -3694,7 +3695,12 @@ export component AppWindow inherits Window {
                                         spacing: 6px;
                                         alignment: center;
                                         horizontal-stretch: 1;
-                                        Text { text: root.dl-armed == d.id ? @tr("Delete the download?") : d.title; color: Palette.text; font-size: 16px; font-weight: 700; overflow: elide; }
+                                        // The title opens its page (it works offline too).
+                                        dl-open := TouchArea {
+                                            mouse-cursor: pointer;
+                                            clicked => { root.open-download(d.account, d.item); }
+                                            Text { width: 100%; text: root.dl-armed == d.id ? @tr("Delete the download?") : d.title; color: dl-open.has-hover ? Palette.accent : Palette.text; font-size: 16px; font-weight: 700; overflow: elide; }
+                                        }
                                         Text { text: root.dl-armed == d.id ? d.title : d.status; color: Palette.muted; font-size: 12px; overflow: elide; }
                                         if !d.completed : Progress { value: d.progress; }
                                     }

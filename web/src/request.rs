@@ -875,7 +875,7 @@ mod tests {
         assert_eq!(title_href(SeerrMediaType::Tv, 12), "/request/tv/12");
         assert_eq!(saga_href(9), "/saga/9");
         assert_eq!(saga_label("Alien"), "Saga · Alien");
-        assert_eq!(saga_label("Harry Potter - Saga"), "Harry Potter - Saga");
-        assert_eq!(saga_label("Toy Story Collection"), "Toy Story Collection");
+        assert_eq!(saga_label("Harry Potter - Saga"), "Saga · Harry Potter");
+        assert_eq!(saga_label("Toy Story Collection"), "Saga · Toy Story");
     }
 }

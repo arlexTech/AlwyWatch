@@ -409,6 +409,60 @@ fn download_item_runs_and_is_available_offline() {
 }
 
 #[test]
+fn a_downloaded_title_keeps_its_page_and_pictures_for_offline() {
+    let env = Env::new();
+    let s = env.sign_in();
+    let app = env.app();
+    let acct = s.account.id.clone();
+    env.mount(Mock::given(path("/Items/i1")).respond_with(
+        ResponseTemplate::new(200).set_body_json(json!({
+            "Id": "i1", "Type": "Movie", "Name": "Arrival",
+            "ImageTags": {"Primary": "t"}, "BackdropImageTags": ["b"],
+            "MediaSources": [{"Id": "ms", "Size": 6, "Path": "/m/Arrival.mkv"}]
+        })),
+    ));
+    env.mount(
+        Mock::given(path("/Items/i1/Images/Primary"))
+            .respond_with(ResponseTemplate::new(200).set_body_bytes(b"poster".to_vec())),
+    );
+    env.mount(
+        Mock::given(path("/Items/i1/Images/Backdrop/0"))
+            .respond_with(ResponseTemplate::new(200).set_body_bytes(b"backdrop".to_vec())),
+    );
+    env.block(app.download_item(acct.clone(), "i1".into(), None))
+        .unwrap();
+    // The page is saved in the background.
+    let poster = ImageRef {
+        kind: ImageKind::Primary,
+        path: "/Items/i1/Images/Primary?tag=t".into(),
+        blurhash: None,
+    };
+    let mut saved = None;
+    for _ in 0..100 {
+        saved = app.cached_image(acct.clone(), "i1".into(), poster.clone(), 480);
+        if saved.is_some() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    assert!(saved.is_some(), "the poster is saved with the download");
+    let item = app.cached_item(acct.clone(), "i1".into()).unwrap().unwrap().item;
+    assert!(item.images.contains(&poster));
+    // Clearing the picture cache keeps a download's pictures.
+    app.clear_image_cache().unwrap();
+    // Offline (the server answers nothing): the page and its poster, at any size asked.
+    env.block(env.server.reset());
+    assert_eq!(
+        app.cached_item(acct.clone(), "i1".into()).unwrap().unwrap().item.title,
+        "Arrival"
+    );
+    let p = env
+        .block(app.image(acct.clone(), "i1".into(), poster, 200))
+        .unwrap();
+    assert_eq!(std::fs::read(p).unwrap(), b"poster");
+}
+
+#[test]
 fn keep_service_connect_list_vote_and_reminders() {
     let env = Env::new();
     let s = env.sign_in();

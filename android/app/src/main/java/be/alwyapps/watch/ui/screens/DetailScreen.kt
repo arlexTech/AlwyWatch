@@ -700,7 +700,10 @@ fun DetailScreen(
                         }
                     }
                 }
-                res.error?.let { msg -> item { ErrorBanner(msg) { res.reload() } } }
+                // Offline with the page saved (a download's): shown as usual, without an error.
+                res.error?.takeIf { item == null || res.failure !is be.alwyapps.watch.core.CoreException.Network }?.let { msg ->
+                    item { ErrorBanner(msg) { res.reload() } }
+                }
                 if (item != null) {
                     item(key = "overview") {
                         Column(

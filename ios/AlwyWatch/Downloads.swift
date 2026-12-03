@@ -521,7 +521,9 @@ struct DownloadsHomeContent: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         LazyHStack(alignment: .top, spacing: 12) {
                             ForEach(shows) { s in
-                                NavigationLink(value: Route.downloadedShow(id: s.id, title: s.title)) {
+                                // Its page (saved with the downloads, it opens offline too), else the list.
+                                let saved = !s.id.hasPrefix("title:") && ((try? model.core.cachedItem(accountId: s.downloads[0].accountId, itemId: s.id)) ?? nil) != nil
+                                NavigationLink(value: saved ? Route.detail(account: s.downloads[0].accountId, itemId: s.id) : Route.downloadedShow(id: s.id, title: s.title)) {
                                     OfflineTile(account: s.downloads[0].accountId, itemId: s.id.hasPrefix("title:") ? s.downloads[0].itemId : s.id, title: s.title, subtitle: trn("{n} episode", "{n} episodes", s.downloads.count))
                                 }
                                 .buttonStyle(.plain)
@@ -537,9 +539,16 @@ struct DownloadsHomeContent: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         LazyHStack(alignment: .top, spacing: 12) {
                             ForEach(movies) { m in
-                                OfflineTile(account: m.accountId, itemId: m.itemId, title: m.title, subtitle: m.status)
-                                    .onTapGesture { playDownload(m, model: model) }
-                                    .accessibilityAddTraits(.isButton)
+                                if ((try? model.core.cachedItem(accountId: m.accountId, itemId: m.itemId)) ?? nil) != nil {
+                                    NavigationLink(value: Route.detail(account: m.accountId, itemId: m.itemId)) {
+                                        OfflineTile(account: m.accountId, itemId: m.itemId, title: m.title, subtitle: m.status)
+                                    }
+                                    .buttonStyle(.plain)
+                                } else {
+                                    OfflineTile(account: m.accountId, itemId: m.itemId, title: m.title, subtitle: m.status)
+                                        .onTapGesture { playDownload(m, model: model) }
+                                        .accessibilityAddTraits(.isButton)
+                                }
                             }
                         }
                         .padding(.horizontal, 16)

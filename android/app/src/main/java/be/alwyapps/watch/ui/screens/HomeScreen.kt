@@ -193,10 +193,13 @@ private fun Rails(
     val core = LocalCore.current
     val nav = LocalNavigator.current
     val d = LocalDimens.current
-    // Offline, a show opens its downloaded episodes (its page needs the server).
+    // Offline, a show opens its page when it was saved with its downloads, else the list of
+    // its downloaded episodes.
     val owners = LocalOwners.current
+    val me = LocalAccount.current
     val open: (Item) -> Unit = {
-        if (offline && it.kind == ItemKind.SERIES) {
+        val acct = owners[it.id] ?: me
+        if (offline && it.kind == ItemKind.SERIES && runCatching { core.cachedItem(acct, it.id) }.getOrNull() == null) {
             nav.push(Route.DownloadedShow(it.id, it.title))
         } else {
             nav.push(Route.Detail(it.id, account = owners[it.id]))

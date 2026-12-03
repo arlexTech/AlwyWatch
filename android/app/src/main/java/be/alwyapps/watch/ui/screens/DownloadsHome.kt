@@ -422,8 +422,9 @@ fun DownloadsHome(modifier: Modifier = Modifier) {
                         val (id, title) = key
                         val show = remember(id) { cached(core, account, id) }
                         val art = show?.poster() ?: eps.firstNotNullOfOrNull { cached(core, account, it.itemId)?.poster() }
+                        // Its page (saved with the downloads, it opens offline too), else the list.
                         PosterTile(id, art, title, trn("{n} episode", "{n} episodes", eps.size)) {
-                            nav.push(Route.DownloadedShow(id, title))
+                            nav.push(if (show != null) Route.Detail(id) else Route.DownloadedShow(id, title))
                         }
                     }
                 }
@@ -439,7 +440,11 @@ fun DownloadsHome(modifier: Modifier = Modifier) {
                     items(movies, key = { it.id }) { m ->
                         val item = remember(m.itemId) { cached(core, account, m.itemId) }
                         PosterTile(m.itemId, item?.poster(), m.title, m.status()) {
-                            ctx.startActivity(PlayerActivity.intent(ctx, m.accountId, m.itemId, 0L))
+                            if (item != null) {
+                                nav.push(Route.Detail(m.itemId))
+                            } else {
+                                ctx.startActivity(PlayerActivity.intent(ctx, m.accountId, m.itemId, 0L))
+                            }
                         }
                     }
                 }

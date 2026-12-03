@@ -225,6 +225,11 @@ fn items_key(account: &str, q: &ItemQuery) -> String {
 
 /// Rounds a requested width up to a small set of buckets so the image cache gets hits across
 /// screens and densities.
+/// Who pins a download's page pictures (see `Core::keep_pages`).
+fn page_owner(account: &str, item_id: &str) -> String {
+    format!("{account}\u{1f}{item_id}")
+}
+
 pub fn bucket_width(w: u32) -> u32 {
     IMAGE_WIDTHS
         .iter()
@@ -251,6 +256,8 @@ pub struct Core {
     pub(crate) store: Arc<Store>,
     images: ImageCache,
     image_permits: Semaphore,
+    /// One run of `keep_pages` at a time.
+    page_keeper: tokio::sync::Mutex<()>,
     servers: RwLock<HashMap<String, Arc<AnyServer>>>,
     playback: Mutex<HashMap<String, (Instant, PlaybackInfo)>>,
     /// New device: transfer keys waiting for their bundle, by handle.
@@ -596,13 +603,186 @@ impl Core {
         for h in &req.headers {
             r = r.header(&h.name, &h.value);
         }
-        let bytes = net::send(r)
+        let fetched = async { net::send(r).await?.bytes().await.map_err(net::Error::from) }.await;
+        match fetched {
+            Ok(bytes) => {
+                let path = self.images.put(&cache_key, &bytes)?;
+                Ok(path.to_string_lossy().into_owned())
+            }
+            // Offline: the same picture at another size (a download's page keeps one).
+            Err(e) => self
+                .any_size_cached(account, item_id, image)
+                .ok_or_else(|| e.into()),
+        }
+    }
+
+    /// The cache key of an image at one of the widths the cache keeps.
+    fn image_key(
+        &self,
+        account: &str,
+        item_id: &str,
+        image: &ImageRef,
+        width: u32,
+    ) -> Result<String> {
+        let req = self
+            .server(account)?
+            .image_request(item_id, image, bucket_width(width));
+        Ok(format!("{account}\u{1f}{}", req.url))
+    }
+
+    /// The picture at any width it is cached at, largest first.
+    fn any_size_cached(&self, account: &str, item_id: &str, image: &ImageRef) -> Option<String> {
+        IMAGE_WIDTHS
+            .iter()
+            .rev()
+            .find_map(|w| {
+                let k = self.image_key(account, item_id, image, *w).ok()?;
+                self.images.get(&k).ok().flatten()
+            })
+            .map(|p| p.to_string_lossy().into_owned())
+    }
+
+    /// A public picture (cast photos, Seerr posters), downloaded at most once.
+    async fn remote_image(&self, url: &str) -> Result<String> {
+        let key = format!("url\u{1f}{url}");
+        if let Some(p) = self.images.get(&key)? {
+            return Ok(p.to_string_lossy().into_owned());
+        }
+        let _permit = self
+            .image_permits
+            .acquire()
+            .await
+            .map_err(|e| CoreError::Internal {
+                detail: e.to_string(),
+            })?;
+        let bytes = net::send(self.http.get(url))
             .await?
             .bytes()
             .await
             .map_err(net::Error::from)?;
-        let path = self.images.put(&cache_key, &bytes)?;
-        Ok(path.to_string_lossy().into_owned())
+        Ok(self
+            .images
+            .put(&key, &bytes)?
+            .to_string_lossy()
+            .into_owned())
+    }
+
+    /// Saves the pages of this device's downloads so they open offline like any page: the
+    /// title's details, its cast, its show, seasons and episode lists, and their pictures
+    /// (pinned: the image cache never evicts them while the download is there). Pages already
+    /// saved are skipped; the pins of removed downloads are released. Offline, it stops and
+    /// the next run carries on.
+    pub(crate) async fn keep_pages(self: Arc<Self>) {
+        let Ok(_one) = self.page_keeper.try_lock() else {
+            return;
+        };
+        let Ok(list) = self.downloads.list() else {
+            return;
+        };
+        let live: std::collections::HashSet<String> = list
+            .iter()
+            .map(|d| page_owner(&d.account_id, &d.item_id))
+            .collect();
+        let _ = self.images.keep_owners(&live);
+        let saved: std::collections::HashSet<String> = self
+            .images
+            .pin_owners()
+            .unwrap_or_default()
+            .into_iter()
+            .collect();
+        for d in list {
+            let owner = page_owner(&d.account_id, &d.item_id);
+            // Another profile's account isn't signed in here: its own app saves it.
+            if saved.contains(&owner) || self.server(&d.account_id).is_err() {
+                continue;
+            }
+            // Offline: the next run carries on. Anything else (a title gone from the
+            // server): the others still get saved.
+            if let Err(CoreError::Network { .. }) =
+                self.keep_page(&owner, &d.account_id, &d.item_id).await
+            {
+                return;
+            }
+        }
+    }
+
+    async fn keep_page(&self, owner: &str, account: &str, item_id: &str) -> Result<()> {
+        let item: Item = self
+            .swr_offline(&key(account, &["item", item_id]), TTL_DETAIL, || async {
+                Ok(self.server(account)?.item(item_id).await?)
+            })
+            .await?;
+        self.keep_pictures(owner, account, &item).await?;
+        if let Some(series) = item.series_id.clone() {
+            let show: Item = self
+                .swr_offline(&key(account, &["item", &series]), TTL_DETAIL, || async {
+                    Ok(self.server(account)?.item(&series).await?)
+                })
+                .await?;
+            self.keep_pictures(owner, account, &show).await?;
+            let seasons: Vec<Item> = self
+                .swr_offline(&key(account, &["seasons", &series]), TTL_DETAIL, || async {
+                    Ok(self.server(account)?.seasons(&series).await?)
+                })
+                .await?;
+            for s in &seasons {
+                self.episodes_offline(account, &series, &s.id).await?;
+                if let Some(poster) = s.images.iter().find(|i| i.kind == ImageKind::Primary) {
+                    self.keep_picture(owner, account, &s.id, poster).await?;
+                }
+            }
+        }
+        // Saved: the mark that skips it next time (no picture has this key).
+        self.images.pin(owner, &format!("page\u{1f}{owner}"))?;
+        Ok(())
+    }
+
+    /// The pictures of a title's page (poster, backdrop, logo, still) and its cast's photos.
+    async fn keep_pictures(&self, owner: &str, account: &str, item: &Item) -> Result<()> {
+        for image in &item.images {
+            self.keep_picture(owner, account, &item.id, image).await?;
+        }
+        let people: Vec<Person> = self
+            .swr_offline(&key(account, &["people", &item.id]), TTL_PEOPLE, || async {
+                Ok(self.server(account)?.people(&item.id).await?)
+            })
+            .await
+            .unwrap_or_default();
+        for url in people
+            .iter()
+            .filter_map(|p| p.photo_url.as_deref())
+            .take(20)
+        {
+            // A missing photo (gone from TMDB) doesn't stop the page from being saved.
+            if self.remote_image(url).await.is_ok() {
+                self.images.pin(owner, &format!("url\u{1f}{url}"))?;
+            }
+        }
+        Ok(())
+    }
+
+    async fn keep_picture(
+        &self,
+        owner: &str,
+        account: &str,
+        item_id: &str,
+        image: &ImageRef,
+    ) -> Result<()> {
+        // Big enough for where the page shows it; offline, any size stands in for another.
+        let width = match image.kind {
+            ImageKind::Backdrop => 1080,
+            ImageKind::Logo => 720,
+            _ => 480,
+        };
+        match self.image(account, item_id, image, width).await {
+            Ok(_) => self
+                .images
+                .pin(owner, &self.image_key(account, item_id, image, width)?)?,
+            // Offline: try again later. A picture the server no longer has: the page without it.
+            Err(e @ CoreError::Network { .. }) => return Err(e),
+            Err(_) => {}
+        }
+        Ok(())
     }
 
     fn cached_image(
@@ -612,9 +792,7 @@ impl Core {
         image: &ImageRef,
         width: u32,
     ) -> Option<String> {
-        let srv = self.server(account).ok()?;
-        let req = srv.image_request(item_id, image, bucket_width(width));
-        let cache_key = format!("{account}\u{1f}{}", req.url);
+        let cache_key = self.image_key(account, item_id, image, width).ok()?;
         self.images
             .get(&cache_key)
             .ok()
@@ -1116,6 +1294,7 @@ impl AlwyWatch {
                 store,
                 images,
                 image_permits: Semaphore::new(6),
+                page_keeper: tokio::sync::Mutex::new(()),
                 servers: RwLock::new(HashMap::new()),
                 playback: Mutex::new(HashMap::new()),
                 snapshots: Mutex::new(HashMap::new()),
@@ -1942,6 +2121,7 @@ impl AlwyWatch {
         let rule = rule.unwrap_or_else(|| self.default_delete_rule());
         self.run(|c| async move {
             let id = c.enqueue_item(&account_id, &item_id, None, rule).await?;
+            tokio::spawn(c.clone().keep_pages());
             c.downloads.get(id).map_err(dl_err)
         })
         .await
@@ -1961,7 +2141,9 @@ impl AlwyWatch {
                 .server(&account_id)?
                 .episodes(&series_id, &season_id)
                 .await?;
-            c.enqueue_all(&account_id, eps, rule).await
+            let n = c.enqueue_all(&account_id, eps, rule).await?;
+            tokio::spawn(c.clone().keep_pages());
+            Ok(n)
         })
         .await
     }
@@ -1976,7 +2158,9 @@ impl AlwyWatch {
         let rule = rule.unwrap_or_else(|| self.default_delete_rule());
         self.run(|c| async move {
             let eps = c.all_episodes(&account_id, &series_id).await?;
-            c.enqueue_all(&account_id, eps, rule).await
+            let n = c.enqueue_all(&account_id, eps, rule).await?;
+            tokio::spawn(c.clone().keep_pages());
+            Ok(n)
         })
         .await
     }
@@ -2074,6 +2258,7 @@ impl AlwyWatch {
             c.downloads
                 .apply_rules(unix_now(), &c.profile)
                 .map_err(dl_err)?;
+            tokio::spawn(c.clone().keep_pages());
             Ok(queued)
         })
         .await
@@ -2748,26 +2933,8 @@ impl AlwyWatch {
 
     /// Local file for an arbitrary public image URL (Seerr/TMDB posters), cached like the rest.
     pub async fn remote_image(&self, url: String) -> Result<String> {
-        self.run(|c| async move {
-            let key = format!("url\u{1f}{url}");
-            if let Some(p) = c.images.get(&key)? {
-                return Ok(p.to_string_lossy().into_owned());
-            }
-            let _permit = c
-                .image_permits
-                .acquire()
-                .await
-                .map_err(|e| CoreError::Internal {
-                    detail: e.to_string(),
-                })?;
-            let bytes = net::send(c.http.get(&url))
-                .await?
-                .bytes()
-                .await
-                .map_err(net::Error::from)?;
-            Ok(c.images.put(&key, &bytes)?.to_string_lossy().into_owned())
-        })
-        .await
+        self.run(|c| async move { c.remote_image(&url).await })
+            .await
     }
 
     pub fn cached_remote_image(&self, url: String) -> Option<String> {

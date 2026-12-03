@@ -3664,6 +3664,7 @@ impl App {
             st.episodes_model.set_vec(vec![]);
         }
         self.ui().set_seasons(ModelRc::default());
+        let saved = matches!(self.core.cached_item(account.clone(), id.clone()), Ok(Some(_)));
         match self.core.cached_item(account.clone(), id.clone()) {
             Ok(Some(r)) => self.render_detail(&r.item),
             _ => {
@@ -3691,10 +3692,39 @@ impl App {
             }
             match r {
                 Ok(r) => this.render_detail(&r.item),
+                // Offline with the page saved (a download's): shown as usual, no error.
+                Err(CoreError::Network { .. }) if saved => {}
                 Err(e) => this.set_error(Some(e)),
             }
         })
         .ok();
+    }
+
+    /// A download's page: the movie's, or its show's on the episode's season (saved with the
+    /// download, it opens offline too).
+    fn open_download(self: &Rc<Self>, account: String, item: String) {
+        let cached = self
+            .core
+            .cached_item(account.clone(), item.clone())
+            .ok()
+            .flatten()
+            .map(|r| r.item);
+        let mut st = self.state.borrow_mut();
+        st.owners.insert(item.clone(), account.clone());
+        let route = match cached {
+            Some(Item {
+                series_id: Some(series),
+                season_id,
+                ..
+            }) => {
+                st.owners.insert(series.clone(), account);
+                st.pending_season = season_id.map(|s| (series.clone(), s));
+                Route::Detail(series)
+            }
+            _ => Route::Detail(item),
+        };
+        drop(st);
+        self.navigate(route);
     }
 
     fn render_seasons(self: &Rc<Self>, seasons: &[Item]) {
@@ -6968,6 +6998,8 @@ impl App {
             };
             a.refresh_downloads();
         });
+        on!(on_open_download, |a, account, item| a
+            .open_download(account.into(), item.into()));
         on!(on_play_download, |a, account, item| a.play_for(
             account.into(),
             item.into(),
@@ -7481,8 +7513,9 @@ mod keep_panel_tests {
         // Noon UTC: the same day in nearly every time zone.
         assert!(medium_date(1_795_392_000 + 43_200).ends_with(" 2026"));
         assert_eq!(saga_label("Alien"), "Saga · Alien");
-        assert_eq!(saga_label("Very Bad Trip - Saga"), "Very Bad Trip - Saga");
-        assert_eq!(saga_label("Star Wars Collection"), "Star Wars Collection");
+        // Without the "Saga" or "Collection" the name may carry.
+        assert_eq!(saga_label("Very Bad Trip - Saga"), "Saga · Very Bad Trip");
+        assert_eq!(saga_label("Star Wars Collection"), "Saga · Star Wars");
     }
 
     #[test]
