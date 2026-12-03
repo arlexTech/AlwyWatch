@@ -569,6 +569,65 @@ fn download_item_runs_and_is_available_offline() {
 }
 
 #[test]
+fn offline_a_library_lists_what_was_downloaded_from_it() {
+    let env = Env::new();
+    let s = env.sign_in();
+    let app = env.app();
+    let acct = s.account.id.clone();
+    env.mount(Mock::given(path("/Items/i1")).respond_with(
+        ResponseTemplate::new(200).set_body_json(json!({
+            "Id": "i1", "Type": "Movie", "Name": "Arrival",
+            "MediaSources": [{"Id": "ms", "Size": 6, "Path": "/m/Arrival.mkv"}]
+        })),
+    ));
+    env.mount(Mock::given(path("/Items/i1/Ancestors")).respond_with(
+        ResponseTemplate::new(200).set_body_json(json!([
+            {"Id": "folder", "Type": "Folder"},
+            {"Id": "films", "Type": "CollectionFolder"},
+            {"Id": "root", "Type": "UserRootFolder"}
+        ])),
+    ));
+    env.mount(
+        Mock::given(path("/Items/i1/Download")).respond_with(
+            ResponseTemplate::new(200)
+                .insert_header("etag", "\"x\"")
+                .set_body_bytes(b"movie!".to_vec()),
+        ),
+    );
+    env.block(app.download_item(acct.clone(), "i1".into(), None))
+        .unwrap();
+    assert_eq!(env.block(app.run_downloads()).unwrap(), 1);
+    let query = |lib: &str| ItemQuery {
+        library_id: Some(lib.into()),
+        start: 0,
+        limit: 50,
+        sort_by: SortBy::Title,
+        descending: false,
+        unplayed_only: false,
+        search: None,
+        genre_id: None,
+        collection_id: None,
+    };
+    // Filed under its library in the background, with its page.
+    let mut listed = vec![];
+    for _ in 0..100 {
+        listed = app
+            .downloaded_items(acct.clone(), query("films"))
+            .unwrap()
+            .page
+            .items;
+        if !listed.is_empty() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    assert_eq!(listed.len(), 1);
+    assert_eq!(listed[0].title, "Arrival");
+    let elsewhere = app.downloaded_items(acct, query("other")).unwrap();
+    assert!(elsewhere.page.items.is_empty());
+}
+
+#[test]
 fn a_downloaded_title_keeps_its_page_and_pictures_for_offline() {
     let env = Env::new();
     let s = env.sign_in();

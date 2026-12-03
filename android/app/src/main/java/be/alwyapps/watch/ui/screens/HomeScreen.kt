@@ -186,6 +186,14 @@ private fun mergeHomes(homes: List<Pair<String, Home>>): Pair<Home, Map<String, 
     return m.home to m.owners
 }
 
+/**
+ * Accounts shown from downloads only (downloads mode, or their server doesn't answer): their
+ * library pages list only what is on the phone. Set by the home.
+ */
+object DownloadsOnly {
+    var accounts by mutableStateOf(emptySet<String>())
+}
+
 @Composable
 private fun Rails(
     h: Home,
@@ -277,12 +285,7 @@ private fun Rails(
                 ).mapNotNull { servers[it] }
                     .joinToString(" · ")
                     .takeIf { !d.isTv && it.isNotEmpty() },
-            onSeeAll =
-                if (off(rail.library.id)) {
-                    null
-                } else {
-                    { nav.push(Route.Library(rail.library.id, rail.library.title, owners[rail.library.id], recent = true)) }
-                },
+            onSeeAll = { nav.push(Route.Library(rail.library.id, rail.library.title, owners[rail.library.id], recent = true)) },
             labels = remember(notes) { notes.mapValues { it.value.label } },
         )
     }
@@ -322,12 +325,29 @@ private fun PhoneHome(
         val runningPct = if (runningTotal > 0) (running.sumOf { it.downloaded.toLong() } * 100 / runningTotal).toInt() else null
         // Downloads mode, or servers that don't answer: from those, only what is downloaded.
         val off = if (offline) shownAccounts else unreachable
+        androidx.compose.runtime.SideEffect { DownloadsOnly.accounts = off }
         val offlineResult =
             if (off.isNotEmpty() && h != null) {
                 remember(h, off, completed.map { it.accountId to it.itemId }) {
-                    offlineHome(h, completed, off, { id -> owners[id] ?: account }) { acct, id ->
-                        runCatching { core.cachedItem(acct, id)?.item }.getOrNull()
-                    }
+                    offlineHome(h, completed, off, { id -> owners[id] ?: account }, { acct, lib ->
+                        runCatching {
+                            core
+                                .downloadedItems(
+                                    acct,
+                                    be.alwyapps.watch.core.media.ItemQuery(
+                                        lib,
+                                        0u,
+                                        20u,
+                                        be.alwyapps.watch.core.media.SortBy.DATE_ADDED,
+                                        true,
+                                        unplayedOnly = false,
+                                        search = null,
+                                        genreId = null,
+                                        collectionId = null,
+                                    ),
+                                ).page.items
+                        }.getOrDefault(emptyList())
+                    })
                 }
             } else {
                 null
@@ -364,7 +384,8 @@ private fun PhoneHome(
                 if (h == null) {
                     if (off.isEmpty()) items(3) { SkeletonRail() }
                 } else {
-                    val libraries = h.libraries.filter { it.kind != LibraryKind.OTHER && (owners[it.id] ?: account) !in off }
+                    // Offline too: their pages list what is on the phone.
+                    val libraries = h.libraries.filter { it.kind != LibraryKind.OTHER }
                     if (libraries.isNotEmpty()) {
                         item(key = "libraries") {
                             LazyRow(
@@ -409,40 +430,27 @@ private fun offlineHome(
     completed: List<Download>,
     off: Set<String>,
     ownerOf: (String) -> String,
-    cached: (account: String, id: String) -> Item?,
+    downloaded: (account: String, library: String) -> List<Item>,
 ): Pair<Home, Map<String, String>> {
     val owners = mutableMapOf<String, String>()
-    val done = completed.filter { it.accountId in off }
-    val ids = done.map { it.itemId }.toSet()
-    // Every server's downloads, each looked up with its own account.
-    val items = done.mapNotNull { d -> cached(d.accountId, d.itemId)?.also { owners[it.id] = d.accountId } }
-    val movies = items.filter { it.kind == ItemKind.MOVIE }.distinctBy { it.sameAs() }
-    // Shows: from the download's metadata, or (older downloads) its cached episode.
-    val seriesIds =
-        (done.mapNotNull { d -> d.episode?.let { it.seriesId to d.accountId } } + items.mapNotNull { i -> i.seriesId?.let { it to owners.getValue(i.id) } })
-            .distinctBy { it.first }
-    val shows =
-        seriesIds
-            .mapNotNull { (sid, acct) ->
-                (cached(acct, sid) ?: items.firstOrNull { it.seriesId == sid }?.showFor())?.also { owners[it.id] = acct }
-            }.distinctBy { it.sameAs() }
-    // One library per kind gets them (downloads don't know their library).
-    val used = mutableSetOf<LibraryKind>()
+    val ids = completed.filter { it.accountId in off }.map { it.itemId }.toSet()
+    // Each library's downloaded movies and shows, newest download first (as on the server).
+    val rail = { lib: be.alwyapps.watch.core.media.MediaLibrary ->
+        val acct = ownerOf(lib.id)
+        downloaded(acct, lib.id).also { items -> items.forEach { owners[it.id] = acct } }
+    }
     val latest =
-        h.latest.map { rail ->
-            if (ownerOf(rail.library.id) !in off) return@map rail
-            val kind = rail.library.kind
-            val items =
-                when {
-                    !used.add(kind) -> emptyList()
-                    kind == LibraryKind.MOVIES -> movies
-                    kind == LibraryKind.SHOWS -> shows
-                    else -> emptyList()
-                }
-            rail.copy(items = items, notes = emptyList())
-        }
+        h.latest.map { r -> if (ownerOf(r.library.id) !in off) r else r.copy(items = rail(r.library), notes = emptyList()) }
+    // Libraries without a "Recently added" row on the server's home get one with their downloads.
+    val more =
+        h.libraries
+            .filter { l -> l.kind != LibraryKind.OTHER && ownerOf(l.id) in off && latest.none { it.library.id == l.id } }
+            .map { l ->
+                be.alwyapps.watch.core
+                    .LibraryRail(l, rail(l), emptyList())
+            }
     val continueWatching = h.continueWatching.filter { ownerOf(it.id) !in off || it.id in ids }
-    return h.copy(continueWatching = continueWatching, latest = latest) to owners
+    return h.copy(continueWatching = continueWatching, latest = latest + more) to owners
 }
 
 /** Plex-style bar: the name on the left; search, downloads and you (settings) on the right. */

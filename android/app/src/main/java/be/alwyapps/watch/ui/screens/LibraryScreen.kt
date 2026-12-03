@@ -61,6 +61,8 @@ private class Pager(
     private val genreId: String? = null,
     private val collectionId: String? = null,
     private val unplayedOnly: Boolean = false,
+    /** The server doesn't answer (or downloads mode): only what is on the phone. */
+    private val downloadsOnly: Boolean = false,
 ) {
     val items = mutableStateListOf<Item>()
     var total by mutableIntStateOf(-1)
@@ -82,6 +84,10 @@ private class Pager(
 
     /** Synchronously fills every page we already have on disk, so the grid appears complete. */
     fun loadCached() {
+        if (downloadsOnly) {
+            downloaded()
+            return
+        }
         var start = 0
         while (true) {
             val page = runCatching { core.cachedItems(account, query(start)) }.getOrNull()?.page ?: break
@@ -92,11 +98,22 @@ private class Pager(
         }
     }
 
-    suspend fun refreshFirst() = load(0, replace = true)
+    suspend fun refreshFirst() = if (downloadsOnly) downloaded() else load(0, replace = true)
+
+    /** Everything downloaded from this library at once (local, a handful of titles). */
+    private fun downloaded() {
+        val page =
+            runCatching {
+                core.downloadedItems(account, query(0).copy(limit = 10_000u)).page
+            }.getOrNull() ?: return
+        items.clear()
+        items.addAll(page.items)
+        total = page.total.toInt()
+    }
 
     /** The A–Z bar: every page up to [index] (fetched together), so the grid can go there. */
     suspend fun loadUntil(index: Int) {
-        if (index < items.size) return
+        if (downloadsOnly || index < items.size) return
         val starts = (items.size until index + 1 step PAGE).toList()
         val pages =
             kotlinx.coroutines.coroutineScope {
@@ -111,7 +128,7 @@ private class Pager(
     }
 
     suspend fun loadMoreIfNeeded(lastVisible: Int) {
-        if (loading || error != null) return
+        if (downloadsOnly || loading || error != null) return
         if (total >= 0 && items.size >= total) return
         if (lastVisible >= items.size - PAGE / 2) load(items.size, replace = false)
     }
@@ -175,6 +192,8 @@ fun LibraryScreen(
     val core = LocalCore.current
     val account = LocalAccount.current
     val d = LocalDimens.current
+    // Server out of reach (or downloads mode): only its Library tab, listing what is downloaded.
+    val downloadsOnly = account in DownloadsOnly.accounts
     // "See all" of Recently added has its own: Back from it finds the library's tab as it was.
     val tabKey = "ui.libtab.$account.$id" + if (recent) ".recent" else ""
     // Opened anew (menu, home): Recommended, focus on it. Back from a title or a category:
@@ -210,8 +229,9 @@ fun LibraryScreen(
                         .focusRoomPadding(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(LibTab.entries.size) { i ->
-                    val t = LibTab.entries[i]
+                val tabs = if (downloadsOnly) listOf(LibTab.BROWSE) else LibTab.entries
+                items(tabs.size) { i ->
+                    val t = tabs[i]
                     // Selected = accent fill, focused = white outline (they looked alike); OK switches.
                     be.alwyapps.watch.ui.TextTab(t.label(), tab == t, {
                         tab = t
@@ -222,7 +242,7 @@ fun LibraryScreen(
                 }
             }
         }
-        when (tab) {
+        when (if (downloadsOnly) LibTab.BROWSE else tab) {
             LibTab.RECOMMENDED -> Recommended(id, title)
             LibTab.BROWSE -> LibraryGrid(id, title, null, null, header = false, initialSort = if (recent) SortBy.DATE_ADDED else SortBy.TITLE)
             LibTab.COLLECTIONS -> Collections(id)
@@ -521,10 +541,11 @@ fun LibraryGrid(
         mutableStateOf(saved ?: initialSort)
     }
     val sortable = collectionId == null
+    val downloadsOnly = account in DownloadsOnly.accounts
     // Browse of the whole library: Movies, or its sagas in their place (Jellyfin's TMDB
     // collections; Plex has none, the switch hides). Kept for Back like the sort.
     val sagaKey = "ui.libsagas.$account.$id"
-    val whole = genreId == null && collectionId == null
+    val whole = genreId == null && collectionId == null && !downloadsOnly
     var sagas by remember {
         val back = LibraryTabs.sagas == id
         if (back) LibraryTabs.sagas = null
@@ -552,10 +573,10 @@ fun LibraryGrid(
             .map { it.copy(title = core.sagaName(it.title)) }
             .sortedBy { it.title.lowercase() }
     val pager =
-        remember(id, sort, genreId, collectionId, unwatched) {
-            Pager(core, account, id, sort, descending = sort != SortBy.TITLE, genreId, collectionId, unwatched).apply { loadCached() }
+        remember(id, sort, genreId, collectionId, unwatched, downloadsOnly) {
+            Pager(core, account, id, sort, descending = sort != SortBy.TITLE, genreId, collectionId, unwatched, downloadsOnly).apply { loadCached() }
         }
-    val key = "lib.$account.$id.$sort.${genreId.orEmpty()}.${collectionId.orEmpty()}.$sagas.$unwatched"
+    val key = "lib.$account.$id.$sort.${genreId.orEmpty()}.${collectionId.orEmpty()}.$sagas.$unwatched" + if (downloadsOnly) ".dl" else ""
     val saved = remember(key) { core.getSetting("ui.scroll.$key")?.toIntOrNull() ?: 0 }
     val grid = androidx.compose.runtime.key(key) { rememberLazyGridState(saved) }
     DisposableEffect(key) { onDispose { runCatching { core.setSetting("ui.scroll.$key", grid.firstVisibleItemIndex.toString()) } } }
@@ -585,6 +606,8 @@ fun LibraryGrid(
             val index =
                 if (sagas) {
                     allSagas.indexOfFirst { letterOf(it.title) >= letter }.takeIf { it >= 0 } ?: allSagas.size
+                } else if (downloadsOnly) {
+                    pager.items.indexOfFirst { letterOf(it.sortTitle ?: it.title) >= letter }.takeIf { it >= 0 } ?: pager.items.size
                 } else {
                     val q = pager.query(0)
                     val at = runCatching { core.letterIndex(account, q, letter) }.getOrNull()?.toInt() ?: return@launch
@@ -719,7 +742,17 @@ fun LibraryGrid(
                     PosterCard(
                         item,
                         d.posterWidth,
-                        onClick = { nav.push(Route.Detail(item.id, account = account)) },
+                        onClick = {
+                            // Offline, a show whose page wasn't saved: its downloaded episodes.
+                            if (downloadsOnly &&
+                                item.kind == be.alwyapps.watch.core.media.ItemKind.SERIES &&
+                                runCatching { core.cachedItem(account, item.id) }.getOrNull() == null
+                            ) {
+                                nav.push(Route.DownloadedShow(item.id, item.title))
+                            } else {
+                                nav.push(Route.Detail(item.id, account = account))
+                            }
+                        },
                         cardModifier =
                             Modifier
                                 .rememberFocus(memory, "lib|${item.id}", default = header && i == 0)

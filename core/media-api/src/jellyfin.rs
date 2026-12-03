@@ -1038,6 +1038,22 @@ impl MediaServer for JellyfinClient {
         Ok(self.convert(d))
     }
 
+    async fn library_of(&self, id: &str) -> Result<Option<String>> {
+        // Its folders up to the root; the library is the "CollectionFolder" among them.
+        let up: Vec<BaseItemDto> = net::send_json_strict(
+            self.req(
+                Method::GET,
+                &format!("/Items/{}/Ancestors", net::percent_encode(id)),
+            )
+            .query(&[("userId", self.uid())]),
+        )
+        .await?;
+        Ok(up
+            .into_iter()
+            .find(|a| a.kind.as_deref() == Some("CollectionFolder"))
+            .map(|a| a.id))
+    }
+
     async fn seasons(&self, series_id: &str) -> Result<Vec<Item>> {
         let path = format!("/Shows/{}/Seasons", net::percent_encode(series_id));
         Ok(self.convert_all(self.query(&path, &self.list_params()).await?.items))

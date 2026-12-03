@@ -148,6 +148,8 @@ pub trait MediaServer: Send + Sync {
     fn genres(&self, library_id: &str) -> impl Future<Output = Result<Vec<Genre>>> + MaybeSend;
     /// Collections (Jellyfin box sets, Plex collections) of a library.
     fn collections(&self, library_id: &str) -> impl Future<Output = Result<Vec<Item>>> + MaybeSend;
+    /// The library a movie or show is in (an id from `libraries`), when the server says.
+    fn library_of(&self, id: &str) -> impl Future<Output = Result<Option<String>>> + MaybeSend;
     /// The A–Z bar: where the titles starting with `letter` (A–Z, or '#' for the rest) begin
     /// in `query`'s list sorted by title, its genre and filters applied. None: the server
     /// can't say (a collection on Plex).
@@ -326,6 +328,9 @@ impl MediaServer for AnyServer {
     }
     async fn collections(&self, library_id: &str) -> Result<Vec<Item>> {
         dispatch!(self, c => c.collections(library_id).await)
+    }
+    async fn library_of(&self, id: &str) -> Result<Option<String>> {
+        dispatch!(self, c => c.library_of(id).await)
     }
     async fn letter_index(&self, query: &ItemQuery, letter: char) -> Result<Option<u32>> {
         dispatch!(self, c => c.letter_index(query, letter).await)

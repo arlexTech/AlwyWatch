@@ -383,6 +383,9 @@ struct MediaContainer {
     directory: Vec<DirectoryDto>,
     #[serde(rename = "Hub")]
     hub: Vec<HubDto>,
+    /// The library of a title's metadata (a number in JSON).
+    #[serde(rename = "librarySectionID")]
+    library_section_id: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -1212,6 +1215,19 @@ impl MediaServer for PlexClient {
             .next()
             .map(convert_item)
             .ok_or(Error::NotFound)
+    }
+
+    async fn library_of(&self, id: &str) -> Result<Option<String>> {
+        let mc = self
+            .get(
+                &format!("/library/metadata/{}", net::percent_encode(id)),
+                &[],
+            )
+            .await?;
+        Ok(mc.library_section_id.map(|v| match v {
+            serde_json::Value::String(s) => s,
+            v => v.to_string(),
+        }))
     }
 
     async fn seasons(&self, series_id: &str) -> Result<Vec<Item>> {

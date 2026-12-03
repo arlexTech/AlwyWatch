@@ -695,7 +695,23 @@ impl Core {
         for d in list {
             let owner = page_owner(&d.account_id, &d.item_id);
             // Another profile's account isn't signed in here: its own app saves it.
-            if saved.contains(&owner) || self.server(&d.account_id).is_err() {
+            let Ok(srv) = self.server(&d.account_id) else {
+                continue;
+            };
+            // Its library, to file it there offline (downloads saved before this too).
+            let top = downloaded_top(&d);
+            let lk = key(&d.account_id, &["library_of", &top]);
+            if self.store.cache_get::<String>(&lk).ok().flatten().is_none() {
+                match srv.library_of(&top).await {
+                    Ok(Some(lib)) => {
+                        let _ = self.store.cache_put(&lk, &lib);
+                    }
+                    Ok(None) => {}
+                    Err(e) if e.is_transient() => return,
+                    Err(_) => {}
+                }
+            }
+            if saved.contains(&owner) {
                 continue;
             }
             // Offline: the next run carries on. Anything else (a title gone from the
@@ -1737,6 +1753,133 @@ impl AlwyWatch {
     }
 
     // ----- libraries and items --------------------------------------------------------------
+
+    /// Offline browsing: the downloaded movies and shows of `query.library_id` (every library
+    /// when none), only what is on this device, sorted and filtered like the server's list
+    /// (title search and unwatched; a genre or collection lists nothing).
+    pub fn downloaded_items(&self, account_id: String, query: ItemQuery) -> Result<PageResult> {
+        let c = &self.core;
+        let libraries = c
+            .store
+            .cache_get::<Home>(&key(&account_id, &["home"]))?
+            .map(|h| h.value.libraries)
+            .unwrap_or_default();
+        let mut found: Vec<(Item, i64)> = Vec::new();
+        let downloads = c.downloads.list().map_err(internal)?;
+        for d in downloads.iter().filter(|d| {
+            d.account_id == account_id && d.state == downloads::DownloadState::Completed
+        }) {
+            let top = downloaded_top(d);
+            let added = d.completed_at.unwrap_or(d.created_at);
+            if let Some(f) = found.iter_mut().find(|(i, _)| i.id == top) {
+                f.1 = f.1.max(added);
+                continue;
+            }
+            let cached = |id: &str| {
+                c.store
+                    .cache_get::<Item>(&key(&account_id, &["item", id]))
+                    .ok()
+                    .flatten()
+                    .map(|c| c.value)
+            };
+            let item = cached(&top).or_else(|| {
+                // A show whose page wasn't saved: from its episode.
+                let ep = cached(&d.item_id)?;
+                let series = d.episode.as_ref();
+                let mut show = ep;
+                show.id = top.clone();
+                show.kind = ItemKind::Series;
+                show.title = series
+                    .map(|e| e.series_title.clone())
+                    .or(show.series_title.clone())
+                    .unwrap_or(show.title);
+                show.images = show
+                    .images
+                    .into_iter()
+                    .filter(|i| i.kind == ImageKind::SeriesPrimary)
+                    .map(|i| ImageRef {
+                        kind: ImageKind::Primary,
+                        ..i
+                    })
+                    .collect();
+                Some(show)
+            });
+            let Some(item) = item else { continue };
+            if let Some(lib) = &query.library_id {
+                let filed = c
+                    .store
+                    .cache_get::<String>(&key(&account_id, &["library_of", &top]))?
+                    .map(|v| v.value);
+                let here = match filed {
+                    Some(f) => &f == lib,
+                    // Not known (yet): the first library of its kind.
+                    None => {
+                        let kind = if item.kind == ItemKind::Series {
+                            LibraryKind::Shows
+                        } else {
+                            LibraryKind::Movies
+                        };
+                        libraries.iter().find(|l| l.kind == kind).map(|l| &l.id) == Some(lib)
+                    }
+                };
+                if !here {
+                    continue;
+                }
+            }
+            found.push((item, added));
+        }
+        if query.genre_id.is_some() || query.collection_id.is_some() {
+            found.clear();
+        }
+        if query.unplayed_only {
+            found.retain(|(i, _)| !i.user.played);
+        }
+        if let Some(q) = query
+            .search
+            .as_deref()
+            .map(str::to_lowercase)
+            .filter(|q| !q.is_empty())
+        {
+            found.retain(|(i, _)| i.title.to_lowercase().contains(&q));
+        }
+        let title = |i: &Item| {
+            i.sort_title
+                .clone()
+                .unwrap_or_else(|| i.title.clone())
+                .to_lowercase()
+        };
+        match query.sort_by {
+            SortBy::DateAdded => found.sort_by_key(|(_, at)| *at),
+            SortBy::ReleaseDate => found.sort_by(|(a, _), (b, _)| {
+                (a.premiere_date.clone(), a.year).cmp(&(b.premiere_date.clone(), b.year))
+            }),
+            SortBy::Rating => found.sort_by(|(a, _), (b, _)| {
+                a.community_rating
+                    .unwrap_or(0.0)
+                    .total_cmp(&b.community_rating.unwrap_or(0.0))
+            }),
+            SortBy::LastPlayed => found.sort_by_key(|(i, _)| i.user.last_played_at.unwrap_or(0)),
+            SortBy::Title | SortBy::Random => found.sort_by_key(|(i, _)| title(i)),
+        }
+        if query.descending {
+            found.reverse();
+        }
+        let total = found.len() as u32;
+        let items = found
+            .into_iter()
+            .map(|(i, _)| i)
+            .skip(query.start as usize)
+            .take(query.limit.max(1) as usize)
+            .collect();
+        Ok(PageResult {
+            page: Page {
+                items,
+                start: query.start,
+                total,
+            },
+            fetched_at: unix_now(),
+        })
+    }
 
     pub fn cached_items(&self, account_id: String, query: ItemQuery) -> Result<Option<PageResult>> {
         Ok(self
@@ -3982,6 +4125,14 @@ pub(crate) fn hidden_key(account: &str, item_id: &str) -> String {
 /// the item as shown, `last_played_at` saying when.
 pub(crate) fn kept_key(account: &str, item_id: &str) -> String {
     format!("kept.{account}.{item_id}")
+}
+
+/// The movie, or the show of an episode, a download is filed under.
+fn downloaded_top(d: &downloads::Download) -> String {
+    d.episode
+        .as_ref()
+        .map(|e| e.series_id.clone())
+        .unwrap_or_else(|| d.item_id.clone())
 }
 
 fn watched_key(account: &str, item_id: &str) -> String {
