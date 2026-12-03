@@ -336,6 +336,43 @@ fn the_next_playback_online_sends_what_was_watched_offline_first() {
 }
 
 #[test]
+fn watched_offline_the_page_resumes_where_it_stopped() {
+    let env = Env::new();
+    let s = env.sign_in();
+    let app = env.app();
+    let acct = s.account.id.clone();
+    env.mount(Mock::given(path("/Items/e1")).respond_with(
+        ResponseTemplate::new(200).set_body_json(json!({
+            "Id": "e1", "Type": "Episode", "Name": "Pilot", "RunTimeTicks": 36_000_000_000i64,
+            "SeriesId": "s1", "SeasonId": "se1"
+        })),
+    ));
+    env.block(app.refresh_item(acct.clone(), "e1".into(), true))
+        .unwrap();
+    env.block(env.server.reset());
+    // Offline (the server is down): a stop at 20 minutes of the hour.
+    env.mount(Mock::given(method("POST")).respond_with(ResponseTemplate::new(503)));
+    env.block(app.report_progress(
+        acct.clone(),
+        ProgressReport {
+            item_id: "e1".into(),
+            media_source_id: None,
+            play_session_id: None,
+            position_ms: 1_200_000,
+            duration_ms: Some(3_600_000),
+            event: PlaybackEvent::Stop,
+            audio_index: None,
+            subtitle_index: None,
+            play_method: PlayMethod::Direct,
+        },
+    ))
+    .unwrap();
+    let item = app.cached_item(acct, "e1".into()).unwrap().unwrap().item;
+    assert_eq!(item.user.position_ms, 1_200_000);
+    assert!(!item.user.played);
+}
+
+#[test]
 fn offline_position_survives_without_a_stop() {
     let env = Env::new();
     let s = env.sign_in();

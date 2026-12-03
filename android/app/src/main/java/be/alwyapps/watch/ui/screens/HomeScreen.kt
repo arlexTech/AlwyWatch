@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.repeatOnLifecycle
 import be.alwyapps.watch.core.Home
 import be.alwyapps.watch.core.downloads.Download
 import be.alwyapps.watch.core.downloads.DownloadState
@@ -73,6 +74,8 @@ import be.alwyapps.watch.ui.logo
 import be.alwyapps.watch.ui.rememberSwr
 import be.alwyapps.watch.ui.subtitle
 import be.alwyapps.watch.ui.tr
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
@@ -187,19 +190,21 @@ private fun mergeHomes(homes: List<Pair<String, Home>>): Pair<Home, Map<String, 
 private fun Rails(
     h: Home,
     onFocus: ((Item) -> Unit)?,
-    offline: Boolean = false,
+    // Accounts whose server doesn't answer (all of them in downloads mode): only downloads.
+    unreachable: Set<String> = emptySet(),
     onLeavingFocus: ((be.alwyapps.watch.core.keep.LeavingItem) -> Unit)? = null,
 ) {
     val core = LocalCore.current
     val nav = LocalNavigator.current
     val d = LocalDimens.current
-    // Offline, a show opens its page when it was saved with its downloads, else the list of
-    // its downloaded episodes.
     val owners = LocalOwners.current
     val me = LocalAccount.current
+    val off = { id: String -> (owners[id] ?: me) in unreachable }
+    // Offline, a show opens its page when it was saved with its downloads, else the list of
+    // its downloaded episodes.
     val open: (Item) -> Unit = {
         val acct = owners[it.id] ?: me
-        if (offline && it.kind == ItemKind.SERIES && runCatching { core.cachedItem(acct, it.id) }.getOrNull() == null) {
+        if (off(it.id) && it.kind == ItemKind.SERIES && runCatching { core.cachedItem(acct, it.id) }.getOrNull() == null) {
             nav.push(Route.DownloadedShow(it.id, it.title))
         } else {
             nav.push(Route.Detail(it.id, account = owners[it.id]))
@@ -231,7 +236,7 @@ private fun Rails(
         },
     )
     // After what the user is watching, before the "new" rails.
-    if (core.keepActive() && !offline) {
+    if (core.keepActive() && me !in unreachable) {
         // Invitations to watch together waiting for an answer (nothing when there are none).
         TogetherRail()
         // Not when Maintainerr doesn't answer the AlwyWatch server.
@@ -273,7 +278,7 @@ private fun Rails(
                     .joinToString(" · ")
                     .takeIf { !d.isTv && it.isNotEmpty() },
             onSeeAll =
-                if (offline) {
+                if (off(rail.library.id)) {
                     null
                 } else {
                     { nav.push(Route.Library(rail.library.id, rail.library.title, owners[rail.library.id], recent = true)) }
@@ -296,7 +301,8 @@ private fun PhoneHome(
     val nav = LocalNavigator.current
     val d = LocalDimens.current
     val core = LocalCore.current
-    var reachable by remember(account) { mutableStateOf<Boolean?>(null) }
+    // Accounts whose server doesn't answer right now (ServerStatus keeps trying).
+    var unreachable by remember(account) { mutableStateOf(emptySet<String>()) }
     // Downloads mode: the same home, made of what is on this phone (the top bar toggles it).
     var offline by remember { mutableStateOf(runCatching { core.getSetting("ui.downloads_mode") }.getOrNull() == "1") }
     val setOffline = { on: Boolean ->
@@ -314,10 +320,14 @@ private fun PhoneHome(
         // Overall progress of what is downloading.
         val runningTotal = running.sumOf { (it.total ?: 0uL).toLong() }
         val runningPct = if (runningTotal > 0) (running.sumOf { it.downloaded.toLong() } * 100 / runningTotal).toInt() else null
+        // Downloads mode, or servers that don't answer: from those, only what is downloaded.
+        val off = if (offline) shownAccounts else unreachable
         val offlineResult =
-            if (offline && h != null) {
-                remember(h, completed.map { it.accountId to it.itemId }) {
-                    offlineHome(h, completed) { acct, id -> runCatching { core.cachedItem(acct, id)?.item }.getOrNull() }
+            if (off.isNotEmpty() && h != null) {
+                remember(h, off, completed.map { it.accountId to it.itemId }) {
+                    offlineHome(h, completed, off, { id -> owners[id] ?: account }) { acct, id ->
+                        runCatching { core.cachedItem(acct, id)?.item }.getOrNull()
+                    }
                 }
             } else {
                 null
@@ -341,26 +351,27 @@ private fun PhoneHome(
                 }
                 if (!offline) {
                     item(key = "status") {
-                        ServerStatus(onDownloads = { setOffline(true) }, onReachable = {
-                            // Back online after a failure: refresh what the cache showed.
-                            if (reachable == false) reload()
-                            reachable = it
-                        })
+                        ServerStatus(shownAccounts.toList(), onDownloads = { setOffline(true) }) { failed ->
+                            // A server answers again: refresh what the cache showed.
+                            if ((unreachable - failed).isNotEmpty()) reload()
+                            unreachable = failed
+                        }
                     }
                 }
                 // The status card already says what is wrong with the server.
-                if (reachable != false && !offline) error?.let { msg -> item(key = "error") { ErrorBanner(msg, reload) } }
+                if (off.isEmpty()) error?.let { msg -> item(key = "error") { ErrorBanner(msg, reload) } }
                 val h = shown
                 if (h == null) {
-                    if (reachable != false && !offline) items(3) { SkeletonRail() }
+                    if (off.isEmpty()) items(3) { SkeletonRail() }
                 } else {
-                    if (!offline) {
+                    val libraries = h.libraries.filter { it.kind != LibraryKind.OTHER && (owners[it.id] ?: account) !in off }
+                    if (libraries.isNotEmpty()) {
                         item(key = "libraries") {
                             LazyRow(
                                 contentPadding = PaddingValues(start = d.gutter, end = d.gutter, top = 4.dp),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                items(h.libraries.filter { it.kind != LibraryKind.OTHER }, key = { it.id }) { lib ->
+                                items(libraries, key = { it.id }) { lib ->
                                     ActionButton(
                                         lib.title,
                                         { nav.push(Route.Library(lib.id, lib.title, owners[lib.id])) },
@@ -370,11 +381,11 @@ private fun PhoneHome(
                             }
                         }
                     }
-                    item(key = "rails") { Column { Rails(h, null, offline) } }
+                    item(key = "rails") { Column { Rails(h, null, off) } }
                     if (h.continueWatching.isEmpty() && h.latest.all { it.items.isEmpty() }) {
                         item {
                             Text(
-                                if (offline) tr("Nothing downloaded yet. Download from a movie or show page.") else tr("Nothing here yet."),
+                                if (off.isNotEmpty()) tr("Nothing downloaded yet. Download from a movie or show page.") else tr("Nothing here yet."),
                                 Modifier.padding(d.gutter),
                                 color = Muted,
                             )
@@ -388,15 +399,20 @@ private fun PhoneHome(
 }
 
 /**
- * The same home with only what is downloaded: in-progress and next episodes that are on the
- * phone, downloaded movies and shows in their library's rail. Rails left empty disappear.
+ * The home with, from the servers in [off] (all of them in downloads mode), only what is
+ * downloaded: in-progress and next episodes that are on the phone, downloaded movies and shows
+ * in their library's rail. The other servers' rails stay as they are. Rails left empty
+ * disappear.
  */
 private fun offlineHome(
     h: Home,
-    done: List<Download>,
+    completed: List<Download>,
+    off: Set<String>,
+    ownerOf: (String) -> String,
     cached: (account: String, id: String) -> Item?,
 ): Pair<Home, Map<String, String>> {
     val owners = mutableMapOf<String, String>()
+    val done = completed.filter { it.accountId in off }
     val ids = done.map { it.itemId }.toSet()
     // Every server's downloads, each looked up with its own account.
     val items = done.mapNotNull { d -> cached(d.accountId, d.itemId)?.also { owners[it.id] = d.accountId } }
@@ -414,6 +430,7 @@ private fun offlineHome(
     val used = mutableSetOf<LibraryKind>()
     val latest =
         h.latest.map { rail ->
+            if (ownerOf(rail.library.id) !in off) return@map rail
             val kind = rail.library.kind
             val items =
                 when {
@@ -424,7 +441,8 @@ private fun offlineHome(
                 }
             rail.copy(items = items, notes = emptyList())
         }
-    return h.copy(continueWatching = h.continueWatching.filter { it.id in ids }, latest = latest) to owners
+    val continueWatching = h.continueWatching.filter { ownerOf(it.id) !in off || it.id in ids }
+    return h.copy(continueWatching = continueWatching, latest = latest) to owners
 }
 
 /** Plex-style bar: the name on the left; search, downloads and you (settings) on the right. */
@@ -527,74 +545,79 @@ private fun TopIcon(
     ) { androidx.compose.material3.Icon(icon, label, Modifier.size(24.dp), tint = if (active) Color.Black else be.alwyapps.watch.ui.OnSurface) }
 }
 
-private sealed interface Reach {
-    data object Checking : Reach
-
-    data object Ok : Reach
-
-    data class Failed(
-        val message: String,
-    ) : Reach
-}
-
 /**
- * While the server does not answer: "Looking for <server>…", then after 10 s why it can't be
- * reached, with Retry. A way to the downloads is there the whole time (no waiting to watch
- * something offline). Checks again when a network comes back.
+ * While a server does not answer: "Looking for <server>…", then why it can't be reached, with
+ * Retry; the home meanwhile shows only what is downloaded from it. Tries again in the background
+ * (after 15 s, then less and less often, up to every 5 minutes: one small request each time),
+ * when a network comes back and when the app comes back to the front.
  */
 @Composable
 private fun ServerStatus(
+    accounts: List<String>,
     onDownloads: () -> Unit,
-    onReachable: (Boolean) -> Unit,
+    onUnreachable: (Set<String>) -> Unit,
 ) {
     val core = LocalCore.current
-    val account = LocalAccount.current
-    val nav = LocalNavigator.current
     val ctx = LocalContext.current
     val d = LocalDimens.current
-    val server = remember(account) { runCatching { core.accounts() }.getOrNull()?.firstOrNull { it.id == account }?.serverName ?: tr("your server") }
-    var state by remember(account) { mutableStateOf<Reach>(Reach.Checking) }
+    val names =
+        remember(accounts) {
+            val all = runCatching { core.accounts() }.getOrNull().orEmpty().associate { it.id to it.serverName }
+            accounts.associateWith { all[it] ?: tr("your server") }
+        }
+    // Account → why its server can't be reached.
+    var failed by remember(accounts) { mutableStateOf(emptyMap<String, String>()) }
+    var checking by remember(accounts) { mutableStateOf(true) }
     var attempt by remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    // Short checks stay invisible: the card shows only after a moment without an answer.
+    // Short checks stay invisible: "Looking for…" shows only after a moment without an answer.
     var slow by remember { mutableStateOf(false) }
     val cm = remember { ctx.getSystemService(android.net.ConnectivityManager::class.java) }
     DisposableEffect(cm) {
         val cb =
             object : android.net.ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: android.net.Network) {
-                    if (state is Reach.Failed) attempt++
+                    if (failed.isNotEmpty()) attempt++
                 }
             }
         runCatching { cm?.registerDefaultNetworkCallback(cb) }
         onDispose { runCatching { cm?.unregisterNetworkCallback(cb) } }
     }
-    LaunchedEffect(account, attempt) {
-        state = Reach.Checking
-        slow = false
-        val online =
-            cm?.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
-        if (!online) {
-            state = Reach.Failed(tr("You're offline."))
-            onReachable(false)
-            return@LaunchedEffect
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(accounts, attempt) {
+        // Only while the app is in front; back in front, checked again.
+        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            var wait = 15_000L
+            while (true) {
+                checking = true
+                slow = false
+                val reveal =
+                    launch {
+                        kotlinx.coroutines.delay(1200)
+                        slow = true
+                    }
+                val online =
+                    cm?.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+                val result =
+                    if (!online) {
+                        accounts.associateWith { tr("You're offline.") }
+                    } else {
+                        kotlinx.coroutines
+                            .coroutineScope {
+                                accounts.map { a -> async { a to pingError(core, a) } }.awaitAll()
+                            }.mapNotNull { (a, e) -> e?.let { a to it } }
+                            .toMap()
+                    }
+                reveal.cancel()
+                checking = false
+                failed = result
+                onUnreachable(result.keys)
+                if (result.isEmpty()) break
+                kotlinx.coroutines.delay(wait)
+                wait = (wait * 2).coerceAtMost(300_000L)
+            }
         }
-        val reveal =
-            launch {
-                kotlinx.coroutines.delay(1200)
-                slow = true
-            }
-        state =
-            try {
-                core.ping(account)
-                Reach.Ok
-            } catch (e: be.alwyapps.watch.core.CoreException) {
-                Reach.Failed(e.message ?: tr("Unknown error"))
-            }
-        reveal.cancel()
-        onReachable(state == Reach.Ok)
     }
-    val s = state
-    if (s == Reach.Ok || (s == Reach.Checking && !slow)) return
+    if (failed.isEmpty() && !(checking && slow)) return
     Column(
         Modifier
             .fillMaxWidth()
@@ -605,7 +628,7 @@ private fun ServerStatus(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            if (s is Reach.Failed) {
+            if (failed.isNotEmpty() && !checking) {
                 Box(
                     Modifier
                         .size(10.dp)
@@ -616,25 +639,51 @@ private fun ServerStatus(
                 androidx.compose.material3.CircularProgressIndicator(Modifier.size(20.dp), color = be.alwyapps.watch.ui.Accent, strokeWidth = 2.5.dp)
             }
             Column(Modifier.weight(1f)) {
+                val down =
+                    failed.keys
+                        .mapNotNull { names[it] }
+                        .distinct()
+                        .joinToString(" · ")
                 Text(
-                    if (s is Reach.Failed) tr("Can't reach {server}", "server" to server) else tr("Looking for {server}…", "server" to server),
+                    if (failed.isNotEmpty()) {
+                        tr("Can't reach {server}", "server" to down)
+                    } else {
+                        tr("Looking for {server}…", "server" to names.values.distinct().joinToString(" · "))
+                    },
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Text(
-                    if (s is Reach.Failed) s.message else tr("Your downloads are ready if you don't want to wait."),
+                    if (failed.isNotEmpty()) {
+                        failed.values.first() + "\n" + tr("Only what you downloaded from it is shown. Trying again in the background.")
+                    } else {
+                        tr("Your downloads are ready if you don't want to wait.")
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = Muted,
-                    maxLines = 3,
+                    maxLines = 4,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (failed.isNotEmpty()) {
+            ActionButton(if (checking) tr("Trying again…") else tr("Retry"), { if (!checking) attempt++ }, icon = Icons.Refresh)
+        } else {
             ActionButton(tr("Go to downloads"), onDownloads, primary = true, icon = Icons.Download)
-            if (s is Reach.Failed) ActionButton(tr("Retry"), { attempt++ })
         }
     }
 }
+
+/** Why the server of [account] can't be reached, or null when it answers. */
+private suspend fun pingError(
+    core: be.alwyapps.watch.core.AlwyWatch,
+    account: String,
+): String? =
+    try {
+        core.ping(account)
+        null
+    } catch (e: be.alwyapps.watch.core.CoreException) {
+        e.message ?: tr("Unknown error")
+    }
 
 /** The title's logo art when the server has one, otherwise the title in big type. */
 @Composable

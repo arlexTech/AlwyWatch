@@ -872,6 +872,8 @@ impl Core {
     /// (from the cached episode list) in its place. The server's answer replaces it on the
     /// next refresh (the home is marked stale). Nothing when the home isn't cached.
     pub(crate) fn note_stop(&self, account: &str, report: &ProgressReport) -> Result<()> {
+        // The title's page and its season's list: "Resume" at the new place (offline too).
+        self.note_stop_on_pages(account, report)?;
         let k = key(account, &["home"]);
         let Some(store::Cached {
             value: mut home, ..
@@ -951,6 +953,51 @@ impl Core {
             }
         }
         self.store.cache_put(&k, &home)?;
+        Ok(())
+    }
+
+    /// Where playback stopped, on the cached title and its season's episode list.
+    fn note_stop_on_pages(&self, account: &str, report: &ProgressReport) -> Result<()> {
+        let id = &report.item_id;
+        let k = key(account, &["item", id]);
+        let Some(store::Cached {
+            value: mut item, ..
+        }) = self.store.cache_get::<Item>(&k)?
+        else {
+            return Ok(());
+        };
+        let duration = report
+            .duration_ms
+            .filter(|d| *d > 0)
+            .or(item.runtime_ms)
+            .unwrap_or(0);
+        if duration == 0 {
+            return Ok(());
+        }
+        let share = report.position_ms as f64 / duration as f64;
+        // As servers do: no place kept in the first 5 %.
+        if share < 0.05 {
+            return Ok(());
+        }
+        if share >= WATCHED_AT {
+            item.user.played = true;
+            item.user.position_ms = 0;
+        } else {
+            item.user.position_ms = report.position_ms;
+        }
+        item.user.last_played_at = Some(unix_now());
+        self.store.cache_put(&k, &item)?;
+        if let (Some(series), Some(season)) = (&item.series_id, &item.season_id) {
+            let ek = key(account, &["episodes", series, season]);
+            if let Some(store::Cached { value: mut eps, .. }) =
+                self.store.cache_get::<Vec<Item>>(&ek)?
+            {
+                for e in eps.iter_mut().filter(|e| &e.id == id) {
+                    e.user = item.user.clone();
+                }
+                self.store.cache_put(&ek, &eps)?;
+            }
+        }
         Ok(())
     }
 

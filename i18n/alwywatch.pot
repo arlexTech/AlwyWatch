@@ -3348,10 +3348,6 @@ msgid "You're offline."
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/HomeScreen.kt
-msgid "Unknown error"
-msgstr ""
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/HomeScreen.kt
 msgid "Can't reach {server}"
 msgstr ""
 
@@ -3360,11 +3356,23 @@ msgid "Looking for {server}…"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/HomeScreen.kt
+msgid "Only what you downloaded from it is shown. Trying again in the background."
+msgstr ""
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/HomeScreen.kt
 msgid "Your downloads are ready if you don't want to wait."
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/HomeScreen.kt
+msgid "Trying again…"
+msgstr ""
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/HomeScreen.kt
 msgid "Go to downloads"
+msgstr ""
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/HomeScreen.kt
+msgid "Unknown error"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/HomeScreen.kt

@@ -3353,10 +3353,6 @@ msgid "You're offline."
 msgstr "Vous êtes hors ligne."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/HomeScreen.kt
-msgid "Unknown error"
-msgstr "Erreur inconnue"
-
-#: android/app/src/main/java/be/alwyapps/watch/ui/screens/HomeScreen.kt
 msgid "Can't reach {server}"
 msgstr "Impossible de joindre {server}"
 
@@ -3365,12 +3361,24 @@ msgid "Looking for {server}…"
 msgstr "Recherche de {server}…"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/HomeScreen.kt
+msgid "Only what you downloaded from it is shown. Trying again in the background."
+msgstr "Seuls vos téléchargements de ce serveur sont affichés. Nouvel essai en arrière-plan."
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/HomeScreen.kt
 msgid "Your downloads are ready if you don't want to wait."
 msgstr "Vos téléchargements sont disponibles si vous ne voulez pas attendre."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/HomeScreen.kt
+msgid "Trying again…"
+msgstr "Nouvel essai…"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/HomeScreen.kt
 msgid "Go to downloads"
 msgstr "Aller aux téléchargements"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/HomeScreen.kt
+msgid "Unknown error"
+msgstr "Erreur inconnue"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/HomeScreen.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
