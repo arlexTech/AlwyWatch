@@ -285,6 +285,57 @@ fn progress_is_queued_offline_and_flushed_later() {
 }
 
 #[test]
+fn the_next_playback_online_sends_what_was_watched_offline_first() {
+    let env = Env::new();
+    let s = env.sign_in();
+    let app = env.app();
+    let report = |item: &str, ev| ProgressReport {
+        item_id: item.into(),
+        media_source_id: None,
+        play_session_id: None,
+        position_ms: 1000,
+        duration_ms: None,
+        event: ev,
+        audio_index: None,
+        subtitle_index: None,
+        play_method: PlayMethod::Direct,
+    };
+    {
+        let _down = env.block(
+            Mock::given(method("POST"))
+                .respond_with(ResponseTemplate::new(503))
+                .mount_as_scoped(&env.server),
+        );
+        env.block(
+            app.report_progress(s.account.id.clone(), report("offline", PlaybackEvent::Stop)),
+        )
+        .unwrap();
+    }
+    env.mount(
+        Mock::given(method("POST"))
+            .and(path("/Sessions/Playing/Stopped"))
+            .and(wiremock::matchers::body_partial_json(
+                serde_json::json!({"ItemId": "offline"}),
+            ))
+            .respond_with(ResponseTemplate::new(204))
+            .expect(1),
+    );
+    env.mount(
+        Mock::given(method("POST"))
+            .and(path("/Sessions/Playing"))
+            .respond_with(ResponseTemplate::new(204))
+            .expect(1),
+    );
+    env.block(app.report_progress(s.account.id.clone(), report("online", PlaybackEvent::Start)))
+        .unwrap();
+    assert_eq!(
+        env.block(app.flush_pending_progress()).unwrap(),
+        0,
+        "nothing left"
+    );
+}
+
+#[test]
 fn offline_position_survives_without_a_stop() {
     let env = Env::new();
     let s = env.sign_in();
@@ -446,14 +497,22 @@ fn a_downloaded_title_keeps_its_page_and_pictures_for_offline() {
         std::thread::sleep(std::time::Duration::from_millis(50));
     }
     assert!(saved.is_some(), "the poster is saved with the download");
-    let item = app.cached_item(acct.clone(), "i1".into()).unwrap().unwrap().item;
+    let item = app
+        .cached_item(acct.clone(), "i1".into())
+        .unwrap()
+        .unwrap()
+        .item;
     assert!(item.images.contains(&poster));
     // Clearing the picture cache keeps a download's pictures.
     app.clear_image_cache().unwrap();
     // Offline (the server answers nothing): the page and its poster, at any size asked.
     env.block(env.server.reset());
     assert_eq!(
-        app.cached_item(acct.clone(), "i1".into()).unwrap().unwrap().item.title,
+        app.cached_item(acct.clone(), "i1".into())
+            .unwrap()
+            .unwrap()
+            .item
+            .title,
         "Arrival"
     );
     let p = env

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import Foundation
+import Network
 import SwiftUI
 import UIKit
 
@@ -36,9 +37,14 @@ final class AppModel: ObservableObject {
     @Published var failure: String?
 
     private var ended: NSObjectProtocol?
+    /// A network is back: what was watched offline goes to the server (Android's
+    /// `watchNetwork`).
+    private var network: NWPathMonitor?
 
     /// Another profile takes over: this one's downloads and observers stop.
     func stop() {
+        network?.cancel()
+        network = nil
         downloads.stop()
         if let ended { NotificationCenter.default.removeObserver(ended) }
         ended = nil
@@ -63,12 +69,23 @@ final class AppModel: ObservableObject {
             _ = try? await core.flushPendingProgress()
             _ = try? await core.syncSettings()
         }
+        let monitor = NWPathMonitor()
+        // Called when the network changes (and once at start): nothing queued sends nothing.
+        monitor.pathUpdateHandler = { [core] path in
+            guard path.status == .satisfied else { return }
+            Task.detached { _ = try? await core.flushPendingProgress() }
+            Task { @MainActor [weak self] in self?.downloads.sync() }
+        }
+        monitor.start(queue: DispatchQueue(label: "alwywatch.network"))
+        network = monitor
     }
 
     /// Back in the app (and at start): settings that follow the viewer, then the watch-state
     /// sync when it is due (Android's SettingsSync and SyncWorker).
     func foreground() {
         Task.detached { [core] in
+            // Watched offline (the app was in the background when the network came back).
+            _ = try? await core.flushPendingProgress()
             if ((try? await core.syncSettings()) ?? 0) > 0 {
                 await MainActor.run { self.reload() }
             }

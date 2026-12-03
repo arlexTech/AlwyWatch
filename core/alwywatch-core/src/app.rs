@@ -2071,7 +2071,13 @@ impl AlwyWatch {
     pub async fn report_progress(&self, account_id: String, report: ProgressReport) -> Result<()> {
         self.run(|c| async move {
             let stop = report.event == PlaybackEvent::Stop;
+            let start = report.event == PlaybackEvent::Start;
             let item = report.item_id.clone();
+            // A playback starts: what was watched offline goes first, in order, when the server
+            // answers again (offline, it stays queued and this report joins it).
+            if start && !c.store.pending_progress::<ProgressReport>()?.is_empty() {
+                let _ = c.flush_pending().await;
+            }
             c.report_progress(&account_id, report).await?;
             // Synced servers: the same state there, without waiting for the next run.
             if stop {
