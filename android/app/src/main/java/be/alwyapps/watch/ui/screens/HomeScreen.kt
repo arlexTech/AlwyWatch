@@ -666,7 +666,13 @@ private fun ServerStatus(
             }
         }
         if (failed.isNotEmpty()) {
-            ActionButton(if (checking) tr("Trying again…") else tr("Retry"), { if (!checking) attempt++ }, icon = Icons.Refresh)
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                ActionButton(if (checking) tr("Trying again…") else tr("Retry"), { if (!checking) attempt++ }, icon = Icons.Refresh)
+                ActionButton(tr("Go to downloads"), onDownloads, icon = Icons.Download)
+            }
         } else {
             ActionButton(tr("Go to downloads"), onDownloads, primary = true, icon = Icons.Download)
         }

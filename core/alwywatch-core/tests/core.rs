@@ -373,6 +373,56 @@ fn watched_offline_the_page_resumes_where_it_stopped() {
 }
 
 #[test]
+fn marked_unwatched_offline_shows_at_once_and_reaches_the_server_later() {
+    let env = Env::new();
+    let s = env.sign_in();
+    let app = env.app();
+    let acct = s.account.id.clone();
+    env.mount(Mock::given(path("/Items/e1")).respond_with(
+        ResponseTemplate::new(200).set_body_json(json!({
+            "Id": "e1", "Type": "Episode", "Name": "Pilot", "RunTimeTicks": 36_000_000_000i64,
+            "UserData": {"PlaybackPositionTicks": 6_000_000_000i64, "Played": false}
+        })),
+    ));
+    env.block(app.refresh_item(acct.clone(), "e1".into(), true))
+        .unwrap();
+    env.block(env.server.reset());
+    {
+        let _down = env.block(
+            Mock::given(path("/UserPlayedItems/e1"))
+                .respond_with(ResponseTemplate::new(503))
+                .mount_as_scoped(&env.server),
+        );
+        env.block(app.set_played(acct.clone(), "e1".into(), false))
+            .unwrap();
+    }
+    let item = app
+        .cached_item(acct.clone(), "e1".into())
+        .unwrap()
+        .unwrap()
+        .item;
+    assert_eq!(item.user.position_ms, 0, "forgets where it stopped");
+    assert!(!item.user.played);
+    env.mount(
+        Mock::given(method("DELETE"))
+            .and(path("/UserPlayedItems/e1"))
+            .respond_with(ResponseTemplate::new(200))
+            .expect(1),
+    );
+    assert_eq!(env.block(app.flush_pending_progress()).unwrap(), 1);
+    // Online, the saved page changes too (offline next, it shows the same).
+    env.mount(
+        Mock::given(method("POST"))
+            .and(path("/UserPlayedItems/e1"))
+            .respond_with(ResponseTemplate::new(200)),
+    );
+    env.block(app.set_played(acct.clone(), "e1".into(), true))
+        .unwrap();
+    let item = app.cached_item(acct, "e1".into()).unwrap().unwrap().item;
+    assert!(item.user.played);
+}
+
+#[test]
 fn offline_position_survives_without_a_stop() {
     let env = Env::new();
     let s = env.sign_in();

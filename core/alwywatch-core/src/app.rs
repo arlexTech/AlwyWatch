@@ -956,6 +956,61 @@ impl Core {
         Ok(())
     }
 
+    /// Watched or unwatched set while offline, on the saved pages and the cached home: the
+    /// title (every episode of a show), its season's list, out of "continue watching".
+    fn note_played(&self, account: &str, item_id: &str, played: bool) -> Result<()> {
+        let set = |i: &mut Item| {
+            i.user.played = played;
+            i.user.position_ms = 0;
+        };
+        let k = key(account, &["item", item_id]);
+        let item = self.store.cache_get::<Item>(&k)?.map(|c| c.value);
+        let mut lists = Vec::new();
+        if let Some(mut item) = item.clone() {
+            set(&mut item);
+            self.store.cache_put(&k, &item)?;
+            if let (Some(series), Some(season)) = (&item.series_id, &item.season_id) {
+                lists.push(key(account, &["episodes", series, season]));
+            }
+        }
+        let series = item.as_ref().is_some_and(|i| i.kind == ItemKind::Series);
+        if series
+            && let Some(seasons) = self
+                .store
+                .cache_get::<Vec<Item>>(&key(account, &["seasons", item_id]))?
+        {
+            for s in &seasons.value {
+                lists.push(key(account, &["episodes", item_id, &s.id]));
+            }
+        }
+        for ek in lists {
+            if let Some(store::Cached { value: mut eps, .. }) =
+                self.store.cache_get::<Vec<Item>>(&ek)?
+            {
+                for e in eps.iter_mut().filter(|e| series || e.id == item_id) {
+                    set(e);
+                }
+                self.store.cache_put(&ek, &eps)?;
+            }
+        }
+        let hk = key(account, &["home"]);
+        if let Some(store::Cached {
+            value: mut home, ..
+        }) = self.store.cache_get::<Home>(&hk)?
+        {
+            let gone = |i: &Item| i.id == item_id || i.series_id.as_deref() == Some(item_id);
+            home.resume.retain(|i| !gone(i));
+            home.next_up.retain(|i| !gone(i));
+            for i in home.latest.iter_mut().flat_map(|r| r.items.iter_mut()) {
+                if i.id == item_id {
+                    set(i);
+                }
+            }
+            self.store.cache_put(&hk, &home)?;
+        }
+        Ok(())
+    }
+
     /// Where playback stopped, on the cached title and its season's episode list.
     fn note_stop_on_pages(&self, account: &str, report: &ProgressReport) -> Result<()> {
         let id = &report.item_id;
@@ -1225,11 +1280,18 @@ impl Core {
 
     async fn flush_pending(&self) -> Result<u32> {
         let mut sent = 0;
-        for (row, account, report) in self.store.pending_progress::<ProgressReport>()? {
+        for (row, account, change) in self.store.pending_progress::<Pending>()? {
             let Ok(srv) = self.server(&account) else {
                 continue;
             };
-            match srv.report_progress(&report).await {
+            let r = match &change {
+                Pending::Played {
+                    item_id,
+                    mark_played,
+                } => srv.set_played(item_id, *mark_played).await,
+                Pending::Progress(report) => srv.report_progress(report).await,
+            };
+            match r {
                 Ok(()) => {
                     self.store.ack_progress(row)?;
                     sent += 1;
@@ -1241,6 +1303,15 @@ impl Core {
         }
         Ok(sent)
     }
+}
+
+/// A change queued while the server didn't answer, sent in order when it does. Rows queued
+/// before watched states were queued are plain progress reports.
+#[derive(Serialize, Deserialize)]
+#[serde(untagged)]
+enum Pending {
+    Played { item_id: String, mark_played: bool },
+    Progress(ProgressReport),
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1827,7 +1898,34 @@ impl AlwyWatch {
         played: bool,
     ) -> Result<()> {
         self.run(|c| async move {
-            c.server(&account_id)?.set_played(&item_id, played).await?;
+            let sent = match c.server(&account_id) {
+                Ok(srv) => srv
+                    .set_played(&item_id, played)
+                    .await
+                    .map_err(CoreError::from),
+                Err(e) => Err(e),
+            };
+            match sent {
+                // The saved pages and home follow at once (offline later, they'd show the old
+                // state until the next refresh).
+                Ok(()) => c.note_played(&account_id, &item_id, played)?,
+                // Offline: shown at once on the saved pages, sent when the server answers.
+                Err(e) if e.is_transient() || matches!(e, CoreError::NotSignedIn { .. }) => {
+                    c.store.queue_progress(
+                        &account_id,
+                        &Pending::Played {
+                            item_id: item_id.clone(),
+                            mark_played: played,
+                        },
+                    )?;
+                    c.note_played(&account_id, &item_id, played)?;
+                    if played {
+                        c.mark_watched(&account_id, &item_id);
+                    }
+                    return c.watch_state_changed(&account_id);
+                }
+                Err(e) => return Err(e),
+            }
             if played {
                 c.mark_watched(&account_id, &item_id);
             }
@@ -2122,7 +2220,7 @@ impl AlwyWatch {
             let item = report.item_id.clone();
             // A playback starts: what was watched offline goes first, in order, when the server
             // answers again (offline, it stays queued and this report joins it).
-            if start && !c.store.pending_progress::<ProgressReport>()?.is_empty() {
+            if start && !c.store.pending_progress::<Pending>()?.is_empty() {
                 let _ = c.flush_pending().await;
             }
             c.report_progress(&account_id, report).await?;

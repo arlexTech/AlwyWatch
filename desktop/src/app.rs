@@ -3664,7 +3664,10 @@ impl App {
             st.episodes_model.set_vec(vec![]);
         }
         self.ui().set_seasons(ModelRc::default());
-        let saved = matches!(self.core.cached_item(account.clone(), id.clone()), Ok(Some(_)));
+        let saved = matches!(
+            self.core.cached_item(account.clone(), id.clone()),
+            Ok(Some(_))
+        );
         match self.core.cached_item(account.clone(), id.clone()) {
             Ok(Some(r)) => self.render_detail(&r.item),
             _ => {
@@ -5160,15 +5163,21 @@ impl App {
     }
 
     fn toggle_played(self: &Rc<Self>, id: String) {
-        let Some(account) = self.account_of(&id) else {
-            return;
-        };
         let played = self
             .state
             .borrow()
             .items
             .get(&id)
             .is_some_and(|i| i.user.played);
+        self.set_played_to(id, !played);
+    }
+
+    /// Watched or not (unwatched also forgets where it stopped), offline too (sent later).
+    fn set_played_to(self: &Rc<Self>, id: String, on: bool) {
+        let Some(account) = self.account_of(&id) else {
+            return;
+        };
+        let played = !on;
         // The button shows the change at once; the server's answer confirms or undoes it.
         let page = id.clone();
         let shown = move |this: &Self, on: bool| {
@@ -5185,11 +5194,15 @@ impl App {
             let r = core.set_played(account.clone(), id.clone(), !played).await;
             let Some(this) = this.upgrade() else { return };
             match r {
-                Ok(()) => {
-                    if let Ok(i) = core.refresh_item(account, id, true).await {
-                        this.render_detail(&i.item);
+                Ok(()) => match core.refresh_item(account.clone(), id.clone(), true).await {
+                    Ok(i) => this.render_detail(&i.item),
+                    // Offline: the saved page already carries the change.
+                    Err(_) => {
+                        if let Ok(Some(i)) = core.cached_item(account, id) {
+                            this.render_detail(&i.item);
+                        }
                     }
-                }
+                },
                 Err(e) => {
                     shown(&this, played);
                     this.set_error(Some(e));
@@ -6718,6 +6731,7 @@ impl App {
             a.card_menu_pick("remove_cw".into());
         });
         on!(on_toggle_played, |a, id| a.toggle_played(id.into()));
+        on!(on_detail_unwatch, |a, id| a.set_played_to(id.into(), false));
         on!(on_mark_many, |a, kind, played| a
             .mark_many(kind.into(), played));
         on!(on_mark_confirm_ok, |a| a.mark_confirmed(true));

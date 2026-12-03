@@ -218,15 +218,15 @@ struct DetailView: View {
                     .buttonStyle(ActionButtonStyle())
                     .accessibilityLabel(tr("Play from the start"))
                 }
-                // The title itself (not a show's next episode) out of Continue watching, asked first.
+                // Started: back to unwatched (forgets where it stopped; offline too, sent later).
                 if resumable, item.playable {
                     Button {
-                        model.removing = .init(account: account, item: target, changed: { changed += 1 })
+                        markPlayed(item, false)
                     } label: {
                         Image(systemName: "xmark.circle")
                     }
                     .buttonStyle(ActionButtonStyle())
-                    .accessibilityLabel(tr("Remove from Continue watching"))
+                    .accessibilityLabel(tr("Mark unwatched"))
                 }
             }
             // My list (plex.tv watchlist, Jellyfin favorites): movies and shows.

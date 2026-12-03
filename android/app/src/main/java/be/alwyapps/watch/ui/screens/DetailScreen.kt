@@ -233,10 +233,31 @@ fun DetailScreen(
         inContinue = runCatching { core.cachedHome(account)?.continueWatching?.any { it.id == itemId } }.getOrNull() == true
     }
     var confirmContinue by remember { mutableStateOf(false) }
+    // Started: back to unwatched (forgets where it stopped, and leaves Continue watching).
+    // Shown there without being started (a show's next episode): only leaves the row.
+    val started = item != null && item.user.positionMs > 0u && !item.user.played
     val removeContinue: (() -> Unit)? =
         item
-            ?.takeIf { playable && (!it.user.played || inContinue) && (it.user.positionMs > 0u || inContinue) }
+            ?.takeIf { playable && !started && inContinue }
             ?.let { { confirmContinue = true } }
+    val unwatchStarted: (() -> Unit)? =
+        item?.takeIf { playable && started }?.let { it ->
+            {
+                ctx.services.scope.launch {
+                    val r = runCatching { core.setPlayed(account, it.id, false) }
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                        r.exceptionOrNull()?.let { e ->
+                            android.widget.Toast
+                                .makeText(ctx, tr("Couldn't change it: {error}", "error" to e.message), android.widget.Toast.LENGTH_LONG)
+                                .show()
+                        }
+                        be.alwyapps.watch.ui.ItemsChanged
+                            .bump()
+                    }
+                }
+                Unit
+            }
+        }
     if (confirmContinue && item != null) {
         ConfirmDialog(
             tr("Remove from Continue watching?"),
@@ -625,6 +646,14 @@ fun DetailScreen(
                                                 .then(if (item.kind == ItemKind.SERIES) Modifier.focusRequester(markFocus) else Modifier),
                                             active = item.user.played,
                                         )
+                                        unwatchStarted?.let {
+                                            IconAction(
+                                                Icons.Close,
+                                                tr("Mark unwatched"),
+                                                it,
+                                                Modifier.rememberFocus(focusKey, "continue"),
+                                            )
+                                        }
                                         removeContinue?.let {
                                             IconAction(
                                                 Icons.Close,
@@ -664,6 +693,9 @@ fun DetailScreen(
                                             highlighted = item.user.played,
                                         ) {
                                             Icon(Icons.Check, null, Modifier.size(22.dp), tint = if (item.user.played) Color.Black else OnSurface)
+                                        }
+                                        unwatchStarted?.let {
+                                            CaptionAction(tr("Mark unwatched"), it) { Icon(Icons.Close, null, Modifier.size(22.dp)) }
                                         }
                                         removeContinue?.let {
                                             CaptionAction(tr("Remove from Continue"), it) { Icon(Icons.Close, null, Modifier.size(22.dp)) }

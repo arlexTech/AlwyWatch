@@ -2579,6 +2579,7 @@ export component AppWindow inherits Window {
     callback series-download-menu();
     /// The title page's "Remove from Continue watching": the movie or episode (a show: its next).
     callback detail-remove-continue(string);
+    callback detail-unwatch(string);
     in-out property <CardMenu> card-menu;
     in-out property <RemotePanel> remote;
     /// One of my TVs has AlwyWatch open (the side menu offers the remote).
@@ -3338,8 +3339,18 @@ export component AppWindow inherits Window {
                                         clicked => { root.detail-open-saga(); }
                                     }
                                 }
-                                // Started: out of Continue watching (asked first), as on the web.
-                                if root.detail.resumable || (root.detail.is-series && root.detail.next-resume-at != "") : HorizontalLayout {
+                                // Started: back to unwatched (forgets where it stopped).
+                                if root.detail.resumable && !root.detail.is-series : HorizontalLayout {
+                                    alignment: start;
+                                    Button {
+                                        label: @tr("Mark unwatched");
+                                        has-icon: true;
+                                        icon: @image-url("icons/close.svg");
+                                        clicked => { root.detail-unwatch(root.detail.id); }
+                                    }
+                                }
+                                // A show's started next episode: out of Continue watching (asked first).
+                                if root.detail.is-series && root.detail.next-resume-at != "" : HorizontalLayout {
                                     alignment: start;
                                     Button {
                                         label: @tr("Remove from Continue watching");
