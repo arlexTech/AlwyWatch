@@ -154,6 +154,8 @@ struct State {
     /// Leaving soon posters, loaded around the visible rows only: (url, requested).
     leaving_posters: Vec<(Option<String>, bool)>,
     leaving_model: Option<Rc<VecModel<LeavingRow>>>,
+    /// A title picked in the home's Leaving soon row: the list opens on its keep choices.
+    leaving_jump: Option<String>,
     /// Watch together: the room I'm in (lobby or playing), my rooms and invitations.
     together: Option<together::Room>,
     lists: together::Lists,
@@ -384,6 +386,7 @@ impl App {
                 triage_back: false,
                 leaving_posters: vec![],
                 leaving_model: None,
+                leaving_jump: None,
                 together: None,
                 lists: Default::default(),
                 me: Default::default(),
@@ -618,10 +621,10 @@ impl App {
             Protection::UntilWatched => tr!("Kept until watched"),
             p => match i.effective_deletion_date {
                 None => tr!("No date"),
-                // Date passed but the owner has not turned deletion on: nothing happens yet,
-                // and the title is still on the list (the words of the other apps).
+                // Date passed but the owner has not turned deletion on: nothing happens yet.
+                // No badge (as on Android): every title here is on a deletion list.
                 Some(d) if d < now && !i.collection_active && p == Protection::None => {
-                    tr!("On the deletion list")
+                    String::new()
                 }
                 Some(d) => {
                     let days = (d - now).div_euclid(86_400);
@@ -703,7 +706,20 @@ impl App {
                 .collect();
             st.leaving_model = Some(model);
         }
-        self.leaving_scrolled(0);
+        let jump = self.state.borrow().leaving_jump.clone();
+        let at = jump.and_then(|key| {
+            let row = shown.iter().position(|i| i.key == key)?;
+            self.ui().set_leaving_open(sstr(&key));
+            Some(row)
+        });
+        match at {
+            Some(row) => {
+                // Rows above it are closed: 108 px each plus the 10 px gap.
+                self.ui().set_leaving_y(-(row as f32) * 118.0);
+                self.leaving_scrolled(row as i32);
+            }
+            None => self.leaving_scrolled(0),
+        }
         let mut cols: Vec<NamedId> = vec![];
         for i in list {
             if let (Some(id), Some(t)) = (i.collection_id, &i.collection_title)
@@ -767,6 +783,8 @@ impl App {
                     if t.ui().get_page() == Page::Leaving || t.ui().get_page() == Page::Keepadmin {
                         t.render_leaving(&list);
                     }
+                    // Placed again on the fresh list (its order may have moved), then let go.
+                    t.state.borrow_mut().leaving_jump = None;
                 }
                 Err(e) => t.set_error(Some(e)),
             }
@@ -2365,6 +2383,13 @@ impl App {
             }
             Route::Leaving => {
                 ui.set_page(Page::Leaving);
+                ui.set_leaving_y(0.0);
+                if self.state.borrow().leaving_jump.is_some() {
+                    // The picked title must be in the list shown.
+                    ui.set_leaving_filter("all".into());
+                } else {
+                    ui.set_leaving_open(SharedString::new());
+                }
                 self.load_leaving();
             }
             Route::Together => {
@@ -2667,7 +2692,11 @@ impl App {
                         .map(|i| Card {
                             id: sstr(format!("leaving:{}", i.key)),
                             title: sstr(&i.title),
-                            subtitle: Self::leaving_row(i).when,
+                            // Its countdown, else (nothing planned yet) its size.
+                            subtitle: {
+                                let r = Self::leaving_row(i);
+                                if r.when.is_empty() { r.size } else { r.when }
+                            },
                             image: Image::default(),
                             progress: 0.0,
                             played: false,
@@ -6704,7 +6733,8 @@ impl App {
             let note = matches!(a.ui().get_page(), Page::Home | Page::Library)
                 .then(|| a.state.borrow().notes.get(id.as_str()).cloned())
                 .flatten();
-            if id.starts_with("leaving:") {
+            if let Some(key) = id.strip_prefix("leaving:") {
+                a.state.borrow_mut().leaving_jump = Some(key.to_owned());
                 a.navigate(Route::Leaving);
             } else if let Some(n) = note {
                 a.state.borrow_mut().pending_season = n

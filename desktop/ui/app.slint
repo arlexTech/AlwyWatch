@@ -2542,6 +2542,8 @@ export component AppWindow inherits Window {
     in property <bool> crop-busy;
     in property <string> crop-message;
     in-out property <string> leaving-open;
+    // The list's scroll position (set to open on a title picked on the home).
+    in-out property <length> leaving-y;
     in property <LeavingRow> triage-card;
     in property <int> triage-left;
     in property <[AdminRow]> admin-users;
@@ -3884,7 +3886,7 @@ export component AppWindow inherits Window {
                         padding-top: 28px;
                         padding-bottom: 0;
                         spacing: 10px;
-                        PageTitle { title: @tr("Leaving soon"); subtitle: @tr("What the server will delete, soonest first. Keep what you want to watch or love. Everyone's choices count and the longest one wins."); }
+                        PageTitle { title: @tr("Leaving soon"); subtitle: @tr("What the server will delete, biggest first. Keep what you want to watch or love. Everyone's choices count and the longest one wins."); }
                         HorizontalLayout {
                             spacing: 10px;
                             alignment: start;
@@ -3912,6 +3914,7 @@ export component AppWindow inherits Window {
                         if root.leaving-total > 0 && root.leaving.length == 0 : Text { text: @tr("None."); color: Palette.muted; }
                         ListView {
                             vertical-stretch: 1;
+                            content-y <=> root.leaving-y;
                             changed content-y => { root.leaving-scrolled(-self.content-y / 118px); }
                             for row in root.leaving : Rectangle {
                                 height: (root.leaving-open == row.key ? 164px : 108px) + 10px;
@@ -3942,7 +3945,7 @@ export component AppWindow inherits Window {
                                                 HorizontalLayout {
                                                     alignment: start;
                                                     spacing: 8px;
-                                                    Badge { label: row.when; tone: row.urgent ? Palette.danger : Palette.surface-high; }
+                                                    if row.when != "" : Badge { label: row.when; tone: row.urgent ? Palette.danger : Palette.surface-high; }
                                                     if row.size != "" : Text { text: row.size; color: Palette.muted; font-size: 12px; vertical-alignment: center; }
                                                 }
                                                 if row.vote != "" || row.others != "" : Text {
@@ -4176,7 +4179,7 @@ export component AppWindow inherits Window {
                                             alignment: start;
                                             spacing: 8px;
                                             if root.triage-card.size != "" : Text { text: root.triage-card.size; color: Palette.muted; font-size: 14px; vertical-alignment: center; }
-                                            Badge { label: root.triage-card.when; tone: root.triage-card.urgent ? Palette.danger : Palette.surface-high; }
+                                            if root.triage-card.when != "" : Badge { label: root.triage-card.when; tone: root.triage-card.urgent ? Palette.danger : Palette.surface-high; }
                                         }
                                         Rectangle { height: 6px; }
                                         HorizontalLayout { alignment: start; Button { label: @tr("Until I watch it"); primary: true; has-icon: true; icon: @image-url("icons/schedule.svg"); clicked => { root.triage-vote("watched"); } } }

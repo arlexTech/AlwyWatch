@@ -8086,8 +8086,8 @@ msgid "You extended it"
 msgstr "Vous l'avez prolongé"
 
 #: web/src/keep.rs
-msgid "What the server will delete, soonest first. Keep what you want to watch or love."
-msgstr "Ce que le serveur va supprimer, les plus proches d'abord. Gardez ce que vous voulez regarder ou que vous adorez."
+msgid "What the server will delete, biggest first. Keep what you want to watch or love."
+msgstr "Ce que le serveur va supprimer, les plus lourds d'abord. Gardez ce que vous voulez regarder ou que vous adorez."
 
 #: web/src/keep.rs
 #: desktop/ui/app.slint
@@ -9160,8 +9160,8 @@ msgid "Part of the saga"
 msgstr "Fait partie de la saga"
 
 #: desktop/ui/app.slint
-msgid "What the server will delete, soonest first. Keep what you want to watch or love. Everyone's choices count and the longest one wins."
-msgstr "Ce que le serveur va supprimer, les plus proches d'abord. Gardez ce que vous voulez regarder ou que vous adorez. Les choix de chacun comptent et le plus long l'emporte."
+msgid "What the server will delete, biggest first. Keep what you want to watch or love. Everyone's choices count and the longest one wins."
+msgstr "Ce que le serveur va supprimer, les plus lourds d'abord. Gardez ce que vous voulez regarder ou que vous adorez. Les choix de chacun comptent et le plus long l'emporte."
 
 #: desktop/ui/app.slint
 msgid "Your rooms and your invitations. Rooms are private: only the people invited see them."

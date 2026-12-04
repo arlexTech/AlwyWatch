@@ -36,7 +36,7 @@ fn status(i: &LeavingItem) -> String {
     }
 }
 
-/// The home's "Leaving soon" row: what is still to be decided (not already kept), soonest
+/// The home's "Leaving soon" row: what is still to be decided (not already kept), biggest
 /// first, from the last copy at once. Nothing without Maintainerr behind the AlwyWatch server.
 #[component]
 pub fn LeavingRail() -> impl IntoView {
@@ -176,7 +176,7 @@ pub fn Leaving() -> impl IntoView {
     };
     view! {
         <h1>{tr!("Leaving soon")}</h1>
-        <p class="muted">{tr!("What the server will delete, soonest first. Keep what you want to watch or love.")}</p>
+        <p class="muted">{tr!("What the server will delete, biggest first. Keep what you want to watch or love.")}</p>
         <p class="muted small">{tr!("Everyone's choices count and the longest one wins. “Fine to delete”: it only goes if nobody else keeps it.")}</p>
         <div class="actions">
             <A href="/leaving/sort" attr:class="button primary">{tr!("Swipe them!")}</A>

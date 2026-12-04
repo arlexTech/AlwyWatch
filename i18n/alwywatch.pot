@@ -8081,7 +8081,7 @@ msgid "You extended it"
 msgstr ""
 
 #: web/src/keep.rs
-msgid "What the server will delete, soonest first. Keep what you want to watch or love."
+msgid "What the server will delete, biggest first. Keep what you want to watch or love."
 msgstr ""
 
 #: web/src/keep.rs
@@ -9155,7 +9155,7 @@ msgid "Part of the saga"
 msgstr ""
 
 #: desktop/ui/app.slint
-msgid "What the server will delete, soonest first. Keep what you want to watch or love. Everyone's choices count and the longest one wins."
+msgid "What the server will delete, biggest first. Keep what you want to watch or love. Everyone's choices count and the longest one wins."
 msgstr ""
 
 #: desktop/ui/app.slint
