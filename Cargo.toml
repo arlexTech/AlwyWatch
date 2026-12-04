@@ -14,6 +14,7 @@ members = [
     "desktop",
     "web",
     "tools/uniffi-bindgen",
+    "tools/i18n-catalogs",
 ]
 default-members = [
     "core/net",

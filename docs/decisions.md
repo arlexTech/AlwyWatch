@@ -53,6 +53,7 @@ then **small APK**. This file states why each one is here and what was rejected.
 | `rqrr` (default features off) | core | Reads another device's sign-in QR code from the phone camera, so "Sign in another device" sends the logins without typing | Pure Rust, no image library; frames come from Android's own camera2 API (no CameraX, ZXing or Play Services, nothing proprietary). Small next to the 10.5 MB arm64 APK; CAMERA permission asked only when "Scan the QR code" is pressed |
 | `argon2` (+ `rand_core` with `getrandom` for salts) | server | AlwyWatch account passwords (Argon2id, pure Rust; alwymail's choice) | Server only, not in the apps |
 | `wiremock`, `tempfile`, `tower` | tests only | Mock HTTP servers, temp dirs, router `oneshot` in server tests | Dev-dependencies |
+| `regex` | tools/i18n-catalogs | Finds the translatable texts (`tr!`, `@tr`, …) in every app's sources for the translation catalogs; replaced `scripts/i18n.py`, so building needs no Python | Build tool only, not in any app; already in the lockfile through other crates |
 
 ## Android libraries
 

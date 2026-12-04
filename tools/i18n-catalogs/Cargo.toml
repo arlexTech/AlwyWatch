@@ -1,0 +1,20 @@
+[package]
+name = "i18n-catalogs"
+description = "Keeps the translation catalogs in /i18n in step with the code (extract, check, new language)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "i18n-catalogs"
+path = "src/main.rs"
+
+[dependencies]
+# Finding tr("…") calls the way the former Python script did (already in the lockfile through
+# other crates: nothing new to download or build).
+regex = "1"
+
+[lints]
+workspace = true
