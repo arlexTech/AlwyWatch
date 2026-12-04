@@ -34,3 +34,4 @@ web/dist/
 # iOS: bindings and library from scripts/ios.sh, project from ios/project.yml (XcodeGen).
 /ios/Generated/
 /ios/AlwyWatch.xcodeproj/
+__pycache__/
