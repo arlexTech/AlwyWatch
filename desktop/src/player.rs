@@ -268,6 +268,14 @@ fn open(req: &PlayRequest, embed: bool) -> Result<(Arc<Mpv>, bool), String> {
             // The app draws without waiting for each frame's time (mpv::RenderContext::render):
             // mpv then signals a frame when it is due, not up to 50 ms early.
             ("video-timing-offset", "0"),
+            // Even motion: the video follows the screen's refreshes (audio resampled a hair to
+            // stay in sync), and a frame falling between two refreshes is blended rather than
+            // held 2 then 3 refreshes (24 fps films on 60 Hz). The window gives mpv the refresh
+            // rate and draws every refresh while playing (video.rs); without a known rate mpv
+            // falls back to timing by the audio.
+            ("video-sync", "display-resample"),
+            ("interpolation", "yes"),
+            ("tscale", "oversample"),
             ("input-default-bindings", "no"),
             ("osc", "no"),
             ("osd-bar", "no"),

@@ -321,10 +321,15 @@ fn cstr(s: &str) -> Result<CString, String> {
 pub struct RenderContext {
     ctx: *mut c_void,
     api: &'static Api,
-    _mpv: std::sync::Arc<Mpv>,
+    mpv: std::sync::Arc<Mpv>,
 }
 
 impl RenderContext {
+    /// The mpv instance this context draws (to adjust its options from the UI thread).
+    pub fn mpv(&self) -> &Mpv {
+        &self.mpv
+    }
+
     /// `get_proc_address` resolves OpenGL functions in the current context (only used during
     /// this call). `on_update` is called from mpv's threads when a new frame is ready: it must
     /// not call into mpv, only schedule a redraw.
@@ -367,11 +372,7 @@ impl RenderContext {
         mpv.check(rc, "mpv_render_context_create")?;
         // SAFETY: valid context; the callback only schedules a redraw.
         unsafe { (r.set_update_callback)(ctx, Some(on_update), ptr::null_mut()) };
-        Ok(Self {
-            ctx,
-            api,
-            _mpv: mpv,
-        })
+        Ok(Self { ctx, api, mpv })
     }
 
     /// Draws the current frame into framebuffer `fbo` of `w`×`h` pixels.

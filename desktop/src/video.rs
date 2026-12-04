@@ -30,6 +30,8 @@ struct Video {
     pending: Option<(Arc<Mpv>, Answer)>,
     ctx: Option<RenderContext>,
     get_integerv: Option<GetIntegerv>,
+    /// The refresh rate mpv was given (millihertz; 0 = not yet), per render context.
+    refresh_mhz: u32,
 }
 
 thread_local! {
@@ -62,6 +64,16 @@ pub fn install(ui: &AppWindow, timing: Option<(Instant, bool)>) {
                 VIDEO.with(|v| {
                     if let Some(c) = &v.borrow().ctx {
                         c.report_swap();
+                        // mpv times the video to the display (`video-sync=display-resample`):
+                        // it picks the frame for each refresh, so while playing the window
+                        // draws every refresh (the swap waits for the screen's vsync).
+                        if let Some(w) = weak.upgrade()
+                            && w.get_player_on()
+                            && !w.get_player_paused()
+                            && !w.window().is_minimized()
+                        {
+                            w.window().request_redraw();
+                        }
                     }
                 });
                 if first {
@@ -100,10 +112,32 @@ fn before_rendering(
             let made = RenderContext::new(mpv, get_proc_address, on_update);
             let answer = made.as_ref().map(|_| ()).map_err(Clone::clone);
             v.ctx = made.ok();
+            v.refresh_mhz = 0;
             let _ = tx.send(answer);
         }
-        let Some(ctx) = &v.ctx else { return };
+        if v.ctx.is_none() {
+            return;
+        }
         let Some(w) = weak.upgrade() else { return };
+        // mpv can't see the screen through the render API: give it the refresh rate of the
+        // monitor the window is on (again when the window moves to another one).
+        let refresh = {
+            use slint::winit_030::WinitWindowAccessor;
+            w.window()
+                .with_winit_window(|ww| ww.current_monitor()?.refresh_rate_millihertz())
+                .flatten()
+        };
+        if let Some(mhz) = refresh
+            && mhz != v.refresh_mhz
+            && let Some(ctx) = &v.ctx
+        {
+            let _ = ctx.mpv().set_option(
+                "display-fps-override",
+                &format!("{:.3}", f64::from(mhz) / 1000.0),
+            );
+            v.refresh_mhz = mhz;
+        }
+        let Some(ctx) = &v.ctx else { return };
         let size = w.window().size();
         let mut fbo: i32 = 0;
         if let Some(f) = v.get_integerv {
