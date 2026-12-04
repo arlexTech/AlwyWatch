@@ -265,6 +265,9 @@ fn open(req: &PlayRequest, embed: bool) -> Result<(Arc<Mpv>, bool), String> {
         // Drawn by the app (render API): no window, no mpv keys or on-screen controls.
         &[
             ("vo", "libmpv"),
+            // The app draws without waiting for each frame's time (mpv::RenderContext::render):
+            // mpv then signals a frame when it is due, not up to 50 ms early.
+            ("video-timing-offset", "0"),
             ("input-default-bindings", "no"),
             ("osc", "no"),
             ("osd-bar", "no"),

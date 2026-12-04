@@ -94,6 +94,7 @@ const RENDER_PARAM_API_TYPE: c_int = 1;
 const RENDER_PARAM_OPENGL_INIT_PARAMS: c_int = 2;
 const RENDER_PARAM_OPENGL_FBO: c_int = 3;
 const RENDER_PARAM_FLIP_Y: c_int = 4;
+const RENDER_PARAM_BLOCK_FOR_TARGET_TIME: c_int = 12;
 
 #[cfg(windows)]
 const CANDIDATES: &[&str] = &["libmpv-2.dll", "mpv-2.dll", "mpv-1.dll"];
@@ -386,6 +387,10 @@ impl RenderContext {
         };
         // The window's own framebuffer has its origin at the bottom.
         let mut flip: c_int = c_int::from(fbo == 0);
+        // Never wait for the frame's display time: this runs on the UI thread, and mpv's default
+        // (wait) froze the controls, mouse and keys for most of every video frame. The player
+        // sets `video-timing-offset=0` so mpv asks for the redraw when the frame is due instead.
+        let mut block: c_int = 0;
         let mut params = [
             RenderParam {
                 kind: RENDER_PARAM_OPENGL_FBO,
@@ -394,6 +399,10 @@ impl RenderContext {
             RenderParam {
                 kind: RENDER_PARAM_FLIP_Y,
                 data: (&mut flip as *mut c_int).cast(),
+            },
+            RenderParam {
+                kind: RENDER_PARAM_BLOCK_FOR_TARGET_TIME,
+                data: (&mut block as *mut c_int).cast(),
             },
             RenderParam {
                 kind: 0,
