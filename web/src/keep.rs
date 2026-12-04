@@ -249,6 +249,7 @@ fn LeavingRow(item: LeavingItem, items: RwSignal<Option<Vec<LeavingItem>>>) -> i
         })
     });
     let year = item.year.map(|y| y.to_string());
+    let size = size_label(&item);
     // To the title's page when the server knows it there (as the home's row).
     let href = state::ctx()
         .keep
@@ -276,7 +277,7 @@ fn LeavingRow(item: LeavingItem, items: RwSignal<Option<Vec<LeavingItem>>>) -> i
                 {title}
                 <span class="muted">{move || {
                     let st = now.with(|i| i.as_ref().map(status)).unwrap_or_default();
-                    [year.clone().unwrap_or_default(), st].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" · ")
+                    [year.clone().unwrap_or_default(), size.clone(), st].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" · ")
                 }}</span>
                 {move || now.with(|i| {
                     let keepers = i.as_ref().map_or(0, |i| i.counts.forever + i.counts.until_watched + i.counts.days);
@@ -700,6 +701,13 @@ fn paused(i: &LeavingItem, now: i64) -> bool {
         && i.effective_deletion_date.unwrap_or(i64::MAX) < now
 }
 
+/// "38.0 GB": what deleting it frees (the list comes heaviest first); "" while unmeasured.
+fn size_label(i: &LeavingItem) -> String {
+    i.size_bytes.map_or_else(String::new, |b| {
+        tr!("{size} GB", size = state::decimal(b as f64 / 1e9, 1))
+    })
+}
+
 /// The countdown as on the apps' poster badges ("3 days", "Today", "Not scheduled"…), and whether
 /// it is urgent.
 pub fn short_label(i: &LeavingItem, now: i64) -> (String, bool) {
@@ -927,6 +935,7 @@ pub fn Triage() -> impl IntoView {
                     let (label, urgent) = short_label(&item, now_s());
                     let c = &item.counts;
                     let keepers = c.forever + c.until_watched + c.days;
+                    let size = size_label(&item);
                     view! {
                         <p class="muted small">{trn!("{n} left · ← fine to delete   → keep until I watch it   ↑ keep forever", "{n} left · ← fine to delete   → keep until I watch it   ↑ keep forever", q.len())}</p>
                         <div class="triage-body">
@@ -954,6 +963,7 @@ pub fn Triage() -> impl IntoView {
                                 <h2>{item.title.clone()}</h2>
                                 <p>
                                     {item.year.map(|y| format!("{y} "))}
+                                    {(!size.is_empty()).then(|| format!("· {size} "))}
                                     <span class="state" class:urgent=urgent>{label}</span>
                                 </p>
                                 {(keepers > 0).then(|| view! {
@@ -1407,6 +1417,7 @@ mod tests {
             my_vote: None,
             counts: Default::default(),
             listed: true,
+            size_bytes: None,
         }
     }
 

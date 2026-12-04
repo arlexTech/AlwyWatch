@@ -98,7 +98,7 @@ CREATE TABLE IF NOT EXISTS log (
 ";
 
 /// Columns added after the first release (older databases get them on open).
-const ADDED_COLUMNS: [(&str, &str, &str); 13] = [
+const ADDED_COLUMNS: [(&str, &str, &str); 15] = [
     ("users", "custom_name", "TEXT"),
     ("users", "avatar_preset", "TEXT"),
     ("users", "avatar_type", "TEXT"),
@@ -116,6 +116,9 @@ const ADDED_COLUMNS: [(&str, &str, &str); 13] = [
     ("invites", "used_by", "TEXT NOT NULL DEFAULT ''"),
     // Where "forgot password" sends its link (from the invitation, or set in the account).
     ("accounts", "email", "TEXT"),
+    // What deleting the title frees (bytes, all its files), read from Jellyfin; when.
+    ("items", "size_bytes", "INTEGER"),
+    ("items", "size_at", "INTEGER"),
 ];
 
 fn migrate(c: &Connection) -> rusqlite::Result<()> {
@@ -419,6 +422,9 @@ fn parse_kind(s: &str) -> VoteKind {
     }
 }
 
+/// A title to measure: key, kind, TMDB id, TVDB id.
+pub type ToMeasure = (String, Option<String>, Option<String>, Option<String>);
+
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ItemRow {
     pub key: String,
@@ -434,6 +440,8 @@ pub struct ItemRow {
     pub tvdb: Option<String>,
     pub deletion_date: Option<i64>,
     pub meta_at: Option<i64>,
+    /// Bytes freed by deleting it (all its files); None until measured or when unknown.
+    pub size_bytes: Option<i64>,
 }
 
 /// Adds or refreshes one collection item (see `replace_collection_items`).
@@ -1296,6 +1304,34 @@ impl Db {
         Ok(())
     }
 
+    /// Listed titles whose size was never measured, or not since `before` (unix seconds):
+    /// (key, kind, tmdb, tvdb).
+    pub fn items_to_measure(
+        &self,
+        before: i64,
+        limit: u32,
+    ) -> rusqlite::Result<Vec<ToMeasure>> {
+        let c = self.c();
+        let mut st = c.prepare(
+            "SELECT key, kind, tmdb, tvdb FROM items
+             WHERE in_collection = 1 AND (size_at IS NULL OR size_at < ?1)
+             ORDER BY size_at IS NOT NULL, size_at LIMIT ?2",
+        )?;
+        st.query_map(params![before, limit], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
+        })?
+        .collect()
+    }
+
+    /// The measured size of a title (None: not found on the server), stamped now.
+    pub fn set_size(&self, key: &str, bytes: Option<i64>) -> rusqlite::Result<()> {
+        self.c().execute(
+            "UPDATE items SET size_bytes = COALESCE(?2, size_bytes), size_at = ?3 WHERE key = ?1",
+            params![key, bytes, now()],
+        )?;
+        Ok(())
+    }
+
     pub fn items_missing_meta(&self, limit: u32) -> rusqlite::Result<Vec<String>> {
         let c = self.c();
         let mut st = c.prepare(
@@ -1312,7 +1348,7 @@ impl Db {
         let c = self.c();
         let mut st = c.prepare(
             "SELECT key, collection_id, collection_title, collection_active, in_collection, title, year, kind, poster,
-                    tmdb, tvdb, deletion_date, meta_at
+                    tmdb, tvdb, deletion_date, meta_at, size_bytes
              FROM items i
              WHERE in_collection = 1 OR EXISTS (
                 SELECT 1 FROM votes v WHERE v.item_key = i.key AND v.fulfilled_at IS NULL
@@ -1325,7 +1361,7 @@ impl Db {
         self.c()
             .query_row(
                 "SELECT key, collection_id, collection_title, collection_active, in_collection, title, year, kind, poster,
-                        tmdb, tvdb, deletion_date, meta_at FROM items WHERE key = ?1",
+                        tmdb, tvdb, deletion_date, meta_at, size_bytes FROM items WHERE key = ?1",
                 [key],
                 row_item,
             )
@@ -1347,7 +1383,7 @@ impl Db {
                 .query_row(
                     &format!(
                         "SELECT key, collection_id, collection_title, collection_active, in_collection, title, year, kind, poster,
-                                tmdb, tvdb, deletion_date, meta_at FROM items WHERE kind = ?1 AND {column} = ?2
+                                tmdb, tvdb, deletion_date, meta_at, size_bytes FROM items WHERE kind = ?1 AND {column} = ?2
                          ORDER BY in_collection DESC LIMIT 1"
                     ),
                     params![kind, id],
@@ -1476,6 +1512,7 @@ fn row_item(r: &rusqlite::Row<'_>) -> rusqlite::Result<ItemRow> {
         tvdb: r.get(10)?,
         deletion_date: r.get(11)?,
         meta_at: r.get(12)?,
+        size_bytes: r.get(13)?,
     })
 }
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import SwiftUI
 
-/// Swipe mode (Android's TriageScreen): one card at a time, most urgent first, only titles I
+/// Swipe mode (Android's TriageScreen): one card at a time, heaviest first, only titles I
 /// have not chosen for. Left: fine to delete, right: keep until I watch it, up: keep forever;
 /// the buttons do the same, a tap opens the title.
 struct TriageView: View {
@@ -98,6 +98,7 @@ struct TriageView: View {
                 Text(item.title).font(.title2.weight(.bold)).lineLimit(2)
                 HStack(spacing: 8) {
                     if let y = item.year { Text(String(y)).foregroundStyle(Palette.muted) }
+                    if let size = item.sizeLabel { Text(size).foregroundStyle(Palette.muted) }
                     KeepBadge(text: item.shortLabel.0, urgent: item.shortLabel.1)
                 }
                 let c = item.counts

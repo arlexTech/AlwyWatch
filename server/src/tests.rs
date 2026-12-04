@@ -383,6 +383,53 @@ async fn leaving_soon_sorted_by_urgency_with_titles_and_mapped_ids() {
 }
 
 #[tokio::test]
+async fn leaving_soon_puts_the_heaviest_first_for_everyone() {
+    let e = env().await;
+    // Sizes from Jellyfin: the movie's two versions, every episode of the show.
+    Mock::given(path("/Items"))
+        .and(query_param("ids", "jf-arrival"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({"Items": [
+            {"MediaSources": [{"Size": 30_000_000_000i64}, {"Size": 8_000_000_000i64}]}
+        ]})))
+        .with_priority(1)
+        .mount(&e.jf)
+        .await;
+    Mock::given(path("/Items"))
+        .and(query_param("parentId", "jf-show"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({"Items": [
+            {"MediaSources": [{"Size": 2_000_000_000i64}]},
+            {"MediaSources": [{"Size": 3_000_000_000i64}]}
+        ]})))
+        .with_priority(1)
+        .mount(&e.jf)
+        .await;
+    e.state.sync().await.unwrap();
+    assert_eq!(e.state.measure_sizes().await.unwrap(), 3);
+    assert_eq!(
+        e.state.measure_sizes().await.unwrap(),
+        0,
+        "measured once a day"
+    );
+    for (server, token) in [("jfsrv", "jf-bob"), ("plexsrv", "px-friend")] {
+        let (_, list) = e.call("GET", "/v1/leaving-soon", server, token, None).await;
+        let items: Vec<LeavingItem> = serde_json::from_value(list).unwrap();
+        let order: Vec<(&str, Option<i64>)> = items
+            .iter()
+            .map(|i| (i.key.as_str(), i.size_bytes))
+            .collect();
+        assert_eq!(
+            order,
+            vec![
+                ("100", Some(38_000_000_000)),
+                ("200", Some(5_000_000_000)),
+                ("101", None)
+            ],
+            "heaviest first, unmeasured last, the same for {server}"
+        );
+    }
+}
+
+#[tokio::test]
 async fn keep_days_postpones_by_the_right_amount() {
     let e = env().await;
     e.state.sync().await.unwrap();

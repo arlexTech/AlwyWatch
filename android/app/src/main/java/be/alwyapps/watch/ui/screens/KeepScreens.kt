@@ -128,6 +128,9 @@ fun LeavingItem.shortLabel(): Pair<String, Boolean> {
     }
 }
 
+/** "38.0 GB": what deleting it frees (the list comes heaviest first); null while unmeasured. */
+fun LeavingItem.sizeLabel(): String? = sizeBytes?.let { tr("{size} GB", "size" to "%.1f".format(it / 1e9)) }
+
 fun LeavingItem.voteLabel(): String? =
     myVote?.let {
         when (it.kind) {
@@ -525,8 +528,13 @@ fun LeavingSoonScreen() {
                                 overflow = TextOverflow.Ellipsis,
                             )
                             val (label, urgent) = item.shortLabel()
-                            be.alwyapps.watch.ui
-                                .Badge(label, color = if (urgent) Danger else be.alwyapps.watch.ui.SurfaceHigh)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                if (label.isNotEmpty()) {
+                                    be.alwyapps.watch.ui
+                                        .Badge(label, color = if (urgent) Danger else be.alwyapps.watch.ui.SurfaceHigh)
+                                }
+                                item.sizeLabel()?.let { Text(it, color = Muted, style = MaterialTheme.typography.bodySmall) }
+                            }
                             val c = item.counts
                             val others =
                                 (c.forever + c.untilWatched + c.days).toInt() - if (item.myVote != null && item.myVote!!.kind != VoteKind.DONT_CARE) 1 else 0
@@ -572,7 +580,7 @@ private object TriageMemory {
 }
 
 /**
- * Swipe mode: one card at a time, most urgent first, only items I have not voted on.
+ * Swipe mode: one card at a time, heaviest first, only items I have not voted on.
  * Phone: left = don't care, right = keep until I watch it, up = keep forever.
  * TV/keyboard: the same with the D-pad; the buttons are always there too.
  */
@@ -1152,8 +1160,11 @@ private fun TriageInfo(item: LeavingItem) {
     val (label, urgent) = item.shortLabel()
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         item.year?.let { Text(it.toString(), color = Muted) }
-        be.alwyapps.watch.ui
-            .Badge(label, color = if (urgent) Danger else be.alwyapps.watch.ui.SurfaceHigh)
+        item.sizeLabel()?.let { Text(it, color = Muted) }
+        if (label.isNotEmpty()) {
+            be.alwyapps.watch.ui
+                .Badge(label, color = if (urgent) Danger else be.alwyapps.watch.ui.SurfaceHigh)
+        }
     }
     val c = item.counts
     val keepers = c.forever + c.untilWatched + c.days

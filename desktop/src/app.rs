@@ -661,6 +661,12 @@ impl App {
                 None => i.title.clone(),
             }),
             when: sstr(when),
+            size: sstr(i.size_bytes.map_or_else(String::new, |b| {
+                tr!(
+                    "{size} GB",
+                    size = crate::localtime::decimal(b as f64 / 1e9, 1)
+                )
+            })),
             vote: sstr(vote),
             others: sstr(if others > 0 {
                 trn!("{n} keep request", "{n} keep requests", others)
@@ -7547,6 +7553,7 @@ mod keep_panel_tests {
             my_vote: None,
             counts: VoteCounts::default(),
             listed: true,
+            size_bytes: None,
         }
     }
 

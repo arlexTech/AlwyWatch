@@ -148,6 +148,10 @@ record! {
         /// taken out of its list by a keep): nothing is scheduled for it.
         #[serde(default = "yes")]
         pub listed: bool,
+        /// What deleting it frees, in bytes (all its files; a show's every episode). None
+        /// while unmeasured, or from an older backend. The list comes heaviest first.
+        #[serde(default)]
+        pub size_bytes: Option<i64>,
     }
 }
 
@@ -1559,6 +1563,7 @@ mod leaving_entry_tests {
             my_vote: None,
             counts: VoteCounts::default(),
             listed: true,
+            size_bytes: None,
         }
     }
 

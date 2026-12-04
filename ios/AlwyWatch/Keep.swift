@@ -86,6 +86,11 @@ extension LeavingItem: Identifiable {
         }
     }
 
+    /// "38.0 GB": what deleting it frees (the list comes heaviest first); nil while unmeasured.
+    var sizeLabel: String? {
+        sizeBytes.map { tr("{size} GB", ["size": formatDecimal(Double($0) / 1e9)]) }
+    }
+
     var voteLabel: String? {
         guard let v = myVote else { return nil }
         switch v.kind {
@@ -402,7 +407,10 @@ struct LeavingSoonView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text([item.title, item.year.map(String.init)].compactMap { $0 }.joined(separator: " · "))
                     .font(.subheadline.weight(.semibold)).foregroundStyle(Palette.onSurface).lineLimit(1)
-                KeepBadge(text: item.shortLabel.0, urgent: item.shortLabel.1)
+                HStack(spacing: 8) {
+                    KeepBadge(text: item.shortLabel.0, urgent: item.shortLabel.1)
+                    if let size = item.sizeLabel { Text(size).font(.footnote).foregroundStyle(Palette.muted) }
+                }
                 let others = item.othersKeeping
                 let line = [item.voteLabel, others > 0 ? trn("{n} other keeps it", "{n} others keep it", others) : nil]
                     .compactMap { $0 }.joined(separator: " · ")

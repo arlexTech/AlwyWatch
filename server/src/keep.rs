@@ -329,11 +329,12 @@ impl State {
             my_vote: mine,
             counts: desired.counts.clone(),
             listed: row.in_collection,
+            size_bytes: row.size_bytes,
         }
     }
 
-    /// Everything leaving (or kept), most urgent first: the earliest effective deletion date,
-    /// protected items last.
+    /// Everything leaving (or kept), the heaviest first (what frees the most space is decided
+    /// first, in the same order for everyone), protected items last.
     pub async fn leaving_soon(&self, who: &Identity) -> Result<Vec<LeavingItem>, String> {
         let now = now();
         let items = self
@@ -358,13 +359,7 @@ impl State {
                 self.item_view(row, &desired, mine, mapper.map(row))
             })
             .collect();
-        out.sort_by_key(|i| {
-            (
-                i.effective_deletion_date.is_none(),
-                i.effective_deletion_date.unwrap_or(i64::MAX),
-                i.title.clone(),
-            )
-        });
+        sort_leaving(&mut out);
         Ok(out)
     }
 
@@ -816,6 +811,135 @@ impl State {
         )
     }
 
+    // ----- sizes ----------------------------------------------------------------------------
+
+    /// Measures what each listed title takes on disk (the sizes of its files on Jellyfin), so
+    /// Leaving soon puts the heaviest first. Each title is measured again after a day; a
+    /// network failure stops the round, the rest waits for the next sync.
+    pub async fn measure_sizes(&self) -> Result<usize, String> {
+        let maintainerr_server = &self.config.maintainerr.server;
+        let Some((server, key)) = self
+            .config
+            .servers
+            .iter()
+            .filter(|s| matches!(s.kind, ServerType::Jellyfin))
+            .filter_map(|s| Some((s, self.config.secrets.jellyfin_key(&s.id)?)))
+            // Maintainerr's own server first: its ids need no mapping.
+            .min_by_key(|(s, _)| &s.id != maintainerr_server)
+        else {
+            return Ok(0);
+        };
+        let index = if &server.id == maintainerr_server {
+            None
+        } else {
+            Some(
+                self.jellyfin_map(&server.id)
+                    .await
+                    .ok_or("Jellyfin's title list is unreachable")?,
+            )
+        };
+        let todo = self
+            .db
+            .items_to_measure(now() - 86_400, 500)
+            .map_err(|e| e.to_string())?;
+        let mut done = 0;
+        for (item_key, kind, tmdb, tvdb) in todo {
+            let row = ItemRow {
+                key: item_key.clone(),
+                kind: kind.clone(),
+                tmdb,
+                tvdb,
+                ..Default::default()
+            };
+            let id = match &index {
+                None => Some(item_key.clone()),
+                Some(m) => lookup(m, &row),
+            };
+            let size = match id {
+                Some(id) => {
+                    self.jellyfin_size(server, key, &id, kind.as_deref() == Some("show"))
+                        .await?
+                }
+                None => None,
+            };
+            self.db
+                .set_size(&item_key, size)
+                .map_err(|e| e.to_string())?;
+            done += 1;
+        }
+        Ok(done)
+    }
+
+    /// Bytes of a Jellyfin title: every version of a movie, every episode of a show (or of a
+    /// season). None when it has no file there.
+    async fn jellyfin_size(
+        &self,
+        server: &crate::config::ServerConf,
+        key: &str,
+        id: &str,
+        show: bool,
+    ) -> Result<Option<i64>, String> {
+        #[derive(Deserialize)]
+        #[serde(rename_all = "PascalCase")]
+        struct Q {
+            #[serde(default)]
+            items: Vec<I>,
+        }
+        #[derive(Deserialize)]
+        #[serde(rename_all = "PascalCase")]
+        struct I {
+            #[serde(default)]
+            media_sources: Vec<S>,
+        }
+        #[derive(Deserialize)]
+        #[serde(rename_all = "PascalCase")]
+        struct S {
+            #[serde(default)]
+            size: Option<i64>,
+        }
+        let fetch = |by: [(&'static str, String); 3]| {
+            let req = self
+                .http
+                .get(format!("{}/Items", server.internal()))
+                .query(&by)
+                .query(&[
+                    ("fields", "MediaSources"),
+                    ("enableImages", "false"),
+                    ("enableUserData", "false"),
+                ])
+                .header("Authorization", format!("MediaBrowser Token=\"{key}\""))
+                .header("Accept", "application/json");
+            async move {
+                let q: Q = net::send_json(req).await.map_err(|e| e.to_string())?;
+                let total: i64 = q
+                    .items
+                    .iter()
+                    .flat_map(|i| &i.media_sources)
+                    .filter_map(|s| s.size)
+                    .sum();
+                Ok::<_, String>((total > 0).then_some(total))
+            }
+        };
+        if show {
+            let episodes = fetch([
+                ("parentId", id.to_owned()),
+                ("recursive", "true".into()),
+                ("includeItemTypes", "Episode".into()),
+            ])
+            .await?;
+            if episodes.is_some() {
+                return Ok(episodes);
+            }
+        }
+        // A movie, or an episode Maintainerr lists on its own.
+        fetch([
+            ("ids", id.to_owned()),
+            ("recursive", "true".into()),
+            ("includeItemTypes", "Movie,Episode".into()),
+        ])
+        .await
+    }
+
     /// Jellyfin users through the admin API key: the movie, or the whole series, is played.
     async fn jellyfin_watched(
         &self,
@@ -986,6 +1110,19 @@ impl State {
     }
 }
 
+/// Leaving soon's order, the same for everyone: titles still going first, the heaviest first
+/// (unmeasured ones after), then the earliest date; protected titles (no date) last.
+pub fn sort_leaving(list: &mut [LeavingItem]) {
+    list.sort_by_key(|i| {
+        (
+            i.effective_deletion_date.is_none(),
+            std::cmp::Reverse(i.size_bytes.unwrap_or(-1)),
+            i.effective_deletion_date.unwrap_or(i64::MAX),
+            i.title.clone(),
+        )
+    });
+}
+
 enum Mapper {
     /// The caller uses the server Maintainerr manages: ids are the same.
     Same,
@@ -1085,6 +1222,9 @@ pub fn spawn_jobs(state: Shared) -> Vec<tokio::task::JoinHandle<()>> {
                         .store(now(), std::sync::atomic::Ordering::Relaxed);
                     s.last_sync_items
                         .store(n, std::sync::atomic::Ordering::Relaxed);
+                    if let Err(e) = s.measure_sizes().await {
+                        eprintln!("[keep] measuring sizes failed: {e}");
+                    }
                     true
                 }
                 Err(e) => {

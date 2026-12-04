@@ -84,7 +84,7 @@ server accordingly. Missing (older servers): both true.
 | … | `/v1/me/name`, `/v1/me/avatar`, `/v1/me/profile-done`, `/v1/users/{user_key}/avatar` | user | [Profile](#profile-display-name-avatar-welcome-step) |
 | GET | `/v1/me/settings` | user | → `{key: value}` (see [Settings across devices](#settings-across-devices)) |
 | PUT | `/v1/me/settings` | user | `{key: value}` → 204 |
-| GET | `/v1/leaving-soon` | user | → `[LeavingItem]`, most urgent first |
+| GET | `/v1/leaving-soon` | user | → `[LeavingItem]`, heaviest first (`size_bytes`, measured on Jellyfin daily; unmeasured after), protected titles last; the same order for everyone |
 | GET | `/v1/triage?limit=N` | user | → `[LeavingItem]` not voted on yet and not protected (swipe mode; default 20, max 200) |
 | PUT | `/v1/votes/{key}` | user | `VoteRequest` → `LeavingItem` (replaces the caller's vote) |
 | DELETE | `/v1/votes/{key}` | user | → `LeavingItem` |
