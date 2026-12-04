@@ -817,6 +817,13 @@ impl State {
     /// Leaving soon puts the heaviest first. Each title is measured again after a day; a
     /// network failure stops the round, the rest waits for the next sync.
     pub async fn measure_sizes(&self) -> Result<usize, String> {
+        let todo = self
+            .db
+            .items_to_measure(now() - 86_400, 500)
+            .map_err(|e| e.to_string())?;
+        if todo.is_empty() {
+            return Ok(0);
+        }
         let maintainerr_server = &self.config.maintainerr.server;
         let Some((server, key)) = self
             .config
@@ -827,6 +834,9 @@ impl State {
             // Maintainerr's own server first: its ids need no mapping.
             .min_by_key(|(s, _)| &s.id != maintainerr_server)
         else {
+            eprintln!(
+                "[keep] sizes: no Jellyfin server with an API key, Leaving soon stays by date"
+            );
             return Ok(0);
         };
         let index = if &server.id == maintainerr_server {
@@ -838,11 +848,9 @@ impl State {
                     .ok_or("Jellyfin's title list is unreachable")?,
             )
         };
-        let todo = self
-            .db
-            .items_to_measure(now() - 86_400, 500)
-            .map_err(|e| e.to_string())?;
         let mut done = 0;
+        // (kind, found on Jellyfin, measured) → count, for the log.
+        let mut tally: std::collections::BTreeMap<(String, bool, bool), usize> = Default::default();
         for (item_key, kind, tmdb, tvdb) in todo {
             let row = ItemRow {
                 key: item_key.clone(),
@@ -855,6 +863,7 @@ impl State {
                 None => Some(item_key.clone()),
                 Some(m) => lookup(m, &row),
             };
+            let found = id.is_some();
             let size = match id {
                 Some(id) => {
                     self.jellyfin_size(server, key, &id, kind.as_deref() == Some("show"))
@@ -865,8 +874,23 @@ impl State {
             self.db
                 .set_size(&item_key, size)
                 .map_err(|e| e.to_string())?;
+            *tally
+                .entry((kind.unwrap_or_default(), found, size.is_some()))
+                .or_default() += 1;
             done += 1;
         }
+        let summary: Vec<String> = tally
+            .iter()
+            .map(|((kind, found, sized), n)| {
+                let state = match (found, sized) {
+                    (false, _) => "not on Jellyfin",
+                    (true, false) => "no file size",
+                    (true, true) => "measured",
+                };
+                format!("{n} {kind} {state}")
+            })
+            .collect();
+        eprintln!("[keep] sizes: {}", summary.join(", "));
         Ok(done)
     }
 

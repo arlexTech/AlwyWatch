@@ -1304,17 +1304,14 @@ impl Db {
         Ok(())
     }
 
-    /// Listed titles whose size was never measured, or not since `before` (unix seconds):
-    /// (key, kind, tmdb, tvdb).
-    pub fn items_to_measure(
-        &self,
-        before: i64,
-        limit: u32,
-    ) -> rusqlite::Result<Vec<ToMeasure>> {
+    /// Listed titles whose size was never measured, or not since `before` (unix seconds; an
+    /// hour later for one without a size yet): (key, kind, tmdb, tvdb).
+    pub fn items_to_measure(&self, before: i64, limit: u32) -> rusqlite::Result<Vec<ToMeasure>> {
         let c = self.c();
         let mut st = c.prepare(
             "SELECT key, kind, tmdb, tvdb FROM items
-             WHERE in_collection = 1 AND (size_at IS NULL OR size_at < ?1)
+             WHERE in_collection = 1 AND (size_at IS NULL OR size_at < ?1
+                   OR (size_bytes IS NULL AND size_at < ?1 + 82800))
              ORDER BY size_at IS NOT NULL, size_at LIMIT ?2",
         )?;
         st.query_map(params![before, limit], |r| {
