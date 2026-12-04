@@ -249,6 +249,8 @@ pub struct Core {
     seerr: RwLock<Option<seerr::SeerrClient>>,
     downloads: downloads::Downloads,
     downloads_running: std::sync::atomic::AtomicBool,
+    /// Moving the downloads to another folder: how far it is (None when not moving).
+    downloads_move: std::sync::Mutex<Option<downloads::MoveProgress>>,
     /// Owner of the downloads this profile asks for (see `downloads::Download::owners`).
     pub(crate) profile: String,
     pub(crate) client: ClientInfo,
@@ -1185,6 +1187,13 @@ impl Core {
                 None => srv.item(item_id).await.ok(),
             },
         };
+        // Kept with the download: its page, picture and titles must work offline (an episode
+        // opened from a season's list was only cached as part of that list).
+        if let Some(i) = &item {
+            let _ = self
+                .store
+                .cache_put(&key(account_id, &["item", item_id]), i);
+        }
         let episode = item.as_ref().and_then(|i| {
             (i.kind == ItemKind::Episode).then(|| downloads::EpisodeOf {
                 series_id: i.series_id.clone().unwrap_or_default(),
@@ -1193,6 +1202,23 @@ impl Core {
                 episode_number: i.episode_number,
             })
         });
+        // Its place in the download folder, as on the server: its show and season folders (or
+        // its movie's) and its file name; else "Shows/<Show>/Season 01/…" from its titles.
+        let from_server = src
+            .server_path
+            .as_deref()
+            .and_then(|p| downloads::server_layout(episode.is_some(), p));
+        let rel_path = from_server
+            .or_else(|| {
+                item.as_ref().map(|i| {
+                    let ext = std::path::Path::new(&src.file_name)
+                        .extension()
+                        .map(|e| e.to_string_lossy().into_owned())
+                        .unwrap_or_default();
+                    downloads::nice_path(episode.as_ref(), &i.title, i.year, &ext)
+                })
+            })
+            .map(|p| p.to_string_lossy().into_owned());
         let title = match item {
             Some(i) => match (i.kind, &i.series_title) {
                 (ItemKind::Episode, Some(series)) => match (i.season_number, i.episode_number) {
@@ -1224,6 +1250,7 @@ impl Core {
                 episode,
                 delete_rule: rule,
                 owner: self.profile.clone(),
+                rel_path,
             })
             .map_err(dl_err)
     }
@@ -1513,6 +1540,7 @@ impl AlwyWatch {
                 seerr: RwLock::new(None),
                 downloads,
                 downloads_running: std::sync::atomic::AtomicBool::new(false),
+                downloads_move: std::sync::Mutex::new(None),
                 profile: config
                     .profile
                     .unwrap_or_else(|| downloads::DEFAULT_OWNER.to_owned()),
@@ -2691,6 +2719,52 @@ impl AlwyWatch {
     /// A profile was removed from the device: releases its downloads.
     pub fn release_profile_downloads(&self, profile: String) -> Result<()> {
         self.core.downloads.release_all(&profile).map_err(dl_err)
+    }
+
+    /// Where new downloads go (the person's choice, else the platform's default).
+    pub fn downloads_dir(&self) -> String {
+        self.core.downloads.dir().to_string_lossy().into_owned()
+    }
+
+    /// New downloads go to `dir` from now on; the existing ones stay where they are.
+    pub fn set_downloads_dir(&self, dir: String) -> Result<()> {
+        self.core
+            .downloads
+            .set_dir(std::path::Path::new(&dir))
+            .map_err(dl_err)
+    }
+
+    /// Moves every download to `dir`, which becomes the folder of new downloads too. Copies
+    /// when `dir` is on another disk (see `downloads_move_progress` meanwhile); no download
+    /// runs during the move, run the queue again after.
+    pub async fn move_downloads(&self, dir: String) -> Result<MoveProgress> {
+        self.run(|c| async move {
+            tokio::task::spawn_blocking(move || {
+                let set = |p: Option<MoveProgress>| {
+                    *c.downloads_move.lock().unwrap_or_else(|e| e.into_inner()) = p;
+                };
+                set(Some(MoveProgress::default()));
+                let r = c
+                    .downloads
+                    .move_to(std::path::Path::new(&dir), &|p| set(Some(p)));
+                set(None);
+                r.map_err(dl_err)
+            })
+            .await
+            .map_err(|e| CoreError::Internal {
+                detail: e.to_string(),
+            })?
+        })
+        .await
+    }
+
+    /// How far the move of the downloads is; None when they aren't moving.
+    pub fn downloads_move_progress(&self) -> Option<MoveProgress> {
+        *self
+            .core
+            .downloads_move
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
     }
 
     /// The local file of a completed download, for offline playback.

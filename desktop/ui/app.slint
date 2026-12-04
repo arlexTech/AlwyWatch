@@ -161,10 +161,18 @@ export struct DownloadRow {
     account: string,
     item: string,
     title: string,
+    /// The episode under its show ("S1 · E2 · Empathy Bonus"), or empty.
+    line2: string,
     status: string,
     progress: float,
     completed: bool,
     active: bool,
+    image: image,
+    watched: bool,
+    /// A season's heading shown above this row on a show's downloads ("Season 1"), or empty.
+    header: string,
+    /// The status is a problem (failed, disk full): in red.
+    problem: bool,
 }
 
 export struct SeerrPanel {
@@ -1088,6 +1096,14 @@ component PlayerOverlay inherits Rectangle {
     property <int> vol-at;
     property <float> drag: 0;
     property <bool> seeking;
+    // Where a click on the seek bar sent the video (ms; -1: none): shown until the player's
+    // position gets there, so the bar doesn't flash back to the old time meanwhile.
+    property <int> landing: -1;
+    property <int> landing-ticks;
+    property <int> shown-pos: root.landing >= 0 ? root.landing : root.pos;
+    changed pos => {
+        if (root.landing >= 0 && abs(root.pos - root.landing) < 1500) { root.landing = -1; }
+    }
     property <length> side: 56px;
     // The "+30" / "−10" bubble (the steps above): side, seconds added up while presses follow each other,
     // when the last press was (animation-tick), the arrow's turn, whether it shows.
@@ -1132,6 +1148,11 @@ component PlayerOverlay inherits Rectangle {
         running: true;
         triggered => {
             root.idle += 1;
+            // A seek that never lands (an error): the real position after 3 s.
+            if (root.landing >= 0) {
+                root.landing-ticks += 1;
+                if (root.landing-ticks >= 6) { root.landing = -1; }
+            }
             if (root.near-end || root.skip != "") { root.prompt-age += 1; }
         }
     }
@@ -1364,7 +1385,7 @@ component PlayerOverlay inherits Rectangle {
         width: root.width - 2 * root.side;
         height: 32px;
         property <bool> hot: seek-ta.has-hover || seek-ta.pressed;
-        property <float> frac: root.seeking ? root.drag : (root.dur > 0 ? root.pos / root.dur : 0);
+        property <float> frac: root.seeking ? root.drag : (root.dur > 0 ? root.shown-pos / root.dur : 0);
         property <length> th: self.hot ? 8px : 5px;
         Rectangle { y: (parent.height - self.height) / 2; height: parent.th; border-radius: parent.th / 2; background: #ffffff33; }
         Rectangle {
@@ -1413,6 +1434,8 @@ component PlayerOverlay inherits Rectangle {
                 }
                 if (e.kind == PointerEventKind.up) {
                     root.seeking = false;
+                    root.landing = round(root.drag * root.dur);
+                    root.landing-ticks = 0;
                     root.cmd("seek", root.drag * root.dur / 1000);
                 }
             }
@@ -1431,7 +1454,7 @@ component PlayerOverlay inherits Rectangle {
         height: 42px;
         spacing: 10px;
         Text {
-            text: root.clock(root.pos) + "  /  " + root.clock(root.dur);
+            text: root.clock(root.shown-pos) + "  /  " + root.clock(root.dur);
             color: #ffffffb3;
             font-size: 15px;
             vertical-alignment: center;
@@ -2334,6 +2357,74 @@ component SettingChoice inherits HorizontalLayout {
     }
 }
 
+/// One download (as on Android): its picture, the show then the episode, its state, and play,
+/// pause or resume, delete (asked first: one click deleted hours of download).
+component DownloadLine inherits Rectangle {
+    in property <DownloadRow> d;
+    in-out property <int> armed;
+    callback play();
+    /// A button to change its keep policy.
+    in property <bool> editable;
+    callback edit();
+    callback action(string); // pause | resume | remove
+    /// The title opens its page (it works offline too).
+    callback open();
+    property <bool> asking: root.armed == root.d.id;
+    background: Palette.surface;
+    border-radius: 18px;
+    height: 96px;
+    HorizontalLayout {
+        padding: 12px;
+        spacing: 14px;
+        Rectangle {
+            width: 128px;
+            height: 72px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 10px;
+            clip: true;
+            background: Palette.surface-high;
+            Image { source: root.d.image; width: parent.width; height: parent.height; image-fit: cover; }
+            if root.d.watched : Rectangle {
+                x: parent.width - 26px;
+                y: 6px;
+                width: 20px;
+                height: 20px;
+                border-radius: 10px;
+                background: #000000a0;
+                Icon { source: @image-url("icons/check.svg"); tint: Palette.accent; width: 14px; height: 14px; }
+            }
+            ta := TouchArea { mouse-cursor: root.d.completed ? pointer : default; clicked => { if (root.d.completed) { root.play(); } } }
+        }
+        VerticalLayout {
+            spacing: 3px;
+            alignment: center;
+            horizontal-stretch: 1;
+            open-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.open(); }
+                Text {
+                    width: 100%;
+                    text: root.asking ? (root.d.completed ? @tr("Delete the download?") : @tr("Cancel the download?")) : root.d.title;
+                    color: open-ta.has-hover && !root.asking ? Palette.accent : Palette.text;
+                    font-size: 15px;
+                    font-weight: 700;
+                    overflow: elide;
+                }
+            }
+            if root.d.line2 != "" : Text { text: root.d.line2; color: Palette.text; font-size: 13px; overflow: elide; }
+            Text { text: root.d.status; color: root.d.problem ? Palette.danger : Palette.muted; font-size: 12px; overflow: elide; }
+            if !root.d.completed : Progress { value: root.d.progress; }
+        }
+        if root.asking : Button { y: (parent.height - self.height) / 2; label: @tr("Cancel"); autofocus: true; clicked => { root.armed = -1; } }
+        if root.asking : Button { y: (parent.height - self.height) / 2; label: root.d.completed ? @tr("Delete") : @tr("Cancel download"); primary: true; clicked => { root.armed = -1; root.action("remove"); } }
+        if !root.asking && root.d.completed : IconButton { y: (parent.height - self.height) / 2; icon: @image-url("icons/play_arrow_fill1.svg"); tip: @tr("Play"); clicked => { root.play(); } }
+        if !root.asking && !root.d.completed && root.d.active : IconButton { y: (parent.height - self.height) / 2; icon: @image-url("icons/pause.svg"); tip: @tr("Pause"); clicked => { root.action("pause"); } }
+        if !root.asking && !root.d.completed && !root.d.active : Button { y: (parent.height - self.height) / 2; label: @tr("Resume"); primary: true; clicked => { root.action("resume"); } }
+        if !root.asking && root.editable : IconButton { y: (parent.height - self.height) / 2; icon: @image-url("icons/settings.svg"); tip: @tr("Download settings"); clicked => { root.edit(); } }
+        if !root.asking : IconButton { y: (parent.height - self.height) / 2; icon: @image-url("icons/delete.svg"); tip: @tr("Delete download"); tip-end: true; clicked => { root.armed = root.d.id; } }
+    }
+}
+
 export component AppWindow inherits Window {
     title: "AlwyWatch";
     // Title bar and taskbar (Windows, X11; Wayland takes it from the .desktop file). The exe's
@@ -2424,7 +2515,49 @@ export component AppWindow inherits Window {
     in property <int> jump-seq;
     callback jump-letter(string);
     in-out property <length> detail-y;
-    in property <[DownloadRow]> downloads;
+    // The home's server card: "" = hidden; failed: "Can't reach …" (with Retry), else
+    // "Looking for …". Meanwhile the home shows only what is downloaded.
+    // Downloads mode (as on Android, the sidebar's Downloads switches it): the home shows only
+    // what is downloaded, with the way to manage the downloads. On by itself while offline.
+    in property <bool> downloads-mode;
+    /// Downloads mode switched on by the person (not only because offline).
+    in property <bool> downloads-mode-chosen;
+    // The title page's download: "Downloaded · 1.2 GB", "Downloading 42%"… ("" = not here),
+    // and its download (its settings open from the button).
+    in property <string> detail-dl-label;
+    in property <int> detail-dl-id: -1;
+    /// The settings window of one download: it can delete it (asked first).
+    in property <bool> dl-sheet-can-delete;
+    in-out property <bool> dl-sheet-delete-armed;
+    callback dl-sheet-delete();
+    callback downloads-mode-toggle();
+    /// "Downloading 2 · 45% · manage" while something downloads, else "".
+    in property <string> dl-progress-label;
+    in property <string> dl-size-label; // "12.4 GB on this device"
+    /// The download window edits a download's or a show's policy (instead of downloading).
+    in property <bool> dl-sheet-policy;
+    in property <string> reach-title;
+    in property <string> reach-detail;
+    in property <bool> reach-failed;
+    callback reach-retry();
+    callback reach-downloads();
+    // Downloads, as on Android: what is downloading, then the shows and the movies.
+    in property <[DownloadRow]> downloads; // downloading (not finished)
+    in property <Rail> dl-shows;
+    in property <[DownloadRow]> dl-movie-rows;
+    callback dl-edit(int); // a download's keep policy
+    callback dl-show-settings(); // the open show's download settings
+    in property <bool> dl-any;
+    callback dl-open-show(string);
+    // One show's downloads, by season ("" = the Downloads home).
+    in-out property <string> dl-show-title;
+    in property <string> dl-show-subtitle;
+    in property <string> dl-show-auto; // "Keeps the next 3 episodes", or ""
+    in property <string> dl-show-auto-rule;
+    in property <bool> dl-show-can-open;
+    in property <[DownloadRow]> dl-show-rows;
+    callback dl-show-close();
+    callback dl-show-open();
     // Seerr
     in property <bool> seerr-active;
     in property <string> seerr-label;
@@ -2815,6 +2948,32 @@ export component AppWindow inherits Window {
         : root.settings-section;
     in property <string> audio-lang-label;
     in property <string> countdown-label;
+    // Settings → Downloads: the folder (Movies, Shows/<Show>/Season NN inside), moving the
+    // downloads there, and the keep choice the download window starts with.
+    in property <string> download-dir;
+    in property <bool> download-moving;
+    in property <string> download-move-status;
+    in property <string> delete-rule-label;
+    callback download-folder-change();
+    callback download-tidy();
+    /// "Move your downloads there?" after choosing another folder ("" = closed).
+    in property <string> folder-ask;
+    callback folder-answer(string); // move | new | "" (cancel)
+    // The download window: what (an episode, a season, the show, the next episodes) and when
+    // it deletes itself.
+    in-out property <bool> dl-sheet-shown;
+    in property <string> dl-sheet-title;
+    /// The series choices are offered (a show, or an episode of one).
+    in property <bool> dl-sheet-series;
+    in property <bool> dl-sheet-has-episode;
+    in property <string> dl-sheet-season; // the selected season's title, or ""
+    in property <string> dl-sheet-auto; // "Keeps the next 3 episodes" when on, or ""
+    in-out property <string> dl-choice; // item | episode | season | show | next
+    in-out property <int> dl-count: 3;
+    in-out property <int> dl-rule;
+    in property <[string]> dl-rules;
+    callback dl-sheet-go();
+    callback dl-sheet-stop-auto();
     in property <string> seek-back-label;
     in property <string> seek-forward-label;
     in property <string> resume-rewind-label;
@@ -2992,7 +3151,7 @@ export component AppWindow inherits Window {
                                 clicked => { root.go(Page.together); }
                             }
                             if root.seerr-active && root.requests-available : NavItem { label: @tr("Requests"); icon: @image-url("icons/add.svg"); selected: root.page == Page.requests || root.page == Page.seerrtitle || root.page == Page.seerrsaga; clicked => { root.go(Page.requests); } }
-                            NavItem { label: @tr("Downloads"); icon: @image-url("icons/download.svg"); selected: root.page == Page.downloads; clicked => { root.go(Page.downloads); } }
+                            NavItem { label: root.downloads-mode ? @tr("Leave downloads") : @tr("Downloads"); icon: @image-url("icons/download.svg"); selected: root.downloads-mode || root.page == Page.downloads; clicked => { root.downloads-mode-toggle(); } }
                             if root.libraries.length > 0 : Text {
                                 text: @tr("Libraries");
                                 color: Palette.subtle;
@@ -3044,6 +3203,45 @@ export component AppWindow inherits Window {
                                 padding-right: 24px;
                                 padding-bottom: 32px;
                                 spacing: 22px;
+                                // The server not answering (as on Android): "Looking for …" after
+                                // a moment, then "Can't reach …"; the downloads are one click away.
+                                if root.reach-title != "" : Rectangle {
+                                    background: Palette.surface;
+                                    border-radius: 18px;
+                                    height: reach-col.preferred-height;
+                                    reach-col := VerticalLayout {
+                                        padding: 16px;
+                                        spacing: 12px;
+                                        HorizontalLayout {
+                                            spacing: 14px;
+                                            Rectangle {
+                                                width: 10px;
+                                                height: 10px;
+                                                border-radius: 5px;
+                                                y: (parent.height - self.height) / 2;
+                                                background: root.reach-failed ? Palette.danger : Palette.accent;
+                                            }
+                                            VerticalLayout {
+                                                alignment: center;
+                                                horizontal-stretch: 1;
+                                                Text { text: root.reach-title; color: Palette.text; font-weight: 700; wrap: word-wrap; }
+                                                if root.reach-detail != "" : Text { text: root.reach-detail; color: Palette.muted; font-size: 13px; wrap: word-wrap; }
+                                            }
+                                        }
+                                        if root.reach-failed : HorizontalLayout {
+                                            spacing: 10px;
+                                            alignment: start;
+                                            if root.reach-failed && !root.downloads-mode-chosen : Button { label: @tr("Go to downloads"); primary: true; has-icon: true; icon: @image-url("icons/download.svg"); clicked => { root.reach-downloads(); } }
+                                            if root.reach-failed : Button { label: @tr("Retry"); clicked => { root.reach-retry(); } }
+                                        }
+                                    }
+                                }
+                                if root.downloads-mode : HorizontalLayout {
+                                    spacing: 10px;
+                                    alignment: start;
+                                    if root.dl-progress-label != "" : Button { label: root.dl-progress-label; primary: true; has-icon: true; icon: @image-url("icons/download.svg"); clicked => { root.go(Page.downloads); } }
+                                    Button { label: @tr("Manage downloads"); has-icon: true; icon: @image-url("icons/settings.svg"); clicked => { root.go(Page.downloads); } }
+                                }
                                 for rail in root.rails : RailView {
                                     rail: rail;
                                     open(id) => { root.open-item(id); }
@@ -3308,10 +3506,17 @@ export component AppWindow inherits Window {
                                             tip: root.detail.watchlisted ? @tr("In my list") : @tr("Add to my list");
                                             clicked => { root.toggle-watchlist(root.detail.id); }
                                         }
-                                        if root.detail.playable : IconButton {
+                                        if root.detail.playable && root.detail-dl-label == "" : IconButton {
                                             icon: @image-url("icons/download.svg");
                                             tip: @tr("Download");
                                             clicked => { root.download(root.detail.id); }
+                                        }
+                                        // Here already (or coming): its state; its settings and delete.
+                                        if root.detail.playable && root.detail-dl-label != "" : Button {
+                                            label: root.detail-dl-label;
+                                            has-icon: true;
+                                            icon: @image-url("icons/download.svg");
+                                            clicked => { root.dl-edit(root.detail-dl-id); }
                                         }
                                         if root.detail.is-series : IconButton {
                                             icon: @image-url("icons/download.svg");
@@ -3706,35 +3911,91 @@ export component AppWindow inherits Window {
                             padding-top: 28px;
                             spacing: 12px;
                             alignment: start;
-                            PageTitle { title: @tr("Downloads"); subtitle: @tr("Available offline"); }
-                            if root.downloads.length == 0 : Text { text: @tr("Nothing downloaded yet. Use the download button on a movie or an episode."); color: Palette.muted; }
-                            for d in root.downloads : Rectangle {
-                                background: Palette.surface;
-                                border-radius: 18px;
-                                height: 92px;
+                            // ----- the Downloads home: downloading, shows, movies
+                            if root.dl-show-title == "" : VerticalLayout {
+                                spacing: 12px;
+                                alignment: start;
+                                PageTitle { title: @tr("Manage downloads"); subtitle: root.dl-size-label; }
                                 HorizontalLayout {
-                                    padding: 16px;
-                                    spacing: 14px;
-                                    VerticalLayout {
-                                        spacing: 6px;
-                                        alignment: center;
-                                        horizontal-stretch: 1;
-                                        // The title opens its page (it works offline too).
-                                        dl-open := TouchArea {
-                                            mouse-cursor: pointer;
-                                            clicked => { root.open-download(d.account, d.item); }
-                                            Text { width: 100%; text: root.dl-armed == d.id ? @tr("Delete the download?") : d.title; color: dl-open.has-hover ? Palette.accent : Palette.text; font-size: 16px; font-weight: 700; overflow: elide; }
+                                    spacing: 10px;
+                                    Text { text: @tr("Saved in {}", root.download-dir); color: Palette.muted; font-size: 13px; overflow: elide; vertical-alignment: center; horizontal-stretch: 1; }
+                                    Button { label: @tr("Folder and settings"); clicked => { root.settings-section = "downloads"; root.go(Page.settings); } }
+                                }
+                                if !root.dl-any : VerticalLayout {
+                                    padding-top: 48px;
+                                    spacing: 10px;
+                                    alignment: start;
+                                    Icon { source: @image-url("icons/download.svg"); tint: Palette.subtle; width: 56px; height: 56px; x: (parent.width - self.width) / 2; }
+                                    Text { text: @tr("Nothing downloaded yet"); color: Palette.text; font-size: 18px; font-weight: 700; horizontal-alignment: center; }
+                                    Text { text: @tr("Download a movie, an episode, a season or a whole show from its page."); color: Palette.muted; horizontal-alignment: center; wrap: word-wrap; }
+                                }
+                                if root.downloads.length > 0 : Text { text: @tr("Downloading"); color: Palette.text; font-size: 20px; font-weight: 700; }
+                                for d in root.downloads : DownloadLine {
+                                    d: d;
+                                    armed <=> root.dl-armed;
+                                    play => { root.play-download(d.account, d.item); }
+                                    open => { root.open-download(d.account, d.item); }
+                                    action(a) => { root.download-action(d.id, a); }
+                                }
+                                if root.dl-shows.items.length > 0 : RailView {
+                                    rail: root.dl-shows;
+                                    open(id) => { root.dl-open-show(id); }
+                                }
+                                // Movies as lines: each its keep policy, play, delete.
+                                if root.dl-movie-rows.length > 0 : Text { text: @tr("Movies"); color: Palette.text; font-size: 20px; font-weight: 700; }
+                                for d in root.dl-movie-rows : DownloadLine {
+                                    d: d;
+                                    editable: true;
+                                    armed <=> root.dl-armed;
+                                    play => { root.play-download(d.account, d.item); }
+                                    open => { root.open-download(d.account, d.item); }
+                                    action(a) => { root.download-action(d.id, a); }
+                                    edit => { root.dl-edit(d.id); }
+                                }
+                            }
+                            // ----- one show's downloads, by season
+                            if root.dl-show-title != "" : VerticalLayout {
+                                spacing: 10px;
+                                alignment: start;
+                                HorizontalLayout {
+                                    spacing: 12px;
+                                    IconButton { icon: @image-url("icons/arrow_back.svg"); tip: @tr("Back"); y: (parent.height - self.height) / 2; clicked => { root.dl-show-close(); } }
+                                    PageTitle { title: root.dl-show-title; subtitle: root.dl-show-subtitle; horizontal-stretch: 1; }
+                                }
+                                // This show's download settings: the next episodes kept downloaded,
+                                // and when they go; Change edits both.
+                                Rectangle {
+                                    background: Palette.surface;
+                                    border-radius: 18px;
+                                    height: auto-row.preferred-height;
+                                    auto-row := HorizontalLayout {
+                                        padding: 14px;
+                                        spacing: 12px;
+                                        VerticalLayout {
+                                            alignment: center;
+                                            horizontal-stretch: 1;
+                                            Text { text: root.dl-show-auto; color: Palette.text; font-weight: 700; }
+                                            Text { text: root.dl-show-auto-rule; color: Palette.muted; font-size: 12px; }
                                         }
-                                        Text { text: root.dl-armed == d.id ? d.title : d.status; color: Palette.muted; font-size: 12px; overflow: elide; }
-                                        if !d.completed : Progress { value: d.progress; }
+                                        Button { label: @tr("Change"); primary: true; y: (parent.height - self.height) / 2; clicked => { root.dl-show-settings(); } }
                                     }
-                                    // Deleting a file is asked first (one click deleted hours of download).
-                                    if root.dl-armed == d.id : Button { y: (parent.height - self.height) / 2; label: @tr("Cancel"); autofocus: true; clicked => { root.dl-armed = -1; } }
-                                    if root.dl-armed == d.id : Button { y: (parent.height - self.height) / 2; label: @tr("Delete"); primary: true; clicked => { root.dl-armed = -1; root.download-action(d.id, "remove"); } }
-                                    if root.dl-armed != d.id && d.completed : IconButton { y: (parent.height - self.height) / 2; icon: @image-url("icons/play_arrow_fill1.svg"); tip: @tr("Play"); clicked => { root.play-download(d.account, d.item); } }
-                                    if root.dl-armed != d.id && !d.completed && d.active : Button { y: (parent.height - self.height) / 2; label: @tr("Pause"); clicked => { root.download-action(d.id, "pause"); } }
-                                    if root.dl-armed != d.id && !d.completed && !d.active : Button { y: (parent.height - self.height) / 2; label: @tr("Resume"); primary: true; clicked => { root.download-action(d.id, "resume"); } }
-                                    if root.dl-armed != d.id : IconButton { y: (parent.height - self.height) / 2; icon: @image-url("icons/delete.svg"); tip: @tr("Delete download"); tip-end: true; clicked => { root.dl-armed = d.id; } }
+                                }
+                                if root.dl-show-can-open : HorizontalLayout {
+                                    alignment: start;
+                                    Button { label: @tr("Open the show"); has-icon: true; icon: @image-url("icons/info.svg"); clicked => { root.dl-show-open(); } }
+                                }
+                                for d in root.dl-show-rows : VerticalLayout {
+                                    spacing: 8px;
+                                    if d.header != "" : Text { text: d.header; color: Palette.text; font-size: 18px; font-weight: 700; }
+                                    DownloadLine {
+                                        d: d;
+                                        editable: true;
+                                        armed <=> root.dl-armed;
+                                        play => { root.play-download(d.account, d.item); }
+                                        open => { root.open-download(d.account, d.item); }
+                                        action(a) => { root.download-action(d.id, a); }
+                                        edit => { root.dl-edit(d.id); }
+                                    }
                                 }
                             }
                         }
@@ -4485,6 +4746,7 @@ export component AppWindow inherits Window {
                                     NavItem { label: @tr("Requests"); icon: @image-url("icons/add.svg"); selected: root.shown-section == "requests"; clicked => { root.settings-section = "requests"; if (root.page != Page.settings) { root.go(Page.settings); } } }
                                     NavItem { label: @tr("Playback"); icon: @image-url("icons/play_arrow_fill1.svg"); selected: root.shown-section == "playback"; clicked => { root.settings-section = "playback"; if (root.page != Page.settings) { root.go(Page.settings); } } }
                                     NavItem { label: @tr("Audio & subtitles"); icon: @image-url("icons/subtitles.svg"); selected: root.shown-section == "audio"; clicked => { root.settings-section = "audio"; if (root.page != Page.settings) { root.go(Page.settings); } } }
+                                    NavItem { label: @tr("Downloads"); icon: @image-url("icons/download.svg"); selected: root.shown-section == "downloads"; clicked => { root.settings-section = "downloads"; if (root.page != Page.settings) { root.go(Page.settings); } } }
                                     NavItem { label: @tr("This device"); icon: @image-url("icons/info.svg"); selected: root.shown-section == "device"; clicked => { root.settings-section = "device"; if (root.page != Page.settings) { root.go(Page.settings); } } }
                                     if root.keep-admin : NavItem { label: @tr("Admin"); icon: @image-url("icons/settings.svg"); selected: root.shown-section == "admin"; clicked => { root.settings-section = "admin"; root.admin-open(); if (root.page != Page.settings) { root.go(Page.settings); } } }
                         }
@@ -4787,6 +5049,31 @@ export component AppWindow inherits Window {
                                 }
                             }
                             if root.seerr-message != "" && root.page == Page.settings : Text { text: root.seerr-message; color: Palette.danger; wrap: word-wrap; }
+                            }
+                            if root.shown-section == "downloads" : VerticalLayout {
+                                spacing: 22px;
+                                alignment: start;
+                                Group {
+                                    title: @tr("Download folder");
+                                    Text { text: root.download-dir; color: Palette.text; font-weight: 700; wrap: word-wrap; }
+                                    Text {
+                                        text: @tr("Organised like on the server: Movies with a folder per film, Shows with a folder per show and per season.");
+                                        color: Palette.muted;
+                                        font-size: 12px;
+                                        wrap: word-wrap;
+                                    }
+                                    HorizontalLayout {
+                                        spacing: 10px;
+                                        alignment: start;
+                                        Button { label: @tr("Change folder…"); primary: true; clicked => { if (!root.download-moving) { root.download-folder-change(); } } }
+                                        Button { label: @tr("Organise existing downloads"); clicked => { if (!root.download-moving) { root.download-tidy(); } } }
+                                    }
+                                    if root.download-move-status != "" : Text { text: root.download-move-status; color: Palette.muted; wrap: word-wrap; }
+                                }
+                                Group {
+                                    title: @tr("Downloads");
+                                    SettingChoice { menu-shown: root.choice-open; title: @tr("Delete downloads"); subtitle: @tr("What the download window suggests. You can change it for each download."); value: root.delete-rule-label; clicked => { root.choose("downloads.delete_rule", self.title); } }
+                                }
                             }
                             if root.shown-section == "playback" : VerticalLayout {
                                 spacing: 22px;
@@ -5572,6 +5859,129 @@ export component AppWindow inherits Window {
                         spacing: 10px;
                         Button { label: @tr("Cancel"); autofocus: true; clicked => { root.mark-confirm-cancel(); } }
                         Button { label: root.mark-confirm-ok-label; clicked => { root.mark-confirm-ok(); } }
+                    }
+                }
+            }
+        }
+    }
+    // Another download folder chosen: move the downloads there, or only the new ones go there.
+    if root.folder-ask != "" : Rectangle {
+        width: root.width;
+        height: root.height;
+        background: #000000b0;
+        TouchArea { }
+        FocusScope {
+            key-pressed(e) => {
+                if (e.text == Key.Escape) { root.folder-answer(""); return accept; }
+                if (e.text == Key.RightArrow || e.text == Key.DownArrow) { root.move-focus(true); return accept; }
+                if (e.text == Key.LeftArrow || e.text == Key.UpArrow) { root.move-focus(false); return accept; }
+                return reject;
+            }
+            Rectangle {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                width: min(560px, root.width - 48px);
+                height: fa.preferred-height;
+                border-radius: 22px;
+                background: #1d1d24;
+                fa := VerticalLayout {
+                    padding: 28px;
+                    spacing: 14px;
+                    Text { text: root.folder-ask; color: Palette.text; font-size: 18px; font-weight: 700; wrap: word-wrap; }
+                    Text { text: @tr("On another disk they are copied, then deleted from the old place once each copy is complete."); color: Palette.muted; font-size: 13px; wrap: word-wrap; }
+                    HorizontalLayout {
+                        alignment: end;
+                        spacing: 10px;
+                        Button { label: @tr("Cancel"); clicked => { root.folder-answer(""); } }
+                        Button { label: @tr("Only new downloads"); clicked => { root.folder-answer("new"); } }
+                        Button { label: @tr("Move them"); primary: true; autofocus: true; clicked => { root.folder-answer("move"); } }
+                    }
+                }
+            }
+        }
+    }
+    // The download window (as on Android): what to download and when it deletes itself.
+    if root.dl-sheet-shown : Rectangle {
+        width: root.width;
+        height: root.height;
+        background: #000000b0;
+        TouchArea { clicked => { root.dl-sheet-shown = false; } }
+        FocusScope {
+            key-pressed(e) => {
+                if (e.text == Key.Escape || e.text == Key.Backspace) { root.dl-sheet-shown = false; return accept; }
+                if (e.text == Key.RightArrow || e.text == Key.DownArrow) { root.move-focus(true); return accept; }
+                if (e.text == Key.LeftArrow || e.text == Key.UpArrow) { root.move-focus(false); return accept; }
+                return reject;
+            }
+            Rectangle {
+                x: (parent.width - self.width) / 2;
+                y: max(16px, (parent.height - self.height) / 2);
+                width: min(560px, root.width - 48px);
+                height: min(ds.preferred-height, root.height - 32px);
+                border-radius: 22px;
+                background: #1d1d24;
+                TouchArea { }
+                ScrollView {
+                    ds := VerticalLayout {
+                        padding: 24px;
+                        spacing: 14px;
+                        Text { text: root.dl-sheet-policy ? @tr("Download settings") : @tr("Download"); color: Palette.text; font-size: 22px; font-weight: 800; }
+                        Text { text: root.dl-sheet-title; color: Palette.muted; overflow: elide; }
+                        if root.dl-sheet-series && !root.dl-sheet-policy : HorizontalLayout {
+                            spacing: 8px;
+                            alignment: start;
+                            if root.dl-sheet-has-episode : Button { label: @tr("This episode"); primary: root.dl-choice == "episode"; clicked => { root.dl-choice = "episode"; } }
+                            if root.dl-sheet-season != "" : Button { label: root.dl-sheet-season; primary: root.dl-choice == "season"; clicked => { root.dl-choice = "season"; } }
+                            Button { label: @tr("Whole show"); primary: root.dl-choice == "show"; clicked => { root.dl-choice = "show"; } }
+                            Button {
+                                label: @tr("Next episodes");
+                                primary: root.dl-choice == "next";
+                                // Keeping the next ones means letting the watched ones go.
+                                clicked => { root.dl-choice = "next"; if (root.dl-rule == 0) { root.dl-rule = 1; } }
+                            }
+                        }
+                        if root.dl-choice == "next" : VerticalLayout {
+                            spacing: 8px;
+                            Text { text: @tr("Keeps your next unwatched episodes on this device and replaces them as you watch."); color: Palette.muted; font-size: 13px; wrap: word-wrap; }
+                            HorizontalLayout {
+                                spacing: 8px;
+                                alignment: start;
+                                // Editing a show's settings: Off stops keeping its next episodes.
+                                if root.dl-sheet-policy : Button { label: @tr("Off"); primary: root.dl-count == 0; clicked => { root.dl-count = 0; } }
+                                for n in [1, 3, 5, 10] : Button { label: "\{n}"; primary: root.dl-count == n; clicked => { root.dl-count = n; } }
+                            }
+                        }
+                        Text { text: @tr("Delete them"); color: Palette.text; font-size: 16px; font-weight: 700; }
+                        VerticalLayout {
+                            spacing: 2px;
+                            for r[i] in root.dl-rules : NavItem {
+                                label: r;
+                                icon: root.dl-rule == i ? @image-url("icons/check.svg") : @image-url("icons/schedule.svg");
+                                selected: root.dl-rule == i;
+                                clicked => { root.dl-rule = i; }
+                            }
+                        }
+                        HorizontalLayout {
+                            alignment: end;
+                            spacing: 10px;
+                            if root.dl-sheet-auto != "" && !root.dl-sheet-policy : Button { label: @tr("Stop keeping next"); clicked => { root.dl-sheet-stop-auto(); } }
+                            // One download's settings: delete it (a second click confirms).
+                            if root.dl-sheet-can-delete : Button {
+                                label: root.dl-sheet-delete-armed ? @tr("Delete the download?") : @tr("Delete download");
+                                has-icon: true;
+                                icon: @image-url("icons/delete.svg");
+                                clicked => {
+                                    if (root.dl-sheet-delete-armed) {
+                                        root.dl-sheet-delete();
+                                    } else {
+                                        root.dl-sheet-delete-armed = true;
+                                    }
+                                }
+                            }
+                            Rectangle { horizontal-stretch: 1; }
+                            Button { label: @tr("Cancel"); clicked => { root.dl-sheet-shown = false; } }
+                            Button { label: root.dl-sheet-policy ? @tr("Save") : @tr("Download"); primary: true; has-icon: !root.dl-sheet-policy; icon: @image-url("icons/download.svg"); autofocus: true; clicked => { root.dl-sheet-go(); } }
+                        }
                     }
                 }
             }

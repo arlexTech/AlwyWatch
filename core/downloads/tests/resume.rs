@@ -61,6 +61,7 @@ fn request(url: String, size: Option<u64>) -> DownloadRequest {
         episode: None,
         delete_rule: DeleteRule::Never,
         owner: "me".into(),
+        rel_path: None,
     }
 }
 
@@ -476,7 +477,9 @@ async fn exhausted_retries_wait_for_the_network_and_stay_pending() {
     assert_eq!(m.run(id).await.unwrap(), DownloadState::Completed);
 }
 
-#[tokio::test]
+// Two threads: the slow disk blocks its thread, which on a single one held back the test's own
+// clock until the download had finished (seen on Windows).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn pause_stops_at_next_chunk_and_resume_continues() {
     let s = MockServer::start().await;
     let data = body(8 * 1024 * 1024);
@@ -489,11 +492,13 @@ async fn pause_stops_at_next_chunk_and_resume_continues() {
         .mount(&s)
         .await;
     let dir = tempfile::tempdir().unwrap();
-    // A slow disk so the pause lands mid-download.
+    // A slow disk so the pause lands mid-download; it counts what it wrote.
+    static WRITES: AtomicUsize = AtomicUsize::new(0);
     struct Slow(FileSink);
     impl Sink for Slow {
         fn write_all(&mut self, b: &[u8]) -> io::Result<()> {
             std::thread::sleep(Duration::from_millis(10));
+            WRITES.fetch_add(1, Ordering::SeqCst);
             self.0.write_all(b)
         }
         fn sync(&mut self) -> io::Result<()> {
@@ -515,7 +520,10 @@ async fn pause_stops_at_next_chunk_and_resume_continues() {
         let m = m.clone();
         tokio::spawn(async move { m.run(id).await })
     };
-    tokio::time::sleep(Duration::from_millis(60)).await;
+    // Paused once bytes are being written (not after a fixed time).
+    while WRITES.load(Ordering::SeqCst) == 0 {
+        tokio::time::sleep(Duration::from_millis(1)).await;
+    }
     m.pause(id).unwrap();
     assert_eq!(runner.await.unwrap().unwrap(), DownloadState::Paused);
     let d = m.get(id).unwrap();

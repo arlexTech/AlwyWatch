@@ -1524,12 +1524,21 @@ impl MediaServer for PlexClient {
         } else {
             "?download=1"
         });
+        // The file's path on the server (its folders), to lay the download out the same way;
+        // without it the download is named from its titles.
+        let server_path = self.metadata(item_id).await.ok().and_then(|m| {
+            m.media
+                .into_iter()
+                .flat_map(|x| x.part)
+                .find_map(|p| p.file)
+        });
         Ok(DownloadSource {
             file_name: src.file_name.unwrap_or_else(|| {
                 format!("{item_id}.{}", src.container.as_deref().unwrap_or("mkv"))
             }),
             size: src.size,
             request: req,
+            server_path,
         })
     }
 

@@ -835,7 +835,7 @@ msgstr "Tout voir"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/Components.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/HomeScreen.kt
-#: ios/AlwyWatch/Requests.swift
+#: desktop/ui/app.slint
 msgid "Retry"
 msgstr "Réessayer"
 
@@ -2435,7 +2435,7 @@ msgstr "Rien pour l'instant."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
-#: ios/AlwyWatch/DetailView.swift
+#: desktop/src/app/dl.rs
 msgid "{n} downloaded"
 msgid_plural "{n} downloaded"
 msgstr[0] "{n} téléchargé"
@@ -2484,7 +2484,7 @@ msgstr "Saison"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
-#: ios/AlwyWatch/Downloads.swift
+#: desktop/ui/app.slint
 msgid "Open the show"
 msgstr "Ouvrir la série"
 
@@ -2616,28 +2616,30 @@ msgid "Cast"
 msgstr "Distribution"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
+#: desktop/src/app/dl.rs
 msgid "Downloaded · {progress}"
 msgstr "Téléchargé · {progress}"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
-#: ios/AlwyWatch/Downloads.swift
+#: desktop/src/app/dl.rs
 msgid "Paused · {progress}"
 msgstr "En pause · {progress}"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
+#: desktop/src/app/dl.rs
 msgid "Waiting for network"
 msgstr "En attente du réseau"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
-#: ios/AlwyWatch/Downloads.swift
+#: desktop/src/app/dl.rs
 msgid "Download failed"
 msgstr "Échec du téléchargement"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
-#: ios/AlwyWatch/Downloads.swift
+#: desktop/src/app/dl.rs
 msgid "Downloading {progress}"
 msgstr "Téléchargement {progress}"
 
@@ -2652,7 +2654,7 @@ msgstr "Supprimer le téléchargement ?"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
-#: ios/AlwyWatch/Downloads.swift
+#: desktop/ui/app.slint
 msgid "Cancel the download?"
 msgstr "Annuler le téléchargement ?"
 
@@ -2663,13 +2665,13 @@ msgstr "{title} ({size}) sera supprimé de cet appareil."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
-#: ios/AlwyWatch/Downloads.swift
+#: desktop/src/app/dl.rs
 msgid "Keep"
 msgstr "Garder"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
-#: desktop/ui/app.slint
+#: desktop/src/app/dl.rs
 msgid "Episodes"
 msgstr "Épisodes"
 
@@ -2773,6 +2775,7 @@ msgid "Saga · {name}"
 msgstr "Saga · {name}"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
+#: desktop/src/app/dl.rs
 #: ios/AlwyWatch/Downloads.swift
 msgid "{n} day after watching"
 msgid_plural "{n} days after watching"
@@ -2780,6 +2783,7 @@ msgstr[0] "{n} jour après visionnage"
 msgstr[1] "{n} jours après visionnage"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
+#: desktop/src/app/dl.rs
 #: ios/AlwyWatch/Downloads.swift
 msgid "After {n} day"
 msgid_plural "After {n} days"
@@ -2787,6 +2791,7 @@ msgstr[0] "Après {n} jour"
 msgstr[1] "Après {n} jours"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
+#: desktop/src/app/dl.rs
 #: ios/AlwyWatch/Downloads.swift
 msgid "deletes {n} day after watching"
 msgid_plural "deletes {n} days after watching"
@@ -2794,6 +2799,7 @@ msgstr[0] "supprimé {n} jour après visionnage"
 msgstr[1] "supprimé {n} jours après visionnage"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
+#: desktop/src/app/dl.rs
 #: ios/AlwyWatch/Downloads.swift
 msgid "deletes after {n} day"
 msgid_plural "deletes after {n} days"
@@ -2801,6 +2807,7 @@ msgstr[0] "supprimé après {n} jour"
 msgstr[1] "supprimé après {n} jours"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
+#: desktop/src/app/dl.rs
 #: ios/AlwyWatch/Downloads.swift
 msgid "Deletes them {n} day after watching"
 msgid_plural "Deletes them {n} days after watching"
@@ -2808,6 +2815,7 @@ msgstr[0] "Les supprime {n} jour après visionnage"
 msgstr[1] "Les supprime {n} jours après visionnage"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
+#: desktop/src/app/dl.rs
 #: ios/AlwyWatch/Downloads.swift
 msgid "Deletes them after {n} day"
 msgid_plural "Deletes them after {n} days"
@@ -2815,6 +2823,7 @@ msgstr[0] "Les supprime après {n} jour"
 msgstr[1] "Les supprime après {n} jours"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
+#: desktop/src/app/dl.rs
 #: ios/AlwyWatch/Downloads.swift
 msgid "{n} episode"
 msgid_plural "{n} episodes"
@@ -2822,6 +2831,7 @@ msgstr[0] "{n} épisode"
 msgstr[1] "{n} épisodes"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
+#: desktop/src/app/dl.rs
 #: ios/AlwyWatch/Downloads.swift
 msgid "Keeps the next {n} episode"
 msgid_plural "Keeps the next {n} episodes"
@@ -2850,16 +2860,19 @@ msgstr[0] "Supprimer le téléchargement de {title} ?"
 msgstr[1] "Supprimer les {n} téléchargements de {title} ?"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
+#: desktop/src/app/dl.rs
 #: ios/AlwyWatch/Downloads.swift
 msgid "Once watched"
 msgstr "Une fois vu"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
+#: desktop/src/app/dl.rs
 #: ios/AlwyWatch/Downloads.swift
 msgid "deletes once watched"
 msgstr "supprimé une fois vu"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
+#: desktop/src/app/dl.rs
 #: ios/AlwyWatch/Downloads.swift
 msgid "Deletes them once watched"
 msgstr "Les supprime une fois vus"
@@ -2952,20 +2965,24 @@ msgid "Downloading {progress} · {done} / {total}"
 msgstr "Téléchargement {progress} · {done} / {total}"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
+#: desktop/ui/app.slint
 #: ios/AlwyWatch/Downloads.swift
 msgid "Nothing downloaded yet"
 msgstr "Aucun téléchargement pour l'instant"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
+#: desktop/ui/app.slint
 #: ios/AlwyWatch/Downloads.swift
 msgid "Download a movie, an episode, a season or a whole show from its page."
 msgstr "Téléchargez un film, un épisode, une saison ou une série entière depuis sa page."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
+#: desktop/ui/app.slint
 msgid "Downloading"
 msgstr "En cours de téléchargement"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
+#: desktop/src/app/dl.rs
 #: ios/AlwyWatch/Downloads.swift
 msgid "Shows"
 msgstr "Séries"
@@ -3004,6 +3021,7 @@ msgid "{title} ({progress}) will be removed from this device."
 msgstr "{title} ({progress}) sera supprimé de cet appareil."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
+#: desktop/ui/app.slint
 #: ios/AlwyWatch/Downloads.swift
 msgid "Cancel download"
 msgstr "Annuler le téléchargement"
@@ -3015,31 +3033,37 @@ msgid "Season {number}"
 msgstr "Saison {number}"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
+#: desktop/src/app/dl.rs
 #: ios/AlwyWatch/Downloads.swift
 msgid "E{number} · {title}"
 msgstr "E{number} · {title}"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
+#: desktop/ui/app.slint
 #: ios/AlwyWatch/Downloads.swift
 msgid "This episode"
 msgstr "Cet épisode"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
+#: desktop/ui/app.slint
 #: ios/AlwyWatch/Downloads.swift
 msgid "Whole show"
 msgstr "Toute la série"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
+#: desktop/ui/app.slint
 #: ios/AlwyWatch/Downloads.swift
 msgid "Next episodes"
 msgstr "Épisodes suivants"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
+#: desktop/ui/app.slint
 #: ios/AlwyWatch/Downloads.swift
 msgid "Keeps your next unwatched episodes on this device and replaces them as you watch."
 msgstr "Garde vos prochains épisodes non vus sur cet appareil et les remplace au fil de vos visionnages."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
+#: desktop/ui/app.slint
 #: ios/AlwyWatch/Downloads.swift
 msgid "Delete them"
 msgstr "Les supprimer"
@@ -3079,11 +3103,13 @@ msgid "Cancel {count} downloading"
 msgstr "Annuler {count} en cours"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsHome.kt
+#: desktop/ui/app.slint
 #: ios/AlwyWatch/Downloads.swift
 msgid "Stop keeping next"
 msgstr "Ne plus garder les suivants"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DownloadsScreen.kt
+#: desktop/src/app/dl.rs
 #: ios/AlwyWatch/Downloads.swift
 msgid "{size} GB on this device"
 msgstr "{size} Go sur cet appareil"
@@ -3310,16 +3336,19 @@ msgid "Recently added in {library}"
 msgstr "Ajouts récents dans {library}"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/HomeScreen.kt
+#: desktop/src/app/dl.rs
 #: ios/AlwyWatch/Downloads.swift
 msgid "Downloading {count} · {percent}% · manage"
 msgstr "{count} en téléchargement · {percent} % · gérer"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/HomeScreen.kt
+#: desktop/src/app/dl.rs
 #: ios/AlwyWatch/Downloads.swift
 msgid "Downloading {count} · manage"
 msgstr "{count} en téléchargement · gérer"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/HomeScreen.kt
+#: desktop/src/app.rs
 msgid "Nothing downloaded yet. Download from a movie or show page."
 msgstr "Aucun téléchargement pour l'instant. Téléchargez depuis la page d'un film ou d'une série."
 
@@ -3335,6 +3364,7 @@ msgid "Play on the TV"
 msgstr "Lire sur la TV"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/HomeScreen.kt
+#: desktop/ui/app.slint
 #: ios/AlwyWatch/HomeView.swift
 msgid "Leave downloads"
 msgstr "Quitter les téléchargements"
@@ -3345,14 +3375,17 @@ msgid "Switch profile, settings"
 msgstr "Changer de profil, paramètres"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/HomeScreen.kt
+#: desktop/src/app/dl.rs
 msgid "your server"
 msgstr "votre serveur"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/HomeScreen.kt
+#: desktop/src/app/dl.rs
 msgid "You're offline."
 msgstr "Vous êtes hors ligne."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/HomeScreen.kt
+#: desktop/src/app/dl.rs
 msgid "Can't reach {server}"
 msgstr "Impossible de joindre {server}"
 
@@ -3373,6 +3406,7 @@ msgid "Trying again…"
 msgstr "Nouvel essai…"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/HomeScreen.kt
+#: desktop/ui/app.slint
 msgid "Go to downloads"
 msgstr "Aller aux téléchargements"
 
@@ -3599,8 +3633,8 @@ msgid "Until I watch it"
 msgstr "Jusqu'à ce que je l'aie vu"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/KeepScreens.kt
+#: desktop/src/app/dl.rs
 #: web/src/keep.rs
-#: desktop/ui/app.slint
 msgid "Keep forever"
 msgstr "Garder pour toujours"
 
@@ -5209,6 +5243,7 @@ msgid "Back on the home asks first."
 msgstr "Retour depuis l'accueil demande confirmation."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: desktop/ui/app.slint
 #: ios/AlwyWatch/Downloads.swift
 msgid "Delete downloads"
 msgstr "Supprimer les téléchargements"
@@ -6092,6 +6127,93 @@ msgstr "Impossible de lire cette image."
 msgid "Can't prepare the picture."
 msgstr "Impossible de préparer l'image."
 
+#: desktop/src/app/dl.rs
+msgid "Move your {n} download ({size}) to {folder}?"
+msgid_plural "Move your {n} downloads ({size}) to {folder}?"
+msgstr[0] "Déplacer votre téléchargement ({size}) vers {folder} ?"
+msgstr[1] "Déplacer vos {n} téléchargements ({size}) vers {folder} ?"
+
+#: desktop/src/app/dl.rs
+msgid "Done: {n} download moved."
+msgid_plural "Done: {n} downloads moved."
+msgstr[0] "Terminé : {n} téléchargement déplacé."
+msgstr[1] "Terminé : {n} téléchargements déplacés."
+
+#: desktop/src/app/dl.rs
+msgid "{n} couldn't move (playing, or in use by another app): it stayed where it was."
+msgid_plural "{n} couldn't move (playing, or in use by another app): they stayed where they were."
+msgstr[0] "{n} n'a pas pu être déplacé (en lecture ou utilisé par une autre app) : il est resté à sa place."
+msgstr[1] "{n} n'ont pas pu être déplacés (en lecture ou utilisés par une autre app) : ils sont restés à leur place."
+
+#: desktop/src/app/dl.rs
+msgid "{done} / {total}"
+msgstr "{done} / {total}"
+
+#: desktop/src/app/dl.rs
+msgid "Queued · {size}"
+msgstr "En file d'attente · {size}"
+
+#: desktop/src/app/dl.rs
+msgid "Downloading · {size}"
+msgstr "Téléchargement · {size}"
+
+#: desktop/src/app/dl.rs
+msgid "Paused · {size}"
+msgstr "En pause · {size}"
+
+#: desktop/src/app/dl.rs
+msgid "Paused: disk full. Free some space, then resume."
+msgstr "En pause : disque plein. Libérez de l'espace, puis reprenez."
+
+#: desktop/src/app/dl.rs
+msgid "Waiting for the network · {size}"
+msgstr "En attente du réseau · {size}"
+
+#: desktop/src/app/dl.rs
+msgid "Failed: {error}"
+msgstr "Échec : {error}"
+
+#: desktop/src/app/dl.rs
+#: desktop/src/app.rs
+msgid "Season {n}"
+msgstr "Saison {n}"
+
+#: desktop/src/app/dl.rs
+msgid "This season"
+msgstr "Cette saison"
+
+#: desktop/src/app/dl.rs
+msgid "Choose the download folder"
+msgstr "Choisir le dossier des téléchargements"
+
+#: desktop/src/app/dl.rs
+msgid "New downloads go to this folder. The others stay where they are."
+msgstr "Les nouveaux téléchargements iront dans ce dossier. Les autres restent où ils sont."
+
+#: desktop/src/app/dl.rs
+msgid "Couldn't use this folder: {error}"
+msgstr "Impossible d'utiliser ce dossier : {error}"
+
+#: desktop/src/app/dl.rs
+msgid "Getting ready…"
+msgstr "Préparation…"
+
+#: desktop/src/app/dl.rs
+msgid "Everything is already in place."
+msgstr "Tout est déjà en place."
+
+#: desktop/src/app/dl.rs
+msgid "Couldn't move everything: {error}. What was moved stays moved, the rest stays where it was."
+msgstr "Impossible de tout déplacer : {error}. Ce qui a été déplacé y reste, le reste n'a pas bougé."
+
+#: desktop/src/app/dl.rs
+msgid "Moving {done} of {total} · {copied} of {size}"
+msgstr "Déplacement {done} sur {total} · {copied} sur {size}"
+
+#: desktop/src/app/dl.rs
+msgid "New episodes aren't downloaded by themselves"
+msgstr "Les nouveaux épisodes ne sont pas téléchargés automatiquement"
+
 #: desktop/src/app/history.rs
 msgid "Done: {copied} titles copied, {failed} failed (try again)."
 msgstr "Terminé : {copied} titres copiés, {failed} en échec (réessayez)."
@@ -6415,38 +6537,6 @@ msgstr[0] "gardé un moment par {n} personne"
 msgstr[1] "gardé un moment par {n} personnes"
 
 #: desktop/src/app.rs
-msgid "{done} / {total}"
-msgstr "{done} / {total}"
-
-#: desktop/src/app.rs
-msgid "Queued · {size}"
-msgstr "En file d'attente · {size}"
-
-#: desktop/src/app.rs
-msgid "Downloading · {size}"
-msgstr "Téléchargement · {size}"
-
-#: desktop/src/app.rs
-msgid "Paused · {size}"
-msgstr "En pause · {size}"
-
-#: desktop/src/app.rs
-msgid "Paused: disk full. Free some space, then resume."
-msgstr "En pause : disque plein. Libérez de l'espace, puis reprenez."
-
-#: desktop/src/app.rs
-msgid "Waiting for the network · {size}"
-msgstr "En attente du réseau · {size}"
-
-#: desktop/src/app.rs
-msgid "Failed: {error}"
-msgstr "Échec : {error}"
-
-#: desktop/src/app.rs
-msgid "Downloaded · {path}"
-msgstr "Téléchargé · {path}"
-
-#: desktop/src/app.rs
 msgid "{when} (extended)"
 msgstr "{when} (prolongé)"
 
@@ -6532,10 +6622,6 @@ msgid "Seerr account"
 msgstr "Compte Seerr"
 
 #: desktop/src/app.rs
-msgid "Season {n}"
-msgstr "Saison {n}"
-
-#: desktop/src/app.rs
 msgid "System language"
 msgstr "Langue du système"
 
@@ -6552,22 +6638,6 @@ msgstr "Films ou sagas"
 #: web/src/browse.rs
 msgid "Sort by"
 msgstr "Trier par"
-
-#: desktop/src/app.rs
-msgid "Download {season}"
-msgstr "Télécharger {season}"
-
-#: desktop/src/app.rs
-msgid "Download the whole show"
-msgstr "Télécharger toute la série"
-
-#: desktop/src/app.rs
-msgid "Stop keeping the next {n} episodes"
-msgstr "Ne plus garder les {n} prochains épisodes"
-
-#: desktop/src/app.rs
-msgid "Keep the next 3 episodes downloaded"
-msgstr "Garder les 3 prochains épisodes téléchargés"
 
 #: desktop/src/app.rs
 msgid "Mark all episodes of {title} unwatched? This forgets where you stopped."
@@ -7251,6 +7321,7 @@ msgid "None yet."
 msgstr "Aucun pour l'instant."
 
 #: web/src/account.rs
+#: desktop/ui/app.slint
 msgid "Change"
 msgstr "Modifier"
 
@@ -9064,6 +9135,14 @@ msgid "Sound output"
 msgstr "Sortie audio"
 
 #: desktop/ui/app.slint
+msgid "Download settings"
+msgstr "Réglages du téléchargement"
+
+#: desktop/ui/app.slint
+msgid "Delete download"
+msgstr "Supprimer le téléchargement"
+
+#: desktop/ui/app.slint
 msgid "Nothing in progress or recently added."
 msgstr "Rien en cours ni ajouté récemment."
 
@@ -9132,16 +9211,12 @@ msgid "Finish signing in to Plex in your browser. You can also go to plex.tv/lin
 msgstr "Terminez la connexion à Plex dans votre navigateur. Vous pouvez aussi aller sur plex.tv/link et saisir :"
 
 #: desktop/ui/app.slint
-msgid "Available offline"
-msgstr "Disponible hors connexion"
+msgid "Saved in {}"
+msgstr "Enregistrés dans {}"
 
 #: desktop/ui/app.slint
-msgid "Nothing downloaded yet. Use the download button on a movie or an episode."
-msgstr "Rien de téléchargé pour l'instant. Utilisez le bouton de téléchargement d'un film ou d'un épisode."
-
-#: desktop/ui/app.slint
-msgid "Delete download"
-msgstr "Supprimer le téléchargement"
+msgid "Folder and settings"
+msgstr "Dossier et paramètres"
 
 #: desktop/ui/app.slint
 msgid "Ask for a movie or a show; it is added when ready."
@@ -9296,6 +9371,26 @@ msgid "Quick Connect code: {}"
 msgstr "Code de connexion rapide : {}"
 
 #: desktop/ui/app.slint
+msgid "Download folder"
+msgstr "Dossier des téléchargements"
+
+#: desktop/ui/app.slint
+msgid "Organised like on the server: Movies with a folder per film, Shows with a folder per show and per season."
+msgstr "Rangés comme sur le serveur : Movies avec un dossier par film, Shows avec un dossier par série et par saison."
+
+#: desktop/ui/app.slint
+msgid "Change folder…"
+msgstr "Changer de dossier…"
+
+#: desktop/ui/app.slint
+msgid "Organise existing downloads"
+msgstr "Ranger les téléchargements existants"
+
+#: desktop/ui/app.slint
+msgid "What the download window suggests. You can change it for each download."
+msgstr "Ce que propose la fenêtre de téléchargement. Vous pouvez le changer pour chaque téléchargement."
+
+#: desktop/ui/app.slint
 msgid "Audio passthrough"
 msgstr "Sortie audio directe (passthrough)"
 
@@ -9410,6 +9505,18 @@ msgstr "Ce n'est pas réversible tel quel : dissocier plus tard donne à cette 
 #: desktop/ui/app.slint
 msgid "Drag or use the arrow keys to move · wheel, slider or + and − to zoom"
 msgstr "Faites glisser ou utilisez les flèches pour déplacer · molette, curseur ou + et − pour zoomer"
+
+#: desktop/ui/app.slint
+msgid "On another disk they are copied, then deleted from the old place once each copy is complete."
+msgstr "Sur un autre disque, ils sont copiés, puis supprimés de l'ancien emplacement une fois chaque copie terminée."
+
+#: desktop/ui/app.slint
+msgid "Only new downloads"
+msgstr "Seulement les nouveaux"
+
+#: desktop/ui/app.slint
+msgid "Move them"
+msgstr "Les déplacer"
 
 #: desktop/ui/app.slint
 msgid "PIN for {}"
@@ -10212,6 +10319,27 @@ msgstr "Met en pause quand l'écran n'a pas été touché pendant cette durée."
 #: ios/AlwyWatch/Sync.swift
 msgid "Keep AlwyWatch open until it ends: iOS pauses it shortly after you leave the app."
 msgstr "Gardez AlwyWatch ouvert jusqu'à la fin : iOS le met en pause peu après que vous quittez l'appli."
+
+#~ msgid "Downloaded · {path}"
+#~ msgstr "Téléchargé · {path}"
+
+#~ msgid "Download {season}"
+#~ msgstr "Télécharger {season}"
+
+#~ msgid "Download the whole show"
+#~ msgstr "Télécharger toute la série"
+
+#~ msgid "Stop keeping the next {n} episodes"
+#~ msgstr "Ne plus garder les {n} prochains épisodes"
+
+#~ msgid "Keep the next 3 episodes downloaded"
+#~ msgstr "Garder les 3 prochains épisodes téléchargés"
+
+#~ msgid "Available offline"
+#~ msgstr "Disponible hors connexion"
+
+#~ msgid "Nothing downloaded yet. Use the download button on a movie or an episode."
+#~ msgstr "Rien de téléchargé pour l'instant. Utilisez le bouton de téléchargement d'un film ou d'un épisode."
 
 #~ msgid "A–Z"
 #~ msgstr "A–Z"

@@ -1384,9 +1384,11 @@ impl MediaServer for JellyfinClient {
         )
         .await?;
         let source = d.media_sources.first();
-        let name = source
-            .and_then(|s| s.path.as_deref())
-            .or(d.path.as_deref())
+        let server_path = source
+            .and_then(|s| s.path.clone())
+            .or_else(|| d.path.clone());
+        let name = server_path
+            .as_deref()
             .and_then(file_name)
             .unwrap_or_else(|| {
                 format!(
@@ -1405,6 +1407,7 @@ impl MediaServer for JellyfinClient {
             },
             size: source.and_then(|s| s.size),
             file_name: name,
+            server_path,
         })
     }
 

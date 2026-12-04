@@ -35,7 +35,7 @@ The same words everywhere, so a new user never wonders whether two names are one
 | `playback` | Playback | Intros and credits, skipping, resuming, picture, watch-together rights; desktop also sound and passthrough, marked "This device only" | |
 | `audio` | Audio & subtitles | Audio language, subtitles mode and language, subtitle look | look: Android only |
 | `interface` | Menu & pages | Libraries and pages in the menu, theme music, clock, confirm before quitting | |
-| `downloads` | Downloads | When to delete, manage downloads | TV, desktop, web |
+| `downloads` | Downloads | When to delete, manage downloads; desktop also the download folder (**Change folder…**, moving the downloads there) and **Organise existing downloads** | TV, web |
 | `device` | This device | **Profiles** (list, switch, rename, PIN, remove, **Add a profile**, skip "Who's watching?"), **Sign in another device** (profiles with AlwyWatch only), **Language**, **Storage** (image cache), **About** (version, licence) | PIN: web |
 | `admin` | Admin | Only for admins of the AlwyWatch server (`Me.is_admin`). See below | |
 

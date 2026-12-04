@@ -466,6 +466,9 @@ record! {
         pub request: HttpRequest,
         pub size: Option<u64>,
         pub file_name: String,
+        /// The file's path on the server, its folders included ("/media/Shows/The Peripheral
+        /// (2022)/Season 01/…"): downloads are laid out the same way.
+        pub server_path: Option<String>,
     }
 }
 

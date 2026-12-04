@@ -18,6 +18,7 @@ use slint::{
 use crate::platform::{self, Tokens};
 use crate::profiles::ProfileStore;
 mod account;
+mod dl;
 mod history;
 mod invites;
 mod links;
@@ -29,9 +30,8 @@ mod sync;
 mod together;
 use crate::player::{self, ExternalSub, PlayRequest, TrackSetup};
 use crate::{
-    AccountRow, AdminRow, AppWindow, Card, CardMenu, Detail, DownloadRow, ForeverRow, KeepPanel,
-    LeavingRow, LinkedServerRow, NamedId, Page, Rail, SeerrPage, SeerrPanel, ServerChoice,
-    StatusRow,
+    AccountRow, AdminRow, AppWindow, Card, CardMenu, Detail, ForeverRow, KeepPanel, LeavingRow,
+    LinkedServerRow, NamedId, Page, Rail, SeerrPage, SeerrPanel, ServerChoice, StatusRow,
 };
 use together::TogetherPlay;
 
@@ -227,6 +227,8 @@ struct State {
     card_menu: Option<(String, String)>,
     /// Play on the TV: my TVs and the mini remote.
     remote: remote::RemoteUi,
+    /// The download window, the folder waiting for "move them?", the move in progress.
+    dl: dl::DlUi,
 }
 
 thread_local! {
@@ -422,6 +424,7 @@ impl App {
                 pending_season: None,
                 card_menu: None,
                 remote: Default::default(),
+                dl: Default::default(),
             }),
             images: RefCell::new(HashMap::new()),
             faces: RefCell::new(HashMap::new()),
@@ -432,6 +435,8 @@ impl App {
         ui.set_episodes(ModelRc::from(app.state.borrow().episodes_model.clone()));
         app.load_player_settings();
         app.load_language_label();
+        app.load_download_settings();
+        app.load_downloads_mode();
         // Settings changed on the viewer's other devices (kept with their Jellyfin user).
         {
             let (core, this) = (app.core.clone(), Rc::downgrade(&app));
@@ -441,6 +446,7 @@ impl App {
                 {
                     a.load_player_settings();
                     a.render_menu_libs();
+                    a.load_download_settings();
                 }
             })
             .ok();
@@ -501,10 +507,16 @@ impl App {
             slint::TimerMode::Repeated,
             Duration::from_secs(1),
             move || {
-                if let Some(a) = w.upgrade()
-                    && a.ui().get_page() == Page::Downloads
-                {
-                    a.refresh_downloads();
+                let Some(a) = w.upgrade() else { return };
+                match a.ui().get_page() {
+                    Page::Downloads => a.refresh_downloads(),
+                    // A title's page: its download button follows its download.
+                    Page::Detail => a.update_detail_download(),
+                    // Downloads mode: the home's "Downloading 2 · 45%" stays current.
+                    Page::Home if a.downloads_only() => {
+                        a.update_dl_labels(&a.core.downloads().unwrap_or_default())
+                    }
+                    _ => {}
                 }
             },
         );
@@ -515,102 +527,6 @@ impl App {
         self.core.runtime().spawn(async move {
             let _ = core.run_downloads().await;
         });
-    }
-
-    fn refresh_downloads(&self) {
-        let gb = |b: u64| {
-            tr!(
-                "{size} GB",
-                size = crate::localtime::decimal(b as f64 / 1e9, 1)
-            )
-        };
-        let rows: Vec<DownloadRow> = self
-            .core
-            .downloads()
-            .unwrap_or_default()
-            .into_iter()
-            .map(|d| {
-                let size = d
-                    .total
-                    .map(|t| tr!("{done} / {total}", done = gb(d.downloaded), total = gb(t)))
-                    .unwrap_or_else(|| gb(d.downloaded));
-                let status = match d.state {
-                    DownloadState::Queued => tr!("Queued · {size}", size = size),
-                    DownloadState::Running => tr!("Downloading · {size}", size = size),
-                    DownloadState::Paused => tr!("Paused · {size}", size = size),
-                    DownloadState::PausedNoSpace => {
-                        tr!("Paused: disk full. Free some space, then resume.")
-                    }
-                    DownloadState::Waiting => {
-                        tr!("Waiting for the network · {size}", size = size)
-                    }
-                    DownloadState::Failed => tr!(
-                        "Failed: {error}",
-                        error = d
-                            .error
-                            .as_deref()
-                            .map(|e| failed_reason(e).unwrap_or_else(|| e.to_owned()))
-                            .unwrap_or_default()
-                    ),
-                    DownloadState::Completed => {
-                        tr!("Downloaded · {path}", path = d.file_path)
-                    }
-                };
-                DownloadRow {
-                    id: d.id as i32,
-                    account: sstr(&d.account_id),
-                    item: sstr(&d.item_id),
-                    title: sstr(&d.title),
-                    status: sstr(status),
-                    progress: d
-                        .total
-                        .filter(|t| *t > 0)
-                        .map(|t| d.downloaded as f32 / t as f32)
-                        .unwrap_or(0.0),
-                    completed: d.state == DownloadState::Completed,
-                    active: matches!(
-                        d.state,
-                        DownloadState::Queued | DownloadState::Running | DownloadState::Waiting
-                    ),
-                }
-            })
-            .collect();
-        // Refreshed every second while shown: rows change in place, so the buttons under the
-        // pointer stay (a new list each time rebuilt them, losing clicks mid-press).
-        let ui = self.ui();
-        let model = ui.get_downloads();
-        if let Some(vm) = model.as_any().downcast_ref::<VecModel<DownloadRow>>() {
-            if vm.row_count() == rows.len() {
-                for (i, r) in rows.into_iter().enumerate() {
-                    if vm.row_data(i).as_ref() != Some(&r) {
-                        vm.set_row_data(i, r);
-                    }
-                }
-            } else {
-                vm.set_vec(rows);
-            }
-            return;
-        }
-        ui.set_downloads(ModelRc::new(VecModel::from(rows)));
-    }
-
-    fn download(self: &Rc<Self>, id: String) {
-        let Some(account) = self.account_of(&id) else {
-            return;
-        };
-        let (core, this) = (self.core.clone(), Rc::downgrade(self));
-        slint::spawn_local(async move {
-            let r = core.download_item(account, id, None).await;
-            let Some(t) = this.upgrade() else { return };
-            match r {
-                Ok(_) => {
-                    t.kick_downloads();
-                    t.navigate(Route::Downloads);
-                }
-                Err(e) => t.set_error(Some(e)),
-            }
-        })
-        .ok();
     }
 
     // ----- keep service ---------------------------------------------------------------------
@@ -2442,6 +2358,9 @@ impl App {
             Route::Downloads => {
                 ui.set_page(Page::Downloads);
                 ui.set_dl_armed(-1);
+                self.state.borrow_mut().dl.show = None;
+                self.state.borrow_mut().dl.asked.clear();
+                ui.set_dl_show_title(SharedString::new());
                 self.refresh_downloads();
             }
             Route::Settings => {
@@ -2657,6 +2576,10 @@ impl App {
             .map(|r| (new_in(&r.library.title), format!("lib:{}", r.library.id)))
             .collect();
         keys.insert(cw_title.clone(), "continue".into());
+        // Downloads mode: "See all" would open the server's lists.
+        if self.downloads_only() {
+            keys.clear();
+        }
         self.keep_notes(home.latest.iter().flat_map(|r| &r.notes));
         rails.retain(|(_, items)| !items.is_empty());
         let models: Vec<Rc<VecModel<Card>>> =
@@ -2681,8 +2604,10 @@ impl App {
                 ..Default::default()
             })
             .collect();
-        // Leaving soon (from the keep service cache), after what the user is watching.
+        // Leaving soon (from the keep service cache), after what the user is watching; not in
+        // downloads mode (none of it is here).
         if self.core.keep_active()
+            && !self.downloads_only()
             && self.core.keep_services().leaving_soon
             && let Ok(Some(list)) = self.core.cached_leaving_soon()
         {
@@ -2794,6 +2719,20 @@ impl App {
         let badges = homes.len() > 1;
         let merged = merge_homes(homes);
         self.state.borrow_mut().owners.extend(merged.owners);
+        // Downloads mode, or the servers don't answer: only what is downloaded.
+        if self.downloads_only() {
+            self.update_dl_labels(&self.core.downloads().unwrap_or_default());
+            let home = self.offline_home(merged.home);
+            let nothing =
+                home.continue_watching.is_empty() && home.latest.iter().all(|r| r.items.is_empty());
+            self.render_home(&home, badges);
+            if nothing {
+                self.ui().set_status(sstr(tr!(
+                    "Nothing downloaded yet. Download from a movie or show page."
+                )));
+            }
+            return;
+        }
         self.render_home(&merged.home, badges);
     }
 
@@ -2821,27 +2760,47 @@ impl App {
         slint::spawn_local(async move {
             let mut fresh = Vec::new();
             let mut error = None;
+            // A server answered; or why none did (no network, or the server failing).
+            let mut reached = false;
+            let mut unreachable = None;
             for a in accounts {
                 match core.refresh_home(a.clone(), false).await {
-                    Ok(home) => fresh.push(AccountHome {
-                        account_id: a,
-                        home,
-                    }),
+                    Ok(home) => {
+                        reached = true;
+                        fresh.push(AccountHome {
+                            account_id: a,
+                            home,
+                        })
+                    }
                     // A server that does not answer keeps its cached rails.
                     Err(e) => {
                         if let Some(c) = cached.iter().find(|c| c.account_id == a) {
                             fresh.push(c.clone());
+                        }
+                        if matches!(e, CoreError::Network { .. } | CoreError::Server { .. }) {
+                            unreachable = Some(e.to_string());
                         }
                         error = Some(e);
                     }
                 }
             }
             let Some(this) = this.upgrade() else { return };
+            // Unreachable: offline (only what is downloaded) until a server answers again.
+            match (reached, unreachable) {
+                (false, Some(why)) => this.reach_done(false, Some(why)),
+                // Signed out or another error: that error says it, not the server card.
+                (false, None) => this.reach_done(true, None),
+                (true, _) => this.reach_done(true, None),
+            }
             if this.ui().get_page() != Page::Home {
                 return;
             }
-            if fresh.is_empty() {
+            if fresh.is_empty() && !this.state.borrow().dl.offline {
                 this.set_error(error);
+            } else if fresh.is_empty() {
+                this.ui().set_status(sstr(tr!(
+                    "Nothing downloaded yet. Download from a movie or show page."
+                )));
             } else {
                 this.render_merged(fresh);
             }
@@ -4066,6 +4025,8 @@ impl App {
             self.invite_choices(&key)
         } else if key.starts_with("lib.") {
             self.lib_choices(&key)
+        } else if key == "downloads.delete_rule" {
+            self.delete_rule_choices()
         } else if let Some((options, _)) = Self::setting_options(&key) {
             let now = self.setting_now(&key);
             options
@@ -4112,6 +4073,8 @@ impl App {
             self.invite_pick(&key, &id);
         } else if key.starts_with("lib.") {
             self.lib_pick(&key, &id);
+        } else if key == "downloads.delete_rule" {
+            self.delete_rule_pick(&id);
         } else if Self::setting_options(&key).is_some_and(|(o, _)| o.contains(&id.as_str())) {
             let _ = self.core.set_setting(key, id);
             self.load_player_settings();
@@ -5041,48 +5004,6 @@ impl App {
         });
     }
 
-    /// A show's Download choices, in the card menu's sheet.
-    fn series_download_menu(self: &Rc<Self>) {
-        let ui = self.ui();
-        let d = ui.get_detail();
-        let series = d.id.to_string();
-        let account = self.account_of(&series).unwrap_or_default();
-        let season = {
-            use slint::Model;
-            ui.get_seasons().iter().find(|s| s.selected)
-        };
-        let mut actions: Vec<(&str, String)> = Vec::new();
-        if let Some(s) = &season {
-            actions.push((
-                "dl_season",
-                tr!("Download {season}", season = s.title.to_string()),
-            ));
-        }
-        actions.push(("dl_show", tr!("Download the whole show")));
-        match self.core.auto_download_of(account, series.clone()) {
-            Some(a) if a.count > 0 => actions.push((
-                "dl_auto_off",
-                tr!("Stop keeping the next {n} episodes", n = a.count),
-            )),
-            _ => actions.push(("dl_auto", tr!("Keep the next 3 episodes downloaded"))),
-        }
-        self.state.borrow_mut().card_menu = Some((series, "download".into()));
-        ui.set_card_menu(CardMenu {
-            shown: true,
-            title: d.title.clone(),
-            actions: ModelRc::new(VecModel::from(
-                actions
-                    .into_iter()
-                    .map(|(id, title)| NamedId {
-                        id: sstr(id),
-                        title: sstr(title),
-                        selected: false,
-                    })
-                    .collect::<Vec<_>>(),
-            )),
-        });
-    }
-
     fn card_menu_pick(self: &Rc<Self>, action: String) {
         self.ui().set_card_menu(CardMenu::default());
         let Some((id, row)) = self.state.borrow_mut().card_menu.take() else {
@@ -5139,38 +5060,6 @@ impl App {
                     "Remove “{title}” from Continue watching?",
                     title = title
                 )));
-                return;
-            }
-            "dl_season" | "dl_show" | "dl_auto" | "dl_auto_off" => {
-                let season = self.state.borrow().season.clone();
-                let (core, this, title) = (self.core.clone(), Rc::downgrade(self), i.title.clone());
-                slint::spawn_local(async move {
-                    let r = match action.as_str() {
-                        "dl_season" => match season {
-                            Some(s) => core.download_season(account, id, s, None).await,
-                            None => Ok(0),
-                        },
-                        "dl_show" => core.download_series(account, id, None).await,
-                        "dl_auto" => {
-                            let rule = core.default_delete_rule();
-                            core.set_auto_download(account, id, title, 3, rule).await
-                        }
-                        _ => {
-                            let rule = core.default_delete_rule();
-                            core.set_auto_download(account, id, title, 0, rule).await
-                        }
-                    };
-                    let Some(t) = this.upgrade() else { return };
-                    match r {
-                        Ok(n) if n > 0 => {
-                            t.kick_downloads();
-                            t.navigate(Route::Downloads);
-                        }
-                        Ok(_) => {}
-                        Err(e) => t.set_error(Some(e)),
-                    }
-                })
-                .ok();
                 return;
             }
             _ => {}
@@ -6737,6 +6626,18 @@ impl App {
                 .dispatch_event(slint::platform::WindowEvent::KeyReleased { text });
         });
         on!(on_open_item, |a, id| {
+            // Offline, a show opens its downloaded episodes (its page needs the server).
+            let offline_show = a.downloads_only()
+                && a.state
+                    .borrow()
+                    .items
+                    .get(id.as_str())
+                    .is_some_and(|i| i.kind == ItemKind::Series);
+            if offline_show {
+                a.navigate(Route::Downloads);
+                a.dl_open_show(id.into());
+                return;
+            }
             let collection = a
                 .state
                 .borrow()
@@ -6946,6 +6847,21 @@ impl App {
             a.refresh_settings();
         });
         on!(on_download, |a, id| a.download(id.into()));
+        on!(on_dl_sheet_go, |a| a.dl_sheet_go());
+        on!(on_dl_open_show, |a, key| a.dl_open_show(key.into()));
+        on!(on_reach_retry, |a| a.reach_retry());
+        on!(on_downloads_mode_toggle, |a| a.downloads_mode_toggle());
+        on!(on_dl_edit, |a, id| a.dl_edit(id));
+        on!(on_dl_show_settings, |a| a.dl_show_settings());
+        on!(on_reach_downloads, |a| a.reach_downloads());
+        on!(on_dl_sheet_delete, |a| a.dl_sheet_delete());
+        on!(on_dl_show_close, |a| a.dl_show_close());
+        on!(on_dl_show_open, |a| a.dl_show_open());
+        on!(on_dl_sheet_stop_auto, |a| a.dl_sheet_stop_auto());
+        on!(on_download_folder_change, |a| a.download_folder_change());
+        on!(on_download_tidy, |a| a.download_tidy());
+        on!(on_folder_answer, |a, answer| a
+            .folder_answer(answer.as_str()));
         on!(on_seerr_url, |a, url| a.seerr_url(url.into()));
         on!(on_keep_connect, |a, url| a.keep_connect(url.into()));
         on!(on_alwywatch_sign_out, |a| a.sign_out_everything());

@@ -212,6 +212,25 @@ fetch the original file (`MediaServer::download_source`), never a transcode. Wit
 `profile()` names the current one and `release_profile_downloads(profile)` hands a removed
 profile's downloads back.
 
+Where they go: `downloads_dir()` is the folder of new downloads (the person's choice, kept in the
+downloads database so every profile shares it, else `CoreConfig::downloads_dir`);
+`set_downloads_dir(dir)` changes it for new downloads only (made and checked writable first).
+`move_downloads(dir)` moves every download there (and makes it the folder): renamed on the same
+disk, copied then deleted on another one (the original goes only once its copy is complete); no
+download runs meanwhile and the stopped ones go on after; a file that can't move (open in a player)
+stays and is counted in `MoveProgress::files_failed`, a full disk stops the move.
+`downloads_move_progress()` says how far it is. Moving to the folder they are already in tidies
+older downloads into the layout below.
+
+Layout, as on the server: a download follows the folders and file name of the file on the
+server (`DownloadSource::server_path`: Jellyfin's `Path`, Plex's `Part.file`), under `Shows/` (show
+folder, season folder, file) or `Movies/` (movie folder, file); a show without season folders gets
+`Season NN` from `SxxEyy` in the file name (`downloads::server_layout`). Without a server path, the
+titles name it (`downloads::nice_path`: `Shows/<Show>/Season 01/<Show> - S01E02 - <Episode>.ext`,
+`Movies/<Title> (<Year>)/…`). Names lose the characters Windows refuses and are cut to stay
+under its path length limit; the same title twice gets ` (2)`. A download keeps its title's
+details in the item cache, so its page, picture and titles work offline.
+
 ## Seerr
 
 Direct: `seerr_info(url)`, `seerr_sign_in_plex/jellyfin/local`, `seerr_quick_connect_start/poll`

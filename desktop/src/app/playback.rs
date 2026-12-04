@@ -14,8 +14,6 @@ use crate::PlayerTrack;
 use crate::mpv::Mpv;
 use crate::player::{PlayerView, TrackItem, ViewLink};
 
-/// Setting: the app full screen ("1").
-const APP_FULLSCREEN: &str = "desktop.fullscreen";
 /// Settings: the player's volume (0-100) and sound output (mpv's device name), as last set.
 pub(super) const VOLUME: &str = "player.volume";
 pub(super) const AUDIO_DEVICE: &str = "player.audio_device";
@@ -192,16 +190,13 @@ impl App {
         }
     }
 
-    /// The whole app full screen or not (the sidebar's button, F11), kept for the next launch.
+    /// The whole app full screen or not (the sidebar's button, F11). Not kept: the app always
+    /// starts in a window (owner's choice).
     pub(super) fn app_fullscreen_toggle(&self) {
         let ui = self.ui();
         let on = !ui.window().is_fullscreen();
         ui.set_app_fullscreen(on);
         ui.window().set_fullscreen(on);
-        let _ = self.core.set_setting(
-            APP_FULLSCREEN.to_owned(),
-            if on { "1" } else { "0" }.to_owned(),
-        );
     }
 
     /// Progress reports that failed (offline) wait in the cache: retried every minute, as the
@@ -237,22 +232,6 @@ impl App {
                 .ok();
             },
         );
-    }
-
-    /// At startup: full screen when it was left so.
-    pub(crate) fn app_fullscreen_restore(&self) {
-        if self
-            .core
-            .get_setting(APP_FULLSCREEN.to_owned())
-            .ok()
-            .flatten()
-            .as_deref()
-            == Some("1")
-        {
-            let ui = self.ui();
-            ui.set_app_fullscreen(true);
-            ui.window().set_fullscreen(true);
-        }
     }
 
     /// "Are you still watching?": a new player counts as a press; then every half minute,

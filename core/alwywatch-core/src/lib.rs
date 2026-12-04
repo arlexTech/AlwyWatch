@@ -33,7 +33,7 @@ pub use account::{
     qr_sign_in_code, quick_connect_url,
 };
 pub use app::*;
-pub use downloads::{DeleteRule, Download, DownloadState, EpisodeOf};
+pub use downloads::{DeleteRule, Download, DownloadState, EpisodeOf, MoveProgress};
 pub use error::{CoreError, Result};
 pub use history::{HistoryChange, HistoryCopyResult, HistoryPlan, HistoryProgress};
 pub use keep_service::identity::LinkedIdentity;
