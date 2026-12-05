@@ -5948,7 +5948,7 @@ export component AppWindow inherits Window {
                                 alignment: start;
                                 // Editing a show's settings: Off stops keeping its next episodes.
                                 if root.dl-sheet-policy : Button { label: @tr("Off"); primary: root.dl-count == 0; clicked => { root.dl-count = 0; } }
-                                for n in [1, 3, 5, 10] : Button { label: "\{n}"; primary: root.dl-count == n; clicked => { root.dl-count = n; } }
+                                for n in [1, 3, 5, 10, 15, 20] : Button { label: "\{n}"; primary: root.dl-count == n; clicked => { root.dl-count = n; } }
                             }
                         }
                         Text { text: @tr("Delete them"); color: Palette.text; font-size: 16px; font-weight: 700; }
