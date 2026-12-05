@@ -28,6 +28,8 @@ export struct Rail {
     see-all: string,
     /// A line under the title ("Keep what you still want to watch"), or empty.
     subtitle: string,
+    /// Where the row was scrolled to (back from a title, it is where it was left).
+    x: length,
 }
 
 export struct ServerChoice {
@@ -1894,6 +1896,8 @@ component RailView {
     callback swipe();
     /// A card's actions: its id, and the row ("continue" for Continue watching).
     callback menu(string, string);
+    /// The row was scrolled sideways (to put it back there).
+    callback scrolled-x(length);
     VerticalLayout {
         spacing: 10px;
         HorizontalLayout {
@@ -1941,6 +1945,8 @@ component RailView {
                 content-width: root.rail.items.length * root.step + 12px;
                 content-height: root.h + 4px;
                 animate content-x { duration: 250ms; easing: ease-in-out; }
+                init => { self.content-x = root.rail.x; }
+                changed content-x => { root.scrolled-x(self.content-x); }
                 for c[i] in root.rail.items : Rectangle {
                     x: i * root.step + 4px;
                     y: 4px;
@@ -2912,6 +2918,8 @@ export component AppWindow inherits Window {
     callback app-fullscreen-toggle();
     // A row's "See all" (key from Rail.see-all, the row's title).
     callback rail-see-all(string, string);
+    /// A home row scrolled sideways: its title, its first card, where to.
+    callback rail-scrolled(string, string, length);
     // The poster grid page's title when it isn't My list ("Continue watching").
     in property <string> list-title: @tr("My list");
 
@@ -3043,6 +3051,7 @@ export component AppWindow inherits Window {
                                     swipe => { root.go(Page.triage); }
                                     see-all(key) => { root.rail-see-all(key, rail.title); }
                                     menu(id, row) => { root.card-menu-open(id, row); }
+                                    scrolled-x(x) => { root.rail-scrolled(rail.title, rail.items.length > 0 ? rail.items[0].id : "", x); }
                                 }
                                 if root.rails.length == 0 : Text { text: root.status; color: Palette.muted; }
                             }

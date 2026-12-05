@@ -278,11 +278,49 @@ async fn load_home(c: &state::Ctx) -> Option<(Rails, Vec<LibLink>)> {
     Some((rails, libs))
 }
 
+thread_local! {
+    /// Where the home was scrolled to when it was left (Back from a title comes back there).
+    static HOME_Y: std::cell::Cell<f64> = const { std::cell::Cell::new(0.0) };
+}
+
+/// Scrolls the window back to `y` once the page is laid out (the router may also scroll to the
+/// top after us).
+fn restore_window_y(y: f64) {
+    if y <= 0.0 {
+        return;
+    }
+    spawn_local(async move {
+        for wait in [0, 60, 150, 300, 600] {
+            state::sleep(wait).await;
+            let Some(w) = web_sys::window() else { return };
+            w.scroll_to_with_x_and_y(0.0, y);
+            if (w.scroll_y().unwrap_or(0.0) - y).abs() < 2.0 {
+                return;
+            }
+        }
+    });
+}
+
 #[component]
 pub fn Home() -> impl IntoView {
     let c = state::ctx();
     // The last copy at once, then the servers' (one request per server at the same time).
     let rails = RwSignal::new(state::load::<Rails>(state::HOME));
+    // Back from a title: where the page was. Kept as it scrolls: when this page goes, the next
+    // one may already have scrolled the window to its top.
+    if rails.get_untracked().is_some() {
+        restore_window_y(HOME_Y.with(std::cell::Cell::get));
+    }
+    let last_y = StoredValue::new(HOME_Y.with(std::cell::Cell::get));
+    let scroll_watch = window_event_listener(leptos::ev::scroll, move |_| {
+        if let Some(y) = web_sys::window().and_then(|w| w.scroll_y().ok()) {
+            last_y.try_set_value(y);
+        }
+    });
+    on_cleanup(move || {
+        scroll_watch.remove();
+        HOME_Y.with(|h| h.set(last_y.try_get_value().unwrap_or(0.0)));
+    });
     let libs = RwSignal::new(state::load::<Vec<LibLink>>(state::LIBS).unwrap_or_default());
     let offline = RwSignal::new(false);
     // Only the latest load counts (an account added or removed meanwhile starts another).
@@ -441,17 +479,7 @@ pub fn Library() -> impl IntoView {
     if let Some((_, list, t, y)) = restored {
         items.set(list);
         total.set(t);
-        // Once the cards are laid out (the router may also scroll to the top after us).
-        spawn_local(async move {
-            for wait in [0, 60, 150, 300, 600] {
-                state::sleep(wait).await;
-                let Some(w) = web_sys::window() else { return };
-                w.scroll_to_with_x_and_y(0.0, y);
-                if (w.scroll_y().unwrap_or(0.0) - y).abs() < 2.0 {
-                    return;
-                }
-            }
-        });
+        restore_window_y(y);
     }
     // Where the list was, kept as it scrolls: when this page goes, the next one may already
     // have scrolled the window to its top.

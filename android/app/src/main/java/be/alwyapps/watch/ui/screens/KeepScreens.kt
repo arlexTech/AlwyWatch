@@ -344,6 +344,9 @@ fun LeavingSoonRail(onFocus: ((LeavingItem) -> Unit)? = null) {
         // Like the other rows on TV: the focused card at a fixed spot, clear of the side menu.
         be.alwyapps.watch.ui.TvScrollSpec(leading = d.gutter) {
             LazyRow(
+                state =
+                    be.alwyapps.watch.ui
+                        .rememberRowState("home|leaving", items.first().key),
                 contentPadding = PaddingValues(horizontal = d.gutter, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(d.railSpacing),
             ) {

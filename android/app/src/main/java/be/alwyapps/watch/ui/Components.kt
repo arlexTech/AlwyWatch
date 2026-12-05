@@ -691,6 +691,46 @@ fun Modifier.pageFocusTracked(focused: Boolean): Modifier {
     return focusRequester(fr).bringIntoViewRequester(inView)
 }
 
+/** Where each row was scrolled to, by screen and row, while the app runs. */
+private object RowScroll {
+    class Spot(
+        val index: Int,
+        val offset: Int,
+        val head: String,
+    )
+
+    val spots = mutableMapOf<String, Spot>()
+}
+
+/**
+ * A row's scroll state that comes back where it was left when its screen is shown again (back
+ * from a title). [head] is the row's first item: when it changed meanwhile (new titles in
+ * front), the row starts at the beginning to show them. No [key]: a plain state.
+ */
+@Composable
+fun rememberRowState(
+    key: String?,
+    head: String,
+): androidx.compose.foundation.lazy.LazyListState {
+    val saved = remember(key) { key?.let { RowScroll.spots[it] }?.takeIf { it.head == head } }
+    val state =
+        androidx.compose.foundation.lazy
+            .rememberLazyListState(saved?.index ?: 0, saved?.offset ?: 0)
+    val shownHead = remember { arrayOf(head) }
+    LaunchedEffect(head) {
+        if (shownHead[0] != head) {
+            shownHead[0] = head
+            if (state.firstVisibleItemIndex != 0) state.scrollToItem(0)
+        }
+    }
+    if (key != null) {
+        androidx.compose.runtime.DisposableEffect(key) {
+            onDispose { RowScroll.spots[key] = RowScroll.Spot(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset, shownHead[0]) }
+        }
+    }
+    return state
+}
+
 @Composable
 fun Rail(
     title: String,
@@ -711,13 +751,9 @@ fun Rail(
     val d = LocalDimens.current
     Column(Modifier.padding(top = if (d.isTv) 18.dp else 24.dp)) {
         SectionHeader(title, subtitle = subtitle, onTitle = onSeeAll)
-        // A refresh can put new titles in front: the row shows them (a lazy row would otherwise
-        // keep its old first item in place and hide the new ones to its left).
-        val rowState =
-            androidx.compose.foundation.lazy
-                .rememberLazyListState()
-        val head = items.first().id
-        LaunchedEffect(head) { if (rowState.firstVisibleItemIndex != 0) rowState.scrollToItem(0) }
+        // Back from a title: the row is where it was left. A refresh that puts new titles in
+        // front shows them (a lazy row would otherwise keep its old first item in place).
+        val rowState = rememberRowState(focusKey?.let { "$it|$title" }, items.first().id)
         // The focused card left the row (watched, or removed from it with its menu): the card
         // now in its place (or the new last one) takes the focus, instead of nothing.
         val before = remember { arrayOf(items) }

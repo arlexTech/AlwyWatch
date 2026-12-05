@@ -156,6 +156,9 @@ struct State {
     leaving_model: Option<Rc<VecModel<LeavingRow>>>,
     /// A title picked in the home's Leaving soon row: the list opens on its keep choices.
     leaving_jump: Option<String>,
+    /// Where each home row was scrolled to, by title: (its first card, x). Back from a title
+    /// (or a refresh), the row is where it was left, unless new titles came in front.
+    rail_x: HashMap<String, (String, f32)>,
     /// Watch together: the room I'm in (lobby or playing), my rooms and invitations.
     together: Option<together::Room>,
     lists: together::Lists,
@@ -387,6 +390,7 @@ impl App {
                 leaving_posters: vec![],
                 leaving_model: None,
                 leaving_jump: None,
+                rail_x: HashMap::new(),
                 together: None,
                 lists: Default::default(),
                 me: Default::default(),
@@ -2732,8 +2736,20 @@ impl App {
                         items: ModelRc::from(model),
                         landscape: false,
                         see_all: "leaving".into(),
+                        ..Default::default()
                     },
                 );
+            }
+        }
+        {
+            let st = self.state.borrow();
+            for r in &mut rail_vec {
+                let head = r.items.row_data(0).map(|c| c.id).unwrap_or_default();
+                if let Some((h, x)) = st.rail_x.get(r.title.as_str())
+                    && head == *h
+                {
+                    r.x = *x;
+                }
             }
         }
         ui.set_rails(ModelRc::new(VecModel::from(rail_vec)));
@@ -6879,6 +6895,12 @@ impl App {
                 && std::env::var("SLINT_BACKEND").map_or(true, |b| !b.contains("x11")),
         );
         on!(on_player_room_cancel, |a| a.player_room_cancel());
+        on!(on_rail_scrolled, |a, title, head, x| {
+            a.state
+                .borrow_mut()
+                .rail_x
+                .insert(title.to_string(), (head.to_string(), x));
+        });
         on!(on_rail_see_all, |a, key, title| {
             match key.as_str() {
                 "continue" => a.navigate(Route::Continue),

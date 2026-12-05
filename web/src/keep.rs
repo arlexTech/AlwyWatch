@@ -76,7 +76,7 @@ pub fn LeavingRail() -> impl IntoView {
                     <A href="/leaving/sort" attr:class="button primary small">{tr!("Swipe them!")}</A>
                     <A href="/leaving" attr:class="see-all">{tr!("See all ›")}</A>
                 </div>
-                <crate::ui::RailRow>
+                <crate::ui::RailRow memo=format!("leaving|{}", shown.first().map(|i| i.key.as_str()).unwrap_or_default())>
                     {shown.into_iter().map(|i| {
                         let href = i.server_item_id.as_ref().map_or_else(|| "/leaving".to_owned(), |id| format!("/item/{acc}/{id}"));
                         view! {

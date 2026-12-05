@@ -114,10 +114,10 @@ pub fn Rail(
         view! {
             <section class="rail">
                 <div class="rail-head">
-                    <h2>{title}</h2>
+                    <h2>{title.clone()}</h2>
                     {(!see_all.is_empty()).then(|| view! { <A href=see_all attr:class="see-all">{tr!("See all ›")}</A> })}
                 </div>
-                <RailRow>
+                <RailRow memo=format!("{title}|{}", items[0].1.id)>
                     {items.into_iter().map(|(acc, i)| {
                         let note = notes.iter().find(|n| n.item_id == i.id).cloned();
                         view! { <Card acc=acc item=i wide=wide note=note /> }
@@ -128,13 +128,29 @@ pub fn Rail(
     })
 }
 
+thread_local! {
+    /// Where each remembered row was scrolled to, by page, row and first card (see [RailRow]).
+    static ROW_X: std::cell::RefCell<std::collections::HashMap<String, i32>> =
+        std::cell::RefCell::new(std::collections::HashMap::new());
+}
+
 /// A row that scrolls sideways: with a mouse, arrows on its sides move it a page at a time (no
 /// scroll bar, as in the desktop apps); touch screens swipe it. An arrow shows only when there
 /// is more that way.
+///
+/// With a `memo` (the row's name and first card), the row comes back where it was left on this
+/// page (back from a title, or redrawn by a refresh); new titles in front start it over.
 #[component]
-pub fn RailRow(children: Children) -> impl IntoView {
+pub fn RailRow(children: Children, #[prop(optional)] memo: String) -> impl IntoView {
     let row = NodeRef::<leptos::html::Div>::new();
     let (more_left, more_right) = (RwSignal::new(false), RwSignal::new(false));
+    let memo = (!memo.is_empty()).then(|| {
+        let page = web_sys::window()
+            .and_then(|w| w.location().pathname().ok())
+            .unwrap_or_default();
+        format!("{page}|{memo}")
+    });
+    let memo = StoredValue::new(memo);
     let update = move || {
         // Also from a timer: the row may be gone by then (home rows are redrawn when they refresh).
         if let Some(r) = row.try_get_untracked().flatten() {
@@ -143,11 +159,33 @@ pub fn RailRow(children: Children) -> impl IntoView {
             more_right.try_set(x < max - 4);
         }
     };
+    let on_scroll = move || {
+        update();
+        if let (Some(Some(k)), Some(r)) = (memo.try_get_value(), row.try_get_untracked().flatten()) {
+            let x = r.scroll_left();
+            ROW_X.with(|m| m.borrow_mut().insert(k, x));
+        }
+    };
     // Once laid out (images and fonts change the widths a little later too).
     Effect::new(move |_| {
         if row.get().is_some() {
             update();
+            let x = memo
+                .get_value()
+                .and_then(|k| ROW_X.with(|m| m.borrow().get(&k).copied()))
+                .filter(|x| *x > 0);
             leptos::task::spawn_local(async move {
+                // Put back where it was, once the cards are wide enough to scroll that far.
+                if let Some(x) = x {
+                    for wait in [0, 60, 150, 300] {
+                        state::sleep(wait).await;
+                        let Some(r) = row.try_get_untracked().flatten() else { return };
+                        r.set_scroll_left(x);
+                        if (r.scroll_left() - x).abs() < 2 {
+                            break;
+                        }
+                    }
+                }
                 state::sleep(400).await;
                 update();
             });
@@ -164,7 +202,7 @@ pub fn RailRow(children: Children) -> impl IntoView {
         <div class="rail-wrap">
             <button class="rail-arrow prev" class:shown=move || more_left.get() tabindex="-1"
                 aria-label=tr!("Previous") on:click=move |_| by(-1)>"‹"</button>
-            <div class="rail-row" node_ref=row on:scroll=move |_| update()>{children()}</div>
+            <div class="rail-row" node_ref=row on:scroll=move |_| on_scroll()>{children()}</div>
             <button class="rail-arrow next" class:shown=move || more_right.get() tabindex="-1"
                 aria-label=tr!("Next") on:click=move |_| by(1)>"›"</button>
         </div>
