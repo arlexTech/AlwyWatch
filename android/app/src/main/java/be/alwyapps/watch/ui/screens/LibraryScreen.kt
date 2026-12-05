@@ -441,8 +441,8 @@ private fun Collections(id: String) {
     LazyVerticalGrid(
         if (d.isTv) GridCells.FixedSize(d.posterWidth) else GridCells.Adaptive(d.posterWidth + 8.dp),
         Modifier.fillMaxSize(),
+        // Under the tabs like Browse (12 dp), not a page margin's worth lower.
         contentPadding =
-            // Under the tabs like Browse (12 dp), not a page margin's worth lower.
             androidx.compose.foundation.layout
                 .PaddingValues(start = d.gutter, end = d.gutter, top = 12.dp, bottom = d.gutter),
         horizontalArrangement = Arrangement.spacedBy(d.railSpacing),
