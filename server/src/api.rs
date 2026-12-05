@@ -87,6 +87,7 @@ pub fn router(state: Shared) -> Router {
             get(remote_state).put(remote_report),
         )
         .route("/v1/remote/devices/{device}/commands", post(remote_command))
+        .route("/v1/remote/devices/{device}/direct", put(remote_direct))
         .route("/v1/together/people", get(together_people))
         .route("/v1/together/clock", get(together_clock))
         .route("/v1/together/{code}", put(together_update))
@@ -509,8 +510,27 @@ async fn remote_leave(
 async fn remote_devices(
     State(s): State<Shared>,
     Caller(id): Caller,
-) -> Json<Vec<keep_service::remote::RemoteDevice>> {
+) -> Json<Vec<keep_service::remote::RemoteDeviceEntry>> {
     Json(s.remotes.devices(&id.user_key))
+}
+
+async fn remote_direct(
+    State(s): State<Shared>,
+    Caller(id): Caller,
+    Path(device): Path<String>,
+    Json(d): Json<keep_service::remote::RemoteDirect>,
+) -> Result<StatusCode, Error> {
+    if !d.valid() {
+        let lang = crate::lang::current();
+        return Err(Error::new(
+            StatusCode::BAD_REQUEST,
+            tr_in!(lang, "invalid direct link"),
+        ));
+    }
+    s.remotes
+        .set_direct(&id.user_key, &device, d)
+        .map_err(remote_error)?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 async fn remote_command(

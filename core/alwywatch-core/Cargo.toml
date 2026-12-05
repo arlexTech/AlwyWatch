@@ -23,7 +23,8 @@ keep-service = { workspace = true, features = ["uniffi"] }
 # Translations, shared with the desktop and web apps (one catalog per language in /i18n).
 i18n = { workspace = true }
 uniffi = { workspace = true }
-tokio = { workspace = true, features = ["rt-multi-thread", "sync", "time", "macros"] }
+# net, io-util: Play on the TV's direct link between a phone and a TV (remote_direct.rs).
+tokio = { workspace = true, features = ["rt-multi-thread", "sync", "time", "macros", "net", "io-util"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }

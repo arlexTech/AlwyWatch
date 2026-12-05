@@ -6,7 +6,7 @@ title: Privacy policy
 
 # AlwyWatch privacy policy
 
-*Last updated: 27 November 2026*
+*Last updated: 5 December 2026*
 
 AlwyWatch is a free, open source app for watching what is on Jellyfin and Plex media servers.
 It has no ads, no analytics, no crash reporting and no tracking, and nothing about you is sold
@@ -47,7 +47,10 @@ if you add one. It keeps:
   (never the password itself), the public keys of your passkeys, and which Jellyfin or Plex
   sign-ins you linked to it (their identifiers, not your passwords);
 - your settings and server list, so other devices can sign in with them;
-- your keep requests and watch together rooms.
+- your keep requests and watch together rooms;
+- while AlwyWatch is open on one of your TVs (Play on the TV), in memory only: what it plays,
+  and its address on your home network with a one-time key, which only your own devices get so
+  your phone can control the TV directly. Gone when the TV closes AlwyWatch.
 
 It never stores your Jellyfin or Plex password, and it only reads your media server sign-in to
 check who you are. You can delete your account and its data at any time (Settings → Account →

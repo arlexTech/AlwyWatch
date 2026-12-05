@@ -251,6 +251,8 @@ pub struct Core {
     downloads_running: std::sync::atomic::AtomicBool,
     /// Moving the downloads to another folder: how far it is (None when not moving).
     downloads_move: std::sync::Mutex<Option<downloads::MoveProgress>>,
+    /// Play on the TV without the server, on the same network (`remote_direct.rs`).
+    pub(crate) direct: crate::remote_direct::Direct,
     /// Owner of the downloads this profile asks for (see `downloads::Download::owners`).
     pub(crate) profile: String,
     pub(crate) client: ClientInfo,
@@ -1541,6 +1543,7 @@ impl AlwyWatch {
                 downloads,
                 downloads_running: std::sync::atomic::AtomicBool::new(false),
                 downloads_move: std::sync::Mutex::new(None),
+                direct: Default::default(),
                 profile: config
                     .profile
                     .unwrap_or_else(|| downloads::DEFAULT_OWNER.to_owned()),

@@ -10,8 +10,8 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use keep_service::remote::{
-    DEVICE_TTL_SECS, RemoteCommand, RemoteCommands, RemoteDevice, RemoteReport, RemoteState,
-    WAIT_SECS, clean,
+    DEVICE_TTL_SECS, RemoteCommand, RemoteCommands, RemoteDevice, RemoteDeviceEntry, RemoteDirect,
+    RemoteReport, RemoteState, WAIT_SECS, clean,
 };
 use tokio::sync::Notify;
 
@@ -36,6 +36,8 @@ struct Device {
     seq: u64,
     queue: VecDeque<(Instant, RemoteCommand)>,
     state: RemoteState,
+    /// How the person's phones on its network reach it directly (sent by the TV).
+    direct: Option<RemoteDirect>,
     /// Wakes the TV's listen.
     commands: Arc<Notify>,
     /// Wakes the phones' state polls.
@@ -126,6 +128,7 @@ impl Remotes {
                             now_ms: 0,
                             report: RemoteReport::default(),
                         },
+                        direct: None,
                         commands: Arc::new(Notify::new()),
                         changed,
                     },
@@ -142,10 +145,7 @@ impl Remotes {
             // A TV just there: nothing sent before counts.
             if after == 0 || after > d.seq {
                 d.queue.clear();
-                return Ok(RemoteCommands {
-                    last_seq: d.seq,
-                    commands: vec![],
-                });
+                return Ok(Self::answer(d, vec![]));
             }
             if let Some(c) = Self::take(d, after) {
                 return Ok(c);
@@ -167,10 +167,16 @@ impl Remotes {
         let d = map.get_mut(&k).ok_or(RemoteError::NotFound)?;
         // Listening that long is presence too.
         d.seen = Instant::now();
-        Ok(Self::take(d, after).unwrap_or(RemoteCommands {
+        Ok(Self::take(d, after).unwrap_or_else(|| Self::answer(d, vec![])))
+    }
+
+    fn answer(d: &Device, commands: Vec<RemoteCommand>) -> RemoteCommands {
+        RemoteCommands {
             last_seq: d.seq,
-            commands: vec![],
-        }))
+            commands,
+            now_ms: now_ms(),
+            direct: d.direct.is_some(),
+        }
     }
 
     /// The commands past `after` that are still fresh, if any.
@@ -180,10 +186,8 @@ impl Remotes {
         if d.queue.is_empty() {
             return None;
         }
-        Some(RemoteCommands {
-            last_seq: d.seq,
-            commands: d.queue.iter().map(|(_, c)| c.clone()).collect(),
-        })
+        let commands = d.queue.iter().map(|(_, c)| c.clone()).collect();
+        Some(Self::answer(d, commands))
     }
 
     /// TV: what it plays now.
@@ -219,6 +223,21 @@ impl Remotes {
         Ok(())
     }
 
+    /// TV: how the person's phones on its network reach it directly.
+    pub fn set_direct(
+        &self,
+        person: &str,
+        device: &str,
+        direct: RemoteDirect,
+    ) -> Result<(), RemoteError> {
+        let mut map = self.lock();
+        let d = map
+            .get_mut(&key(person, device))
+            .ok_or(RemoteError::NotFound)?;
+        d.direct = Some(direct);
+        Ok(())
+    }
+
     /// TV: gone (closed, or another profile on it).
     pub fn leave(&self, person: &str, device: &str) {
         let mut map = self.lock();
@@ -227,24 +246,27 @@ impl Remotes {
         }
     }
 
-    /// Phone: the person's TVs there now, by name.
-    pub fn devices(&self, person: &str) -> Vec<RemoteDevice> {
+    /// Phone: the person's TVs there now, by name, with how to reach them directly.
+    pub fn devices(&self, person: &str) -> Vec<RemoteDeviceEntry> {
         let mut map = self.lock();
         Self::purge(&mut map);
-        let mut out: Vec<RemoteDevice> = map
+        let mut out: Vec<RemoteDeviceEntry> = map
             .iter()
             .filter(|(_, d)| d.person == person)
-            .map(|(k, d)| RemoteDevice {
-                id: k
-                    .split_once('\n')
-                    .map(|(_, id)| id)
-                    .unwrap_or("")
-                    .to_owned(),
-                name: d.name.clone(),
-                title: d.state.report.title.clone(),
+            .map(|(k, d)| RemoteDeviceEntry {
+                device: RemoteDevice {
+                    id: k
+                        .split_once('\n')
+                        .map(|(_, id)| id)
+                        .unwrap_or("")
+                        .to_owned(),
+                    name: d.name.clone(),
+                    title: d.state.report.title.clone(),
+                },
+                direct: d.direct.clone(),
             })
             .collect();
-        out.sort_by(|a, b| a.name.cmp(&b.name).then(a.id.cmp(&b.id)));
+        out.sort_by(|a, b| (a.device.name.cmp(&b.device.name)).then(a.device.id.cmp(&b.device.id)));
         out
     }
 
@@ -366,12 +388,38 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn only_the_persons_phones_learn_how_to_reach_a_tv_directly() {
+        let r = Remotes::default();
+        let first = r.listen("alice", "tv1", "Living room", 0).await.unwrap();
+        // The TV learns the server's time and that its direct link is not known yet.
+        assert!(first.now_ms > 0 && !first.direct);
+        let d = RemoteDirect {
+            addrs: vec!["192.168.1.20".into()],
+            port: 41000,
+            key: "ab".repeat(32),
+        };
+        assert_eq!(
+            r.set_direct("bob", "tv1", d.clone()),
+            Err(RemoteError::NotFound)
+        );
+        r.set_direct("alice", "tv1", d.clone()).unwrap();
+        assert_eq!(r.devices("alice")[0].direct, Some(d));
+        assert!(r.devices("bob").is_empty());
+        let again = r.listen("alice", "tv1", "Living room", 0).await.unwrap();
+        assert!(again.direct);
+        // Gone with the TV.
+        r.leave("alice", "tv1");
+        r.listen("alice", "tv1", "Living room", 0).await.unwrap();
+        assert_eq!(r.devices("alice")[0].direct, None);
+    }
+
+    #[tokio::test]
     async fn a_tv_gets_its_persons_commands_only() {
         let r = Remotes::default();
         let first = r.listen("alice", "tv1", "Living room", 0).await.unwrap();
         assert_eq!(first.last_seq, 1);
         assert!(first.commands.is_empty());
-        assert_eq!(r.devices("alice")[0].name, "Living room");
+        assert_eq!(r.devices("alice")[0].device.name, "Living room");
         assert!(r.devices("bob").is_empty());
         assert_eq!(
             r.command("bob", "tv1", cmd(RemoteAction::Pause)),
@@ -453,7 +501,7 @@ mod tests {
         let got = waiting.await.unwrap().unwrap();
         assert_eq!(got.report.title, "Silo");
         assert_ne!(got.version, v);
-        assert_eq!(r.devices("alice")[0].title, "Silo");
+        assert_eq!(r.devices("alice")[0].device.title, "Silo");
         assert_eq!(r.state("bob", "tv1", 0).await, Err(RemoteError::NotFound));
         r.leave("alice", "tv1");
         assert!(r.devices("alice").is_empty());

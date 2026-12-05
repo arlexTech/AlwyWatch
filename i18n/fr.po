@@ -9818,6 +9818,10 @@ msgid "device is required"
 msgstr "l'appareil est obligatoire"
 
 #: server/src/api.rs
+msgid "invalid direct link"
+msgstr "lien direct invalide"
+
+#: server/src/api.rs
 msgid "invite 1 to {max} people at a time"
 msgstr "invitez de 1 à {max} personnes à la fois"
 

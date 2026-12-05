@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Play on the TV (`keep_service::remote`): the TV side listens and reports, the phone side
-//! lists the person's TVs, starts a title on one and controls it. Everything goes through the
-//! AlwyWatch server this profile is connected to.
+//! lists the person's TVs, starts a title on one and controls it. Through the AlwyWatch server
+//! this profile is connected to, and directly when the phone and the TV share a network
+//! (`remote_direct.rs`): commands and states then skip the server.
 
 use keep_service::remote::{
     RemoteAction, RemoteCommand, RemoteCommands, RemoteDevice, RemoteKey, RemoteReport, RemoteState,
 };
 
+use crate::app::Core;
 use crate::{AlwyWatch, Result};
 
 /// Where a TV plays a Play command: one of its accounts and the item there.
@@ -31,14 +33,38 @@ impl AlwyWatch {
     /// the phones show ("Living room TV").
     pub async fn remote_listen(&self, name: String, after: u64) -> Result<RemoteCommands> {
         let device = self.remote_device_id();
-        self.run(|c| async move { Ok(c.keep()?.remote_listen(&device, &name, after).await?) })
-            .await
+        self.run(|c| async move {
+            let keep = c.keep()?;
+            // A TV just there: only the server says where its queue stands.
+            if after == 0 {
+                let r = keep.remote_listen(&device, &name, after).await?;
+                c.direct_listened(&keep, &device, &r).await;
+                return Ok(r);
+            }
+            tokio::select! {
+                r = keep.remote_listen(&device, &name, after) => {
+                    let r = r?;
+                    c.direct_listened(&keep, &device, &r).await;
+                    Ok(r)
+                }
+                // From a phone on this network: at once, the server's queue unchanged.
+                commands = c.direct.tv_commands() => Ok(RemoteCommands {
+                    last_seq: after,
+                    commands,
+                    now_ms: 0,
+                    direct: true,
+                }),
+            }
+        })
+        .await
     }
 
     /// TV: what it plays now (an empty title: nothing). Send it on every change, and every
     /// few seconds while playing.
     pub async fn remote_report(&self, report: RemoteReport) -> Result<()> {
         let device = self.remote_device_id();
+        // The phones linked directly first: they don't wait for the server.
+        self.core.direct.tv_report(&report);
         self.run(|c| async move { Ok(c.keep()?.remote_report(&device, &report).await?) })
             .await
     }
@@ -46,6 +72,7 @@ impl AlwyWatch {
     /// TV: no longer there (the app goes to the background, or another profile opens).
     pub async fn remote_leave(&self) -> Result<()> {
         let device = self.remote_device_id();
+        self.core.direct.tv_stop();
         self.run(|c| async move { Ok(c.keep()?.remote_leave(&device).await?) })
             .await
     }
@@ -88,8 +115,13 @@ impl AlwyWatch {
 
     /// Phone: my TVs there now (AlwyWatch open on them with my profile).
     pub async fn remote_devices(&self) -> Result<Vec<RemoteDevice>> {
-        self.run(|c| async move { Ok(c.keep()?.remote_devices().await?) })
-            .await
+        self.run(|c| async move {
+            let entries = c.keep()?.remote_devices().await?;
+            // How to reach each directly stays in the core.
+            c.direct.phone_devices(&entries);
+            Ok(entries.into_iter().map(|e| e.device).collect())
+        })
+        .await
     }
 
     /// Phone: plays `item_id` of `account_id` on the TV `device_id`, from `position_ms` (None:
@@ -119,7 +151,7 @@ impl AlwyWatch {
                 offset_ms: None,
                 key: None,
             };
-            Ok(c.keep()?.remote_command(&device_id, &command).await?)
+            c.remote_send(&device_id, &command).await
         })
         .await
     }
@@ -144,7 +176,7 @@ impl AlwyWatch {
             offset_ms: None,
             key: None,
         };
-        self.run(|c| async move { Ok(c.keep()?.remote_command(&device_id, &command).await?) })
+        self.run(|c| async move { c.remote_send(&device_id, &command).await })
             .await
     }
 
@@ -171,7 +203,7 @@ impl AlwyWatch {
             offset_ms: Some(offset_ms),
             key: None,
         };
-        self.run(|c| async move { Ok(c.keep()?.remote_command(&device_id, &command).await?) })
+        self.run(|c| async move { c.remote_send(&device_id, &command).await })
             .await
     }
 
@@ -188,15 +220,51 @@ impl AlwyWatch {
             offset_ms: None,
             key: Some(key),
         };
-        self.run(|c| async move { Ok(c.keep()?.remote_command(&device_id, &command).await?) })
+        self.run(|c| async move { c.remote_send(&device_id, &command).await })
             .await
     }
 
     /// Phone: the TV's state once its `version` differs from `after` (0 the first time), or
     /// after about 25 s. Loop on it while the remote is open; `NotFound`: the TV is gone.
     pub async fn remote_state(&self, device_id: String, after: u64) -> Result<RemoteState> {
-        self.run(|c| async move { Ok(c.keep()?.remote_state(&device_id, after).await?) })
-            .await
+        self.run(|c| async move {
+            if let Some(s) = c.direct.phone_state(&device_id, after).await {
+                return Ok(s);
+            }
+            Ok(c.keep()?.remote_state(&device_id, after).await?)
+        })
+        .await
+    }
+}
+
+impl Core {
+    /// Phone: a command to a TV, directly when it can be, else through the server.
+    async fn remote_send(&self, device_id: &str, command: &RemoteCommand) -> Result<()> {
+        if self.direct.phone_command(device_id, command).await {
+            return Ok(());
+        }
+        Ok(self.keep()?.remote_command(device_id, command).await?)
+    }
+
+    /// TV: after a listen answer, the server's time for the direct states, and the direct
+    /// link's address sent when the server doesn't have it (older servers: neither).
+    async fn direct_listened(
+        &self,
+        keep: &keep_service::KeepClient,
+        device: &str,
+        r: &RemoteCommands,
+    ) {
+        if r.now_ms == 0 {
+            return;
+        }
+        // Sent when the server doesn't have it, or has an earlier run's (the app restarted
+        // while the TV was still listed).
+        if let Some((info, fresh)) = self.direct.tv_start(keep.base_url()).await
+            && (fresh || !r.direct)
+        {
+            let _ = keep.remote_direct(device, &info).await;
+        }
+        self.direct.tv_clock(r.now_ms);
     }
 }
 

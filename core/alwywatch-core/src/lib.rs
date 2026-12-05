@@ -23,6 +23,7 @@ mod merge;
 mod offsets;
 mod playback;
 mod remote;
+mod remote_direct;
 mod settings_sync;
 mod sync;
 mod track_rules;

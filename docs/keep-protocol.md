@@ -487,10 +487,11 @@ sign-in): for anyone else a device id answers 404, like an unknown one.
 
 | Method | Path | Who | Body → answer |
 |---|---|---|---|
-| GET | `/v1/remote/listen?device=&name=&after=` | TV | → `{last_seq, commands}`: commands past `after` as soon as there are any, or empty after 25 s. `after=0` (a TV just there) answers at once with `last_seq` and no commands: nothing sent before counts |
+| GET | `/v1/remote/listen?device=&name=&after=` | TV | → `{last_seq, commands, now_ms, direct}`: commands past `after` as soon as there are any, or empty after 25 s. `after=0` (a TV just there) answers at once with `last_seq` and no commands: nothing sent before counts |
 | PUT | `/v1/remote/devices/{id}/state` | TV | `RemoteReport` (title, subtitle, server_id, item_id, playing, loading, position_ms, duration_ms, audio, subtitles, audio_index, subtitle_index, error, has_previous, has_next, skip, subtitle_offset_ms, audio_offset_ms, audio_offset_locked, keys) → 204 |
 | DELETE | `/v1/remote/devices/{id}` | TV | → 204: gone (background, other profile) |
-| GET | `/v1/remote/devices` | phone | → `[{id, name, title}]`: my TVs there now |
+| PUT | `/v1/remote/devices/{id}/direct` | TV | `{addrs, port, key}` → 204: how my phones on its network reach it directly (below); 400 when invalid |
+| GET | `/v1/remote/devices` | phone | → `[{id, name, title, direct?}]`: my TVs there now, with their `direct` when they sent one |
 | POST | `/v1/remote/devices/{id}/commands` | phone | `{action, media?, server_id?, item_id?, position_ms?, index?, offset_ms?, key?}` → 204; 404 when the TV is gone |
 | GET | `/v1/remote/devices/{id}/state?after=` | phone | → `{version, at_ms, now_ms, report}` once `version` differs from `after`, or after 25 s; 404 when gone |
 
@@ -514,10 +515,42 @@ sign-in): for anyone else a device id answers 404, like an unknown one.
   `now_ms - at_ms`, `remote_position_now`) and the phone's own buttons move it at once; a report
   sent before the last button press (`at_ms` older) is ignored for position and play state. The
   TV reports at once on play, pause, seek and buffering, one report at a time.
+* `now_ms` (server time) and `direct` (the server has the TV's direct link) in each listen
+  answer: an older server sends neither, and the TV then doesn't offer a direct link.
+
 * Android: a TV listens while an AlwyWatch screen is in front (`remote/RemoteTv.kt`; the player
   reports every second while something changes, else every 5 s). A phone asks for its TVs every
   20 s while in front (`remote/RemotePhone.kt`); with one there, the home shows a TV button (the
   mini remote) and Play asks "This phone" or a TV.
+
+### Direct link
+
+On the same network, a phone controls the TV without the server: a press takes milliseconds
+instead of two trips over the internet, whatever the internet connection is like. The server
+stays the TV's presence, the way in from elsewhere and the fallback. Code: the core's
+`remote_direct.rs` (the apps call the same `remote_*`); protocol: `keep_service::remote::direct`.
+
+* The TV listens on a random TCP port from its first listen, and sends `PUT …/direct` with its
+  address (the one it reaches the server through), the port and a new random 256-bit key, when
+  the server doesn't have them or has an earlier run's. They go to the same person's phones
+  with the devices list, and are forgotten with the device.
+* The phone opens the link with its first command or state poll (400 ms to connect), then keeps
+  it. Frames are a 4-byte big-endian length and the bytes. Handshake: the TV sends a 16-byte
+  nonce; the phone its own nonce and HMAC-SHA256(key, `aw-remote-1 phone` ‖ TV nonce ‖ phone
+  nonce); the TV answers HMAC-SHA256(key, `aw-remote-1 tv` ‖ TV nonce ‖ phone nonce). Then each
+  frame is JSON sealed with ChaCha20-Poly1305, one key per direction from HKDF-SHA256 (salt:
+  both nonces; info `aw-remote-1 phone->tv` / `tv->phone`), the frame's number as the nonce: a
+  changed, replayed or reordered frame ends the link.
+* Phone → TV: `{id, command}` (a `RemoteCommand`), answered `{"ack": id}`. TV → phone:
+  `{"state": RemoteState}` at once on linking and on every report, dated in the server's time
+  (the TV's clock moved by the `now_ms` of its last listen answer), versions from 2^60 so they
+  never equal the server's.
+* A command not acknowledged within 1 s, or a link that can't be opened (another network, a
+  firewall, a wrong key), goes through the server; the TV is tried directly again after 30 s.
+  A link that closes makes the next state poll go to the server, which says whether the TV is
+  still there. A TV takes 8 phones linked at once.
+* Commands that arrive directly come out of the TV's `remote_listen` at once, with `last_seq`
+  unchanged (the server's queue is untouched).
 
 ## Device transfer
 

@@ -1190,8 +1190,21 @@ impl KeepClient {
         Ok(())
     }
 
-    /// Phone: my TVs there now.
-    pub async fn remote_devices(&self) -> Result<Vec<remote::RemoteDevice>> {
+    /// TV: how a phone on its network reaches it directly (see [`remote::direct`]).
+    pub async fn remote_direct(&self, device: &str, direct: &remote::RemoteDirect) -> Result<()> {
+        net::send(
+            self.req(
+                Method::PUT,
+                &format!("/remote/devices/{}/direct", net::percent_encode(device)),
+            )
+            .json(direct),
+        )
+        .await?;
+        Ok(())
+    }
+
+    /// Phone: my TVs there now, and how to reach each directly when it can be.
+    pub async fn remote_devices(&self) -> Result<Vec<remote::RemoteDeviceEntry>> {
         net::send_json(self.req(Method::GET, "/remote/devices")).await
     }
 
