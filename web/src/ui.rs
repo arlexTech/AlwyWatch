@@ -161,7 +161,8 @@ pub fn RailRow(children: Children, #[prop(optional)] memo: String) -> impl IntoV
     };
     let on_scroll = move || {
         update();
-        if let (Some(Some(k)), Some(r)) = (memo.try_get_value(), row.try_get_untracked().flatten()) {
+        if let (Some(Some(k)), Some(r)) = (memo.try_get_value(), row.try_get_untracked().flatten())
+        {
             let x = r.scroll_left();
             ROW_X.with(|m| m.borrow_mut().insert(k, x));
         }
@@ -179,7 +180,9 @@ pub fn RailRow(children: Children, #[prop(optional)] memo: String) -> impl IntoV
                 if let Some(x) = x {
                     for wait in [0, 60, 150, 300] {
                         state::sleep(wait).await;
-                        let Some(r) = row.try_get_untracked().flatten() else { return };
+                        let Some(r) = row.try_get_untracked().flatten() else {
+                            return;
+                        };
                         r.set_scroll_left(x);
                         if (r.scroll_left() - x).abs() < 2 {
                             break;

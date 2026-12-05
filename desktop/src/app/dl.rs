@@ -980,6 +980,7 @@ impl App {
                     landscape: false,
                     see_all: SharedString::new(),
                     subtitle: SharedString::new(),
+                    ..Default::default()
                 },
                 model,
             )
