@@ -43,6 +43,7 @@ pub(crate) fn synced(key: &str) -> bool {
         "ui.combined",
         "ui.preferred_account",
         "ui.theme_music",
+        "ui.hidden_scores",
         "ui.confirm_quit",
         "ui.menu_hidden",
         "ui.menu_libs",

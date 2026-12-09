@@ -64,6 +64,34 @@ struct PlayerSettings {
 
 private func capitalizedFirstWord(_ s: String) -> String { s.prefix(1).uppercased() + s.dropFirst() }
 
+/// The score sources title pages don't show ("tmdb", "imdb", "critics", "audience"), the same
+/// setting as the other apps (it follows the profile).
+func hiddenScores(_ core: AlwyWatch) -> Set<String> {
+    let v = ((try? core.getSetting(key: "ui.hidden_scores")) ?? nil) ?? ""
+    return Set(v.split(separator: ",").map(String.init))
+}
+
+/// Settings → Requests: which sources' scores title pages show (all by default).
+private struct ScoreSettings: View {
+    let core: AlwyWatch
+
+    var body: some View {
+        Section {
+            ForEach([("tmdb", "TMDB"), ("imdb", "IMDb"), ("critics", tr("Rotten Tomatoes critics")), ("audience", tr("Rotten Tomatoes audience"))], id: \.0) { id, name in
+                SettingToggle(title: name, value: !hiddenScores(core).contains(id)) { on in
+                    var hidden = hiddenScores(core)
+                    if on { hidden.remove(id) } else { hidden.insert(id) }
+                    try? core.setSetting(key: "ui.hidden_scores", value: hidden.sorted().joined(separator: ","))
+                }
+            }
+        } header: {
+            Text(tr("Scores on title pages"))
+        } footer: {
+            Text(tr("Looked up by the request site."))
+        }
+    }
+}
+
 /// Settings → Menu & pages.
 private struct InterfaceSettings: View {
     let settings: PlayerSettings
@@ -184,7 +212,9 @@ struct SettingsSectionView: View {
             switch section {
             case .account: AccountSettings()
             case .servers: ServersSettings()
-            case .requests: RequestsSettings()
+            case .requests:
+                RequestsSettings()
+                ScoreSettings(core: model.core)
             case .playback: PlaybackSettings(settings: PlayerSettings(core: model.core))
             case .audio: AudioSettings(settings: PlayerSettings(core: model.core))
             case .interface: InterfaceSettings(settings: PlayerSettings(core: model.core))

@@ -16,6 +16,33 @@ import androidx.compose.ui.unit.dp
 import be.alwyapps.watch.R
 import be.alwyapps.watch.core.seerr.SeerrRatings
 
+private data class Score(
+    val id: String,
+    val logo: Int,
+    val source: String,
+    val value: String,
+)
+
+/** The sources whose scores aren't shown (Settings → Requests), ids as in [scoreSources]. */
+fun hiddenScores(core: be.alwyapps.watch.core.AlwyWatch): Set<String> =
+    core
+        .getSetting(HIDDEN_SCORES)
+        ?.split(',')
+        ?.filter { it.isNotEmpty() }
+        ?.toSet()
+        .orEmpty()
+
+const val HIDDEN_SCORES = "ui.hidden_scores"
+
+/** Each score source: its id and its name in the settings. */
+fun scoreSources() =
+    listOf(
+        "tmdb" to "TMDB",
+        "imdb" to "IMDb",
+        "critics" to tr("Rotten Tomatoes critics"),
+        "audience" to tr("Rotten Tomatoes audience"),
+    )
+
 /**
  * A title's scores, each behind the logo of where it comes from: TMDB (out of 10, shown in
  * percent as TMDB and Seerr do), IMDb, Rotten Tomatoes critics and audience. Only those known.
@@ -26,22 +53,23 @@ fun Ratings(
     more: SeerrRatings?,
     modifier: Modifier = Modifier,
 ) {
+    val hidden = hiddenScores(LocalCore.current)
     val scores =
         buildList {
-            tmdb?.let { add(Triple(R.drawable.rating_tmdb, "TMDB", "${(it * 10).toInt()}%")) }
-            more?.imdb?.let { add(Triple(R.drawable.rating_imdb, "IMDb", "%.1f".format(it))) }
+            tmdb?.let { add(Score("tmdb", R.drawable.rating_tmdb, "TMDB", "${(it * 10).toInt()}%")) }
+            more?.imdb?.let { add(Score("imdb", R.drawable.rating_imdb, "IMDb", "%.1f".format(it))) }
             more?.critics?.let {
                 val logo = if (more.criticsFresh) R.drawable.rating_rt_fresh else R.drawable.rating_rt_rotten
-                add(Triple(logo, tr("Rotten Tomatoes critics"), "$it%"))
+                add(Score("critics", logo, tr("Rotten Tomatoes critics"), "$it%"))
             }
             more?.audience?.let {
                 val logo = if (more.audienceFresh) R.drawable.rating_rt_aud_fresh else R.drawable.rating_rt_aud_rotten
-                add(Triple(logo, tr("Rotten Tomatoes audience"), "$it%"))
+                add(Score("audience", logo, tr("Rotten Tomatoes audience"), "$it%"))
             }
-        }
+        }.filter { it.id !in hidden }
     if (scores.isEmpty()) return
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        scores.forEach { (logo, source, value) ->
+        scores.forEach { (_, logo, source, value) ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Image(painterResource(logo), source, Modifier.height(16.dp))
                 Text(value, style = MaterialTheme.typography.bodyMedium)

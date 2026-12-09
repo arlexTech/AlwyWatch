@@ -1627,6 +1627,7 @@ impl App {
             if cur.key != at.as_str() {
                 return;
             }
+            let r = Self::shown_scores(&r, &this.hidden_scores());
             cur.imdb = sstr(
                 r.imdb
                     .map(|i| crate::localtime::decimal(f64::from(i), 1))
@@ -1697,6 +1698,7 @@ impl App {
                 ),
                 tmdb: sstr(
                     t.rating
+                        .filter(|_| !this.hidden_scores().contains("tmdb"))
                         .map(|r| format!("{}%", (r * 10.0) as u32))
                         .unwrap_or_default(),
                 ),
@@ -3456,11 +3458,26 @@ impl App {
         meta.join("  ·  ")
     }
 
-    /// TMDB, IMDb and Rotten Tomatoes scores behind their logos, in place of the star.
-    fn apply_scores(d: &mut Detail, i: &Item, r: &SeerrRatings) {
+    /// The score sources not shown on title pages (Settings → Requests).
+    fn hidden_scores(&self) -> HashSet<String> {
+        self.core
+            .get_setting(HIDDEN_SCORES.into())
+            .ok()
+            .flatten()
+            .unwrap_or_default()
+            .split(',')
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned)
+            .collect()
+    }
+
+    /// TMDB, IMDb and Rotten Tomatoes scores behind their logos, in place of the star (gone
+    /// too when every source found is hidden: the viewer chose to see none).
+    fn apply_scores(d: &mut Detail, i: &Item, r: &SeerrRatings, hidden: &HashSet<String>) {
         if r.tmdb.is_none() && r.imdb.is_none() && r.critics.is_none() && r.audience.is_none() {
             return;
         }
+        let r = &Self::shown_scores(r, hidden);
         d.meta = sstr(Self::detail_meta(i, false));
         let pct = |v: Option<u32>| sstr(v.map(|v| format!("{v}%")).unwrap_or_default());
         d.tmdb = pct(r.tmdb.map(|t| (t * 10.0) as u32));
@@ -3473,6 +3490,19 @@ impl App {
         d.critics_fresh = r.critics_fresh;
         d.audience = pct(r.audience);
         d.audience_fresh = r.audience_fresh;
+    }
+
+    /// The scores of the sources shown.
+    fn shown_scores(r: &SeerrRatings, hidden: &HashSet<String>) -> SeerrRatings {
+        let on = |id: &str| !hidden.contains(id);
+        SeerrRatings {
+            tmdb: r.tmdb.filter(|_| on("tmdb")),
+            imdb: r.imdb.filter(|_| on("imdb")),
+            critics: r.critics.filter(|_| on("critics")),
+            critics_fresh: r.critics_fresh,
+            audience: r.audience.filter(|_| on("audience")),
+            audience_fresh: r.audience_fresh,
+        }
     }
 
     fn detail_of(i: &Item) -> Detail {
@@ -3566,7 +3596,7 @@ impl App {
             ui.set_leaving_open(SharedString::new());
         }
         if let Some(r) = self.state.borrow().scores.get(&i.id) {
-            Self::apply_scores(&mut d, i, r);
+            Self::apply_scores(&mut d, i, r, &self.hidden_scores());
         }
         ui.set_detail(d);
         if !same && i.kind != ItemKind::Episode {
@@ -4174,6 +4204,11 @@ impl App {
         let ui = self.ui();
         ui.set_auto_skip_intro(get("player.auto_skip_intro").as_deref() == Some("1"));
         ui.set_auto_next(get("player.auto_next").as_deref() != Some("0"));
+        let hidden = self.hidden_scores();
+        ui.set_score_tmdb(!hidden.contains("tmdb"));
+        ui.set_score_imdb(!hidden.contains("imdb"));
+        ui.set_score_critics(!hidden.contains("critics"));
+        ui.set_score_audience(!hidden.contains("audience"));
         let label = |k: &str| sstr(Self::setting_label(k, &self.setting_now(k)));
         ui.set_audio_lang_label(label("player.audio_lang"));
         ui.set_sub_mode_label(label("player.sub_mode"));
@@ -4755,7 +4790,7 @@ impl App {
             let ui = this.ui();
             let mut d = ui.get_detail();
             if d.id == item.id.as_str() {
-                Self::apply_scores(&mut d, &item, &r);
+                Self::apply_scores(&mut d, &item, &r, &this.hidden_scores());
                 ui.set_detail(d);
             }
             this.state.borrow_mut().scores.insert(item.id.clone(), r);
@@ -7116,6 +7151,18 @@ impl App {
         ));
         on!(on_toggle_setting, |a, key| {
             let key = key.to_string();
+            // "score.imdb": a score source shown on title pages, or not (all are by default).
+            if let Some(id) = key.strip_prefix("score.") {
+                let mut hidden = a.hidden_scores();
+                if !hidden.remove(id) {
+                    hidden.insert(id.to_owned());
+                }
+                let mut list: Vec<String> = hidden.into_iter().collect();
+                list.sort();
+                let _ = a.core.set_setting(HIDDEN_SCORES.into(), list.join(","));
+                a.load_player_settings();
+                return;
+            }
             let on = a.core.get_setting(key.clone()).ok().flatten();
             // Defaults: automatic next episode is on, automatic intro skip is off.
             let was = match key.as_str() {
@@ -7136,6 +7183,9 @@ impl App {
         });
     }
 }
+
+/// The synced setting listing the score sources not shown ("imdb,critics").
+const HIDDEN_SCORES: &str = "ui.hidden_scores";
 
 /// Languages offered for audio and subtitles (the codes Android stores too).
 const LANGUAGES: [&str; 16] = [

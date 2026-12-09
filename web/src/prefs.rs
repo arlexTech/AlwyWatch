@@ -46,6 +46,8 @@ pub struct PlayerPrefs {
     /// The menu's libraries: their order and the hidden ones (library ids, as the apps).
     pub menu_libs: Vec<String>,
     pub menu_hidden: Vec<String>,
+    /// Score sources title pages don't show ("tmdb", "imdb", "critics", "audience").
+    pub hidden_scores: Vec<String>,
 }
 
 impl Default for PlayerPrefs {
@@ -68,6 +70,7 @@ impl Default for PlayerPrefs {
             sub_raised: false,
             menu_libs: vec![],
             menu_hidden: vec![],
+            hidden_scores: vec![],
         }
     }
 }

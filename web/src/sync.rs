@@ -48,6 +48,7 @@ fn local_values(p: &PlayerPrefs) -> Vec<(&'static str, String)> {
         ("player.sub_raised", flag(p.sub_raised)),
         ("ui.menu_libs", p.menu_libs.join(",")),
         ("ui.menu_hidden", p.menu_hidden.join(",")),
+        ("ui.hidden_scores", p.hidden_scores.join(",")),
         ("together.others_title", flag(p.together.change_title)),
         ("together.others_play", flag(p.together.play_pause)),
         ("together.others_seek", flag(p.together.seek)),
@@ -86,6 +87,13 @@ fn apply(p: &mut PlayerPrefs, key: &str, v: &str) -> bool {
             _ => return false,
         },
         "player.sub_raised" => p.sub_raised = v == "1",
+        "ui.hidden_scores" => {
+            p.hidden_scores = v
+                .split(',')
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned)
+                .collect();
+        }
         "ui.menu_libs" | "ui.menu_hidden" => {
             let ids = v
                 .split(',')

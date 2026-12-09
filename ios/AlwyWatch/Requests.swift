@@ -908,16 +908,21 @@ struct SeerrConnectView: View {
 /// A title's scores behind the logo of their source: TMDB (in percent, as TMDB and Seerr show
 /// it), IMDb, Rotten Tomatoes critics and audience. Only those known.
 struct RatingsRow: View {
+    @EnvironmentObject var model: AppModel
     let tmdb: Float?
     let more: SeerrRatings?
 
     var body: some View {
+        let hidden = hiddenScores(model.core)
         let scores: [(String, String, String)] = [
             tmdb.map { ("rating_tmdb", "TMDB", "\(Int($0 * 10))%") },
             more?.imdb.map { ("rating_imdb", "IMDb", formatDecimal(Double($0))) },
             more?.critics.map { (more?.criticsFresh == false ? "rating_rt_rotten" : "rating_rt_fresh", tr("Rotten Tomatoes critics"), "\($0)%") },
             more?.audience.map { (more?.audienceFresh == false ? "rating_rt_aud_rotten" : "rating_rt_aud_fresh", tr("Rotten Tomatoes audience"), "\($0)%") },
-        ].compactMap { $0 }
+        ].compactMap { $0 }.filter { s in
+            let id = s.0.hasPrefix("rating_rt_aud") ? "audience" : s.0.hasPrefix("rating_rt_") ? "critics" : String(s.0.dropFirst("rating_".count))
+            return !hidden.contains(id)
+        }
         if !scores.isEmpty {
             HStack(spacing: 14) {
                 ForEach(scores, id: \.0) { logo, source, value in

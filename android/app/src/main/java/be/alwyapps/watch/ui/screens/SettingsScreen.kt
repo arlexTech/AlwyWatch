@@ -252,6 +252,7 @@ fun SettingsSectionScreen(
             Section.REQUESTS -> {
                 var version by remember { mutableIntStateOf(0) }
                 RequestsGroup(version) { version++ }
+                ScoresGroup()
             }
             Section.PLAYBACK -> PlaybackSection()
             Section.AUDIO -> AudioSection()
@@ -940,5 +941,26 @@ private fun AboutSection() {
     }
     Group(tr("About"), footer = tr("Free software under the GNU AGPL v3 or later.")) {
         ListRow("AlwyWatch ${BuildConfig.VERSION_NAME}", subtitle = tr("Core {version}", "version" to coreVersion()), icon = Icons.Info)
+    }
+}
+
+/** Which sources' scores title pages show (all by default). */
+@Composable
+private fun ScoresGroup() {
+    val core = be.alwyapps.watch.ui.LocalCore.current
+    var hidden by remember {
+        mutableStateOf(
+            be.alwyapps.watch.ui
+                .hiddenScores(core),
+        )
+    }
+    Group(tr("Scores on title pages"), footer = tr("Looked up by the request site.")) {
+        be.alwyapps.watch.ui.scoreSources().forEachIndexed { i, (id, name) ->
+            if (i > 0) Divider()
+            ToggleRow(name, id !in hidden, { on ->
+                hidden = if (on) hidden - id else hidden + id
+                core.setSetting(be.alwyapps.watch.ui.HIDDEN_SCORES, hidden.sorted().joinToString(","))
+            })
+        }
     }
 }

@@ -871,13 +871,13 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/Ratings.kt
 #: web/src/request.rs
-#: ios/AlwyWatch/Requests.swift
+#: desktop/ui/app.slint
 msgid "Rotten Tomatoes critics"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/Ratings.kt
 #: web/src/request.rs
-#: ios/AlwyWatch/Requests.swift
+#: desktop/ui/app.slint
 msgid "Rotten Tomatoes audience"
 msgstr ""
 
@@ -5334,6 +5334,18 @@ msgstr ""
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
 #: ios/AlwyWatch/SettingsScreen.swift
 msgid "Core {version}"
+msgstr ""
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: web/src/request.rs
+#: desktop/ui/app.slint
+msgid "Scores on title pages"
+msgstr ""
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: web/src/request.rs
+#: desktop/ui/app.slint
+msgid "Looked up by the request site."
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/TogetherScreen.kt

@@ -876,13 +876,13 @@ msgstr "Supprimé dans {days} jours"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/Ratings.kt
 #: web/src/request.rs
-#: ios/AlwyWatch/Requests.swift
+#: desktop/ui/app.slint
 msgid "Rotten Tomatoes critics"
 msgstr "Rotten Tomatoes, critiques"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/Ratings.kt
 #: web/src/request.rs
-#: ios/AlwyWatch/Requests.swift
+#: desktop/ui/app.slint
 msgid "Rotten Tomatoes audience"
 msgstr "Rotten Tomatoes, public"
 
@@ -5340,6 +5340,18 @@ msgstr "Logiciel libre sous licence GNU AGPL v3 ou ultérieure."
 #: ios/AlwyWatch/SettingsScreen.swift
 msgid "Core {version}"
 msgstr "Cœur {version}"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: web/src/request.rs
+#: desktop/ui/app.slint
+msgid "Scores on title pages"
+msgstr "Notes sur les fiches des titres"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: web/src/request.rs
+#: desktop/ui/app.slint
+msgid "Looked up by the request site."
+msgstr "Cherchées par le site de demandes."
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/TogetherScreen.kt
 #: ios/AlwyWatch/Together.swift

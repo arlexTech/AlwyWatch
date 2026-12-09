@@ -119,6 +119,42 @@ pub fn RequestsSettings() -> impl IntoView {
                 view! { <p>{text}</p> }
             }}
         </section>
+        <ScoreSettings />
+    }
+}
+
+/// Which sources' scores title pages show (all by default; follows the profile).
+#[component]
+fn ScoreSettings() -> impl IntoView {
+    let hidden = RwSignal::new(crate::prefs::load().hidden_scores);
+    let sources = [
+        ("tmdb", "TMDB".to_owned()),
+        ("imdb", "IMDb".to_owned()),
+        ("critics", tr!("Rotten Tomatoes critics")),
+        ("audience", tr!("Rotten Tomatoes audience")),
+    ];
+    view! {
+        <section class="group">
+            <h2>{tr!("Scores on title pages")}</h2>
+            {sources.into_iter().map(|(id, name)| view! {
+                <label class="row toggle">
+                    <div>{name}</div>
+                    <input type="checkbox" prop:checked=move || hidden.with(|h| !h.iter().any(|x| x == id))
+                        on:change=move |ev| {
+                            let on = event_target_checked(&ev);
+                            let mut p = crate::prefs::load();
+                            p.hidden_scores.retain(|x| x != id);
+                            if !on {
+                                p.hidden_scores.push(id.to_owned());
+                                p.hidden_scores.sort();
+                            }
+                            hidden.set(p.hidden_scores.clone());
+                            crate::prefs::save(&p);
+                        } />
+                </label>
+            }).collect_view()}
+        </section>
+        <p class="muted small">{tr!("Looked up by the request site.")}</p>
     }
 }
 
@@ -436,6 +472,7 @@ pub fn LibraryScores(kind: ItemKind, tmdb: Option<i64>, found: RwSignal<bool>) -
 
 fn score_row(tmdb: Option<f32>, more: Option<seerr::SeerrRatings>) -> impl IntoView {
     {
+        let hidden = crate::prefs::load().hidden_scores;
         let mut scores: Vec<(&str, String, String)> = Vec::new();
         if let Some(r) = tmdb {
             scores.push(("tmdb", "TMDB".into(), format!("{}%", (r * 10.0) as u32)));
@@ -461,6 +498,16 @@ fn score_row(tmdb: Option<f32>, more: Option<seerr::SeerrRatings>) -> impl IntoV
                 scores.push((logo, tr!("Rotten Tomatoes audience"), format!("{a}%")));
             }
         }
+        scores.retain(|(logo, ..)| {
+            let id = if logo.starts_with("rt_aud") {
+                "audience"
+            } else if logo.starts_with("rt_") {
+                "critics"
+            } else {
+                logo
+            };
+            !hidden.iter().any(|h| h == id)
+        });
         (!scores.is_empty()).then(|| view! {
             <p class="ratings">
                 {scores.into_iter().map(|(logo, source, value)| view! {

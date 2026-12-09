@@ -3027,6 +3027,11 @@ export component AppWindow inherits Window {
     in property <string> sub-size-label;
     in property <string> sub-color-label;
     in property <bool> sub-box;
+    // Score sources shown on title pages (Settings → Requests).
+    in property <bool> score-tmdb: true;
+    in property <bool> score-imdb: true;
+    in property <bool> score-critics: true;
+    in property <bool> score-audience: true;
     in property <bool> sub-raised;
     // Their values ("large", "yellow"): the player's panel shows them.
     in property <string> sub-size;
@@ -5111,6 +5116,14 @@ export component AppWindow inherits Window {
                                 }
                             }
                             if root.seerr-message != "" && root.page == Page.settings : Text { text: root.seerr-message; color: Palette.danger; wrap: word-wrap; }
+                            Group {
+                                title: @tr("Scores on title pages");
+                                SettingToggle { title: "TMDB"; on: root.score-tmdb; clicked => { root.toggle-setting("score.tmdb"); } }
+                                SettingToggle { title: "IMDb"; on: root.score-imdb; clicked => { root.toggle-setting("score.imdb"); } }
+                                SettingToggle { title: @tr("Rotten Tomatoes critics"); on: root.score-critics; clicked => { root.toggle-setting("score.critics"); } }
+                                SettingToggle { title: @tr("Rotten Tomatoes audience"); on: root.score-audience; clicked => { root.toggle-setting("score.audience"); } }
+                            }
+                            Text { text: @tr("Looked up by the request site."); color: Palette.muted; font-size: 12px; wrap: word-wrap; }
                             }
                             if root.shown-section == "downloads" : VerticalLayout {
                                 spacing: 22px;
