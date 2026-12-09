@@ -21,7 +21,14 @@ pub struct Profile {
     /// Added without a name: it takes the person's name at their first sign-in.
     #[serde(default)]
     pub auto: bool,
+    /// "Who's watching?" when the browser opens on it (else it opens by itself when it was the
+    /// last one used, as it always did here).
+    #[serde(default)]
+    pub ask: bool,
 }
+
+/// This tab already answered "Who's watching?" (or did not need to).
+const PICKED: &str = "aw.picked";
 
 thread_local! {
     /// The profile this page runs as (fixed for the page's life: switching reloads).
@@ -55,6 +62,7 @@ pub fn list() -> Vec<Profile> {
                 id: DEFAULT.into(),
                 name: tr!("Main"),
                 auto: false,
+                ask: false,
             },
         );
     }
@@ -143,6 +151,7 @@ fn add(name: &str) -> String {
         id: id.clone(),
         name: clean(name),
         auto: false,
+        ask: false,
     });
     save_list(&l);
     id
@@ -221,6 +230,65 @@ pub fn sign_out_everything() {
     let _ = w.location().set_href("/signin");
 }
 
+/// Whether profile `id` opens by itself when it was the last one used (`ask` false).
+pub fn set_ask(id: &str, ask: bool) {
+    let mut l = list();
+    if let Some(p) = l.iter_mut().find(|p| p.id == id) {
+        p.ask = ask;
+    }
+    save_list(&l);
+}
+
+fn session() -> Option<web_sys::Storage> {
+    web_sys::window()?.session_storage().ok()?
+}
+
+/// "Who's watching?" is to be asked in this tab: several profiles, the last one wants it, and
+/// nobody picked yet.
+pub fn must_ask() -> bool {
+    let all = list();
+    let me = current();
+    all.len() > 1
+        && all.iter().any(|p| p.id == me && p.ask)
+        && session()
+            .and_then(|s| s.get_item(PICKED).ok().flatten())
+            .is_none()
+}
+
+/// "Who's watching?" over the app, at the start of a tab (as the apps).
+#[component]
+pub fn WhoIsWatching(done: RwSignal<bool>) -> impl IntoView {
+    let me = current();
+    view! {
+        <div class="who-back">
+            <div class="who">
+                <h1>{tr!("Who's watching?")}</h1>
+                <div class="who-list">
+                    {list().into_iter().map(|p| {
+                        let id = p.id.clone();
+                        let here = id == me;
+                        view! {
+                            <button class="who-pick" class:here=here on:click=move |_| {
+                                if id == current() {
+                                    if let Some(s) = session() {
+                                        let _ = s.set_item(PICKED, "1");
+                                    }
+                                    done.set(true);
+                                } else {
+                                    switch_to(&id, "/");
+                                }
+                            }>
+                                <span class="pdot big">{initial(&p.name)}</span>
+                                <span>{p.name.clone()}</span>
+                            </button>
+                        }
+                    }).collect_view()}
+                </div>
+            </div>
+        </div>
+    }
+}
+
 /// Switches profile: the app starts over as that person.
 pub fn switch(id: &str) {
     switch_to(id, "/");
@@ -232,9 +300,10 @@ pub fn switch_to(id: &str, path: &str) {
     if let Some(s) = storage() {
         let _ = s.set_item(CURRENT, id);
     }
-    // This tab's room seat belongs to the profile being left.
+    // This tab's room seat belongs to the profile being left; who is watching is answered.
     if let Ok(Some(t)) = w.session_storage() {
         let _ = t.clear();
+        let _ = t.set_item(PICKED, "1");
     }
     let _ = w.location().set_href(path);
 }
@@ -403,6 +472,25 @@ pub fn ProfilesSettings() -> impl IntoView {
                         </div>
                     }
                 }).collect_view()
+            }}
+            {move || {
+                version.get();
+                let all = list();
+                let me = current();
+                let mine = all.iter().find(|p| p.id == me).cloned();
+                (all.len() > 1).then_some(mine).flatten().map(|p| {
+                    let id = p.id.clone();
+                    view! {
+                        <label class="row toggle">
+                            <div>{tr!("Open {name} at startup", name = p.name.clone())}
+                                <div class="muted small">{tr!("When {name} was the last profile used, without asking who's watching", name = p.name.clone())}</div></div>
+                            <input type="checkbox" prop:checked=!p.ask on:change=move |ev| {
+                                set_ask(&id, !event_target_checked(&ev));
+                                version.update(|v| *v += 1);
+                            } />
+                        </label>
+                    }
+                })
             }}
             {move || if adding.get() {
                 view! {

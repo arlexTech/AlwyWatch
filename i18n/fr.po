@@ -4071,8 +4071,8 @@ msgid "Main"
 msgstr "Principale"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ProfileScreens.kt
+#: web/src/profiles.rs
 #: desktop/ui/app.slint
-#: ios/AlwyWatch/Profiles.swift
 msgid "Who's watching?"
 msgstr "Qui regarde ?"
 
@@ -4133,15 +4133,15 @@ msgid "Someone else on this device"
 msgstr "Une autre personne sur cet appareil"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ProfileScreens.kt
-#: desktop/ui/app.slint
-msgid "Skip “Who's watching?” at startup"
-msgstr "Passer « Qui regarde ? » au démarrage"
+#: web/src/profiles.rs
+#: ios/AlwyWatch/Profiles.swift
+msgid "Open {name} at startup"
+msgstr "Ouvrir {name} au démarrage"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ProfileScreens.kt
-#: desktop/ui/app.slint
 #: ios/AlwyWatch/Profiles.swift
-msgid "Open the last profile used instead of asking who's watching (a PIN is still asked)"
-msgstr "Ouvrir le dernier profil utilisé au lieu de demander qui regarde (le code PIN reste demandé)"
+msgid "When {name} was the last profile used, without asking who's watching (a PIN is still asked)"
+msgstr "Quand {name} était le dernier profil utilisé, sans demander qui regarde (le code PIN reste demandé)"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ProfileScreens.kt
 #: web/src/profiles.rs
@@ -8578,6 +8578,10 @@ msgid "Remove this profile? Its accounts and settings in this browser are delete
 msgstr "Supprimer ce profil ? Ses comptes et paramètres dans ce navigateur seront effacés."
 
 #: web/src/profiles.rs
+msgid "When {name} was the last profile used, without asking who's watching"
+msgstr "Quand {name} était le dernier profil utilisé, sans demander qui regarde"
+
+#: web/src/profiles.rs
 msgid "Kept in this browser only."
 msgstr "Conservé dans ce navigateur uniquement."
 
@@ -9450,6 +9454,14 @@ msgid "Remove profile"
 msgstr "Supprimer le profil"
 
 #: desktop/ui/app.slint
+msgid "Open {} at startup"
+msgstr "Ouvrir {} au démarrage"
+
+#: desktop/ui/app.slint
+msgid "When {} was the last profile used, without asking who's watching (a PIN is still asked)"
+msgstr "Quand {} était le dernier profil utilisé, sans demander qui regarde (le code PIN reste demandé)"
+
+#: desktop/ui/app.slint
 msgid "Signs a new phone, TV or computer in to this profile: its AlwyWatch account, logins and settings."
 msgstr "Connecte un nouveau téléphone, une TV ou un ordinateur à ce profil : son compte AlwyWatch, ses identifiants et ses paramètres."
 
@@ -10315,10 +10327,6 @@ msgstr "Rien à lire."
 msgid "This file can't be played on this device."
 msgstr "Ce fichier ne peut pas être lu sur cet appareil."
 
-#: ios/AlwyWatch/Profiles.swift
-msgid "Skip “Who's watching?” at start"
-msgstr "Passer « Qui regarde ? » au démarrage"
-
 #: ios/AlwyWatch/Remote.swift
 msgid "Nothing playing"
 msgstr "Rien en lecture"
@@ -10338,6 +10346,15 @@ msgstr "Met en pause quand l'écran n'a pas été touché pendant cette durée."
 #: ios/AlwyWatch/Sync.swift
 msgid "Keep AlwyWatch open until it ends: iOS pauses it shortly after you leave the app."
 msgstr "Gardez AlwyWatch ouvert jusqu'à la fin : iOS le met en pause peu après que vous quittez l'appli."
+
+#~ msgid "Skip “Who's watching?” at startup"
+#~ msgstr "Passer « Qui regarde ? » au démarrage"
+
+#~ msgid "Open the last profile used instead of asking who's watching (a PIN is still asked)"
+#~ msgstr "Ouvrir le dernier profil utilisé au lieu de demander qui regarde (le code PIN reste demandé)"
+
+#~ msgid "Skip “Who's watching?” at start"
+#~ msgstr "Passer « Qui regarde ? » au démarrage"
 
 #~ msgid "Downloaded · {path}"
 #~ msgstr "Téléchargé · {path}"

@@ -25,6 +25,8 @@ data class Profile(
     val hasPin: Boolean,
     /** No name of its own yet: it takes its account's (a new one shows as "New profile"). */
     val unnamed: Boolean = false,
+    /** Opened at launch without "Who's watching?" when it was the last one used (a PIN is still asked). */
+    val auto: Boolean = false,
 )
 
 /**
@@ -48,6 +50,8 @@ class ProfileStore(
     @Synchronized
     fun list(): List<Profile> {
         val a = raw()
+        // Before it was per profile, one switch for the device: the profiles not set since follow it.
+        val legacyAuto = prefs.getBoolean("auto_sign_in", false)
         return (0 until a.length()).map { i ->
             val o = a.getJSONObject(i)
             val id = o.getString("id")
@@ -68,7 +72,7 @@ class ProfileStore(
                             .tr("Profile")
                     else -> stored
                 }
-            Profile(id, name, o.has("pin"), unnamed)
+            Profile(id, name, o.has("pin"), unnamed, o.optBoolean("auto", legacyAuto))
         }
     }
 
@@ -163,12 +167,12 @@ class ProfileStore(
         return false
     }
 
-    /** Several profiles: open the last one used at launch instead of asking who's watching. */
-    var autoSignIn: Boolean
-        get() = prefs.getBoolean("auto_sign_in", false)
-        set(v) {
-            prefs.edit().putBoolean("auto_sign_in", v).apply()
-        }
+    /** Whether profile [id] opens at launch when it was the last one used. */
+    @Synchronized
+    fun setAuto(
+        id: String,
+        on: Boolean,
+    ) = edit(id) { it.put("auto", on) }
 
     /**
      * The last AlwyWatch address a profile of this device used: "Add a profile" offers it (each

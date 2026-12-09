@@ -823,3 +823,13 @@ button.link:hover { background: none; }
 .genres { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
 .genres .genre { padding: 16px 18px; border-radius: 12px; background: var(--surface, #1d1d22); color: #fff; font-weight: 600; text-decoration: none; }
 .genres .genre:hover, .genres .genre:focus-visible { background: #fff; color: #000; }
+/* "Who's watching?" at the start of a tab, on a profile that asks (as the apps). */
+.who-back { position: fixed; inset: 0; z-index: 60; background: radial-gradient(circle at 30% 10%, #3a2a0c, var(--bg) 70%);
+  display: grid; place-items: center; padding: 24px; }
+.who { text-align: center; }
+.who h1 { margin-bottom: 28px; }
+.who-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 22px; }
+.who-pick { display: flex; flex-direction: column; align-items: center; gap: 10px; background: none; padding: 12px;
+  border-radius: 18px; border: 2px solid transparent; color: var(--text); font-size: 1rem; }
+.who-pick:hover, .who-pick:focus-visible { border-color: #fff; }
+.who-pick .pdot.big { width: 96px; height: 96px; font-size: 2.4rem; }

@@ -208,7 +208,10 @@ fn Shell(children: ChildrenFn) -> impl IntoView {
     provide_context(crate::prefs::MenuPrefs(menu));
     let shown_libs =
         move || menu.with(|p| crate::prefs::arrange(libs.get_value(), |l| l.1.as_str(), p, false));
+    // A new tab on a profile that asks: who's watching, first.
+    let answered = RwSignal::new(!profiles::must_ask());
     view! {
+        <Show when=move || !answered.get()><profiles::WhoIsWatching done=answered /></Show>
         <div class="shell">
             // One bar on every width: the search field in the middle (an icon on phones, where
             // the tab bar at the bottom takes the side menu's place).

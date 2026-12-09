@@ -5192,8 +5192,8 @@ export component AppWindow inherits Window {
                                 }
                                 HorizontalLayout { alignment: start; Button { label: @tr("Add a profile"); has-icon: true; icon: @image-url("icons/add.svg"); clicked => { root.profile-dialog-open("add", ""); } } }
                                 if root.profiles.length > 1 : SettingToggle {
-                                    title: @tr("Skip “Who's watching?” at startup");
-                                    subtitle: @tr("Open the last profile used instead of asking who's watching (a PIN is still asked)");
+                                    title: @tr("Open {} at startup", root.profile-me.name);
+                                    subtitle: @tr("When {} was the last profile used, without asking who's watching (a PIN is still asked)", root.profile-me.name);
                                     on: root.profile-auto;
                                     clicked => { root.profile-auto-toggle(); }
                                 }

@@ -59,11 +59,11 @@ impl App {
             ui.set_profile_me(me.clone());
         }
         ui.set_profiles(ModelRc::new(VecModel::from(rows)));
-        ui.set_profile_auto(self.profiles.auto_sign_in());
+        ui.set_profile_auto(list.iter().any(|p| p.id == current && p.auto));
     }
 
     /// At start: "Who's watching?" (several profiles) or straight to the PIN (one profile, or
-    /// automatic sign-in into a profile with a PIN).
+    /// the last profile, set to open by itself, has a PIN).
     pub(super) fn show_gate(&self) {
         self.render_profiles();
         let ui = self.ui();
@@ -71,10 +71,11 @@ impl App {
         let current = self.current_profile();
         let only = if list.len() == 1 {
             list.first().cloned()
-        } else if self.profiles.auto_sign_in() {
-            list.iter().find(|p| p.id == current && p.has_pin).cloned()
         } else {
-            None
+            // The last profile opens by itself: only its PIN.
+            list.iter()
+                .find(|p| p.id == current && p.auto && p.has_pin)
+                .cloned()
         };
         ui.set_profile_gate_back(list.len() > 1);
         ui.set_profile_target(only.map(|p| profile_row(&p, &current)).unwrap_or_default());
@@ -334,8 +335,13 @@ impl App {
     }
 
     pub(super) fn profile_auto_toggle(&self) {
-        self.profiles
-            .set_auto_sign_in(!self.profiles.auto_sign_in());
+        let current = self.current_profile();
+        let on = self
+            .profiles
+            .list()
+            .iter()
+            .any(|p| p.id == current && p.auto);
+        self.profiles.set_auto(&current, !on);
         self.render_profiles();
     }
 }
@@ -358,6 +364,7 @@ mod tests {
             id: id.into(),
             name: name.into(),
             has_pin: false,
+            auto: false,
         };
         let me = profile_row(&p(profiles::DEFAULT, "me"), "kids1234");
         assert_eq!(me.initial, "M");

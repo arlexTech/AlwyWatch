@@ -11,6 +11,9 @@ struct Profile: Identifiable, Equatable {
     let hasPin: Bool
     /// No name of its own yet: it takes its account's (a new one shows as "New profile").
     let unnamed: Bool
+    /// Opened at launch without "Who's watching?" when it was the last one used (a PIN is
+    /// still asked).
+    var auto: Bool = false
 }
 
 /// The device's profiles (Android's ProfileStore). "default" is the profile that existed before
@@ -44,7 +47,9 @@ enum ProfileStore {
     }
 
     static func list() -> [Profile] {
-        raw().compactMap { o in
+        // Before it was per profile, one switch for the device: the profiles not set since follow it.
+        let legacyAuto = d.bool(forKey: autoKey)
+        return raw().compactMap { o in
             guard let id = o["id"] as? String, let stored = o["name"] as? String else { return nil }
             let isUnnamed = stored == unnamed
             // Shown in the app's language: the first profile is "Me", an added one is "New
@@ -57,7 +62,8 @@ enum ProfileStore {
             } else {
                 name = stored
             }
-            return Profile(id: id, name: name, hasPin: o["pin"] != nil, unnamed: isUnnamed)
+            return Profile(id: id, name: name, hasPin: o["pin"] != nil, unnamed: isUnnamed,
+                           auto: (o["auto"] as? Bool) ?? legacyAuto)
         }
     }
 
@@ -120,10 +126,9 @@ enum ProfileStore {
         return Data(out)
     }
 
-    /// Several profiles: open the last one used at launch instead of asking who's watching.
-    static var autoSignIn: Bool {
-        get { d.bool(forKey: autoKey) }
-        set { d.set(newValue, forKey: autoKey) }
+    /// Whether profile `id` opens at launch when it was the last one used.
+    static func setAuto(_ id: String, _ on: Bool) {
+        edit(id) { $0["auto"] = on }
     }
 
     /// Where a profile keeps its data ("default": where it always was).
@@ -173,8 +178,8 @@ final class ProfileHost: ObservableObject {
         model = AppModel(profile: current)
         let profiles = ProfileStore.list()
         let p = profiles.first { $0.id == current }
-        // Automatic sign-in: straight into the last profile (its PIN is still asked).
-        let auto = ProfileStore.autoSignIn && p?.hasPin != true
+        // The last profile opens by itself when it asked to (its PIN is still asked).
+        let auto = p?.auto == true && p?.hasPin != true
         open = auto || (profiles.count < 2 && p?.hasPin != true)
     }
 
@@ -390,7 +395,7 @@ struct WhoIsWatchingView: View {
             // One profile, or automatic sign-in into a PIN-protected one: just its PIN.
             if profiles.count == 1 {
                 asking = profiles.first
-            } else if ProfileStore.autoSignIn, current?.hasPin == true {
+            } else if current?.auto == true, current?.hasPin == true {
                 asking = current
             }
         }
@@ -452,7 +457,6 @@ struct ProfilesGroup: View {
     @State private var pinFor: Profile?
     @State private var switching: Profile?
     @State private var removing: Profile?
-    @State private var auto = ProfileStore.autoSignIn
 
     var body: some View {
         let _ = version
@@ -486,11 +490,11 @@ struct ProfilesGroup: View {
             Button { host.addProfile() } label: {
                 TitledRow(title: tr("Add a profile"), subtitle: tr("Someone else on this device"), icon: "plus")
             }
-            if profiles.count > 1 {
-                Toggle(isOn: Binding(get: { auto }, set: { auto = $0; ProfileStore.autoSignIn = $0 })) {
+            if profiles.count > 1, let me = profiles.first(where: { $0.id == current }) {
+                Toggle(isOn: Binding(get: { me.auto }, set: { ProfileStore.setAuto(me.id, $0); version += 1 })) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(tr("Skip “Who's watching?” at start")).foregroundStyle(Palette.onSurface)
-                        Text(tr("Open the last profile used instead of asking who's watching (a PIN is still asked)")).font(.footnote).foregroundStyle(Palette.muted)
+                        Text(tr("Open {name} at startup", ["name": me.name])).foregroundStyle(Palette.onSurface)
+                        Text(tr("When {name} was the last profile used, without asking who's watching (a PIN is still asked)", ["name": me.name])).font(.footnote).foregroundStyle(Palette.muted)
                     }
                 }
                 .tint(Palette.accent)

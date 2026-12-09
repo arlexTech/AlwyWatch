@@ -4066,8 +4066,8 @@ msgid "Main"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ProfileScreens.kt
+#: web/src/profiles.rs
 #: desktop/ui/app.slint
-#: ios/AlwyWatch/Profiles.swift
 msgid "Who's watching?"
 msgstr ""
 
@@ -4128,14 +4128,14 @@ msgid "Someone else on this device"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ProfileScreens.kt
-#: desktop/ui/app.slint
-msgid "Skip “Who's watching?” at startup"
+#: web/src/profiles.rs
+#: ios/AlwyWatch/Profiles.swift
+msgid "Open {name} at startup"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ProfileScreens.kt
-#: desktop/ui/app.slint
 #: ios/AlwyWatch/Profiles.swift
-msgid "Open the last profile used instead of asking who's watching (a PIN is still asked)"
+msgid "When {name} was the last profile used, without asking who's watching (a PIN is still asked)"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/ProfileScreens.kt
@@ -8573,6 +8573,10 @@ msgid "Remove this profile? Its accounts and settings in this browser are delete
 msgstr ""
 
 #: web/src/profiles.rs
+msgid "When {name} was the last profile used, without asking who's watching"
+msgstr ""
+
+#: web/src/profiles.rs
 msgid "Kept in this browser only."
 msgstr ""
 
@@ -9445,6 +9449,14 @@ msgid "Remove profile"
 msgstr ""
 
 #: desktop/ui/app.slint
+msgid "Open {} at startup"
+msgstr ""
+
+#: desktop/ui/app.slint
+msgid "When {} was the last profile used, without asking who's watching (a PIN is still asked)"
+msgstr ""
+
+#: desktop/ui/app.slint
 msgid "Signs a new phone, TV or computer in to this profile: its AlwyWatch account, logins and settings."
 msgstr ""
 
@@ -10308,10 +10320,6 @@ msgstr ""
 #: ios/AlwyWatch/PlayerView.swift
 #: ios/AlwyWatch/Together.swift
 msgid "This file can't be played on this device."
-msgstr ""
-
-#: ios/AlwyWatch/Profiles.swift
-msgid "Skip “Who's watching?” at start"
 msgstr ""
 
 #: ios/AlwyWatch/Remote.swift

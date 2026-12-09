@@ -21,6 +21,9 @@ pub struct Profile {
     pub id: String,
     pub name: String,
     pub has_pin: bool,
+    /// Opened at start without "Who's watching?" when it was the last one used (a PIN is still
+    /// asked).
+    pub auto: bool,
 }
 
 pub struct ProfileStore {
@@ -67,7 +70,11 @@ impl ProfileStore {
     }
 
     pub fn list(&self) -> Vec<Profile> {
-        self.raw()["list"]
+        let v = self.raw();
+        // Before it was per profile, one switch for the computer: the profiles not set since
+        // follow it.
+        let legacy_auto = v["auto_sign_in"].as_bool().unwrap_or(false);
+        v["list"]
             .as_array()
             .into_iter()
             .flatten()
@@ -76,6 +83,7 @@ impl ProfileStore {
                     id: o["id"].as_str()?.to_owned(),
                     name: o["name"].as_str().unwrap_or("Profile").to_owned(),
                     has_pin: o["pin"].is_object(),
+                    auto: o["auto"].as_bool().unwrap_or(legacy_auto),
                 })
             })
             .collect()
@@ -197,13 +205,15 @@ impl ProfileStore {
         self.edit(|v| v["last_address"] = json!(url));
     }
 
-    /// Several profiles: open the last one used at start instead of asking who's watching.
-    pub fn auto_sign_in(&self) -> bool {
-        self.raw()["auto_sign_in"].as_bool().unwrap_or(false)
-    }
-
-    pub fn set_auto_sign_in(&self, on: bool) {
-        self.edit(|v| v["auto_sign_in"] = json!(on));
+    /// Whether profile `id` opens at start when it was the last one used.
+    pub fn set_auto(&self, id: &str, on: bool) {
+        self.edit(|v| {
+            for o in Self::entries(v) {
+                if o["id"] == id {
+                    o["auto"] = json!(on);
+                }
+            }
+        });
     }
 
     /// Read once at the next start (after a switch whose PIN was already checked), then cleared.
@@ -236,9 +246,11 @@ impl ProfileStore {
     pub fn opens_directly(&self) -> bool {
         let profiles = self.list();
         let current = self.current();
-        let has_pin = profiles.iter().any(|p| p.id == current && p.has_pin);
+        let me = profiles.iter().find(|p| p.id == current);
+        let has_pin = me.is_some_and(|p| p.has_pin);
+        let auto = me.is_some_and(|p| p.auto);
         let unlocked = self.take_unlocked_once().as_deref() == Some(current.as_str());
-        unlocked || (self.auto_sign_in() && !has_pin) || (profiles.len() < 2 && !has_pin)
+        unlocked || (auto && !has_pin) || (profiles.len() < 2 && !has_pin)
     }
 }
 
@@ -304,7 +316,8 @@ mod tests {
             vec![Profile {
                 id: DEFAULT.into(),
                 name: "Me".into(),
-                has_pin: false
+                has_pin: false,
+                auto: false
             }]
         );
         assert_eq!(s.current(), DEFAULT);
@@ -322,11 +335,15 @@ mod tests {
         assert_eq!(s.data_dir(&id), dir.join("profiles").join(&id));
         s.rename(&id, "");
         assert_eq!(s.list()[1].name, "Profile");
-        // Two profiles: who's watching is asked, unless automatic sign-in.
+        // Two profiles: who's watching is asked, unless the last one opens by itself.
         assert!(!s.opens_directly());
-        s.set_auto_sign_in(true);
+        s.set_auto(DEFAULT, true);
         assert!(s.opens_directly());
-        s.set_auto_sign_in(false);
+        // Another profile last: its own choice counts.
+        s.set_current(&id);
+        assert!(!s.opens_directly());
+        s.set_current(DEFAULT);
+        s.set_auto(DEFAULT, false);
         // A switch whose PIN was checked opens directly, once.
         s.set_current(&id);
         s.set_unlocked_once(&id);
@@ -337,6 +354,19 @@ mod tests {
         assert_eq!(s.list().len(), 1);
         // The removed current profile falls back to the default one.
         assert_eq!(s.current(), DEFAULT);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn the_former_switch_for_the_computer_sets_profiles_not_set_since() {
+        let (s, dir) = store();
+        let id = s.add("Kids");
+        s.edit(|v| v["auto_sign_in"] = json!(true));
+        assert!(s.list().iter().all(|p| p.auto));
+        s.set_auto(&id, false);
+        let list = s.list();
+        assert!(list.iter().find(|p| p.id == DEFAULT).unwrap().auto);
+        assert!(!list.iter().find(|p| p.id == id).unwrap().auto);
         let _ = std::fs::remove_dir_all(dir);
     }
 
@@ -363,8 +393,8 @@ mod tests {
         assert!(s.check_pin(DEFAULT, "1234"));
         assert!(!s.check_pin(DEFAULT, "4321"));
         assert!(!s.check_pin("nobody", "1234"));
-        // One profile with a PIN: the PIN is asked at start, even with automatic sign-in.
-        s.set_auto_sign_in(true);
+        // One profile with a PIN: the PIN is asked at start, even when it opens by itself.
+        s.set_auto(DEFAULT, true);
         assert!(!s.opens_directly());
         s.set_pin(DEFAULT, None);
         assert!(!s.list()[0].has_pin);

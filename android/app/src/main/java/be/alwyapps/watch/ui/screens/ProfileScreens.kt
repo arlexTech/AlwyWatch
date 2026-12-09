@@ -81,8 +81,8 @@ fun ProfileGate(content: @Composable () -> Unit) {
         // Coming from a switch whose PIN was already checked.
         val unlocked = services.profiles.unlockedOnce == services.profile
         if (unlocked) services.profiles.unlockedOnce = null
-        // Automatic sign-in: straight into the last profile (its PIN is still asked).
-        val auto = services.profiles.autoSignIn && current?.hasPin != true
+        // The last profile opens by itself when it asked to (its PIN is still asked).
+        val auto = current?.auto == true && current.hasPin != true
         val picker = ProfileSession.picker
         ProfileSession.picker = false
         mutableStateOf(!picker && (ProfileSession.open || unlocked || auto || (profiles.size < 2 && current?.hasPin != true)))
@@ -94,11 +94,10 @@ fun ProfileGate(content: @Composable () -> Unit) {
     }
     val autoPin =
         remember {
-            services.profiles.autoSignIn &&
-                services.profiles
-                    .list()
-                    .firstOrNull { it.id == services.profile }
-                    ?.hasPin == true
+            services.profiles
+                .list()
+                .firstOrNull { it.id == services.profile }
+                ?.let { it.auto && it.hasPin } == true
         }
     WhoIsWatching(only = if (autoPin) services.profile else null, onPicked = { id ->
         if (id == services.profile) {
@@ -439,17 +438,17 @@ fun ProfilesGroup() {
             onClick = { services.switchProfile(ctx as Activity, addProfile(services), alreadyUnlocked = true) },
             trailing = { Chevron() },
         )
-        if (profiles.size > 1) {
+        val me = profiles.firstOrNull { it.id == current }
+        if (profiles.size > 1 && me != null) {
             Divider()
-            var auto by remember { mutableStateOf(services.profiles.autoSignIn) }
             be.alwyapps.watch.ui.ToggleRow(
-                tr("Skip “Who's watching?” at startup"),
-                auto,
+                tr("Open {name} at startup", "name" to me.name),
+                me.auto,
                 {
-                    auto = it
-                    services.profiles.autoSignIn = it
+                    services.profiles.setAuto(me.id, it)
+                    version++
                 },
-                subtitle = tr("Open the last profile used instead of asking who's watching (a PIN is still asked)"),
+                subtitle = tr("When {name} was the last profile used, without asking who's watching (a PIN is still asked)", "name" to me.name),
             )
         }
     }
