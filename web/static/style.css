@@ -833,3 +833,7 @@ button.link:hover { background: none; }
   border-radius: 18px; border: 2px solid transparent; color: var(--text); font-size: 1rem; }
 .who-pick:hover, .who-pick:focus-visible { border-color: #fff; }
 .who-pick .pdot.big { width: 96px; height: 96px; font-size: 2.4rem; }
+/* A title's scores, each behind its source's logo. */
+.ratings { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 4px 0 8px; }
+.ratings span { display: inline-flex; align-items: center; gap: 6px; }
+.ratings img { height: 16px; width: auto; }

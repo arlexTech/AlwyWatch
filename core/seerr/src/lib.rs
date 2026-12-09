@@ -178,6 +178,24 @@ record! {
 }
 
 record! {
+    /// What critics and viewers elsewhere think of a title, as Seerr looks it up (IMDb through
+    /// Radarr's proxy, Rotten Tomatoes). Every score is optional: titles found on neither, or
+    /// shows (Rotten Tomatoes only), have some or none.
+    pub struct SeerrRatings {
+        /// IMDb, out of 10.
+        pub imdb: Option<f32>,
+        /// Rotten Tomatoes critics (Tomatometer), in percent.
+        pub critics: Option<u32>,
+        /// Fresh or Certified Fresh (a red tomato), rather than Rotten (a green splat).
+        pub critics_fresh: bool,
+        /// Rotten Tomatoes audience (Popcornmeter), in percent.
+        pub audience: Option<u32>,
+        /// Upright popcorn, rather than spilled.
+        pub audience_fresh: bool,
+    }
+}
+
+record! {
     pub struct SeerrCollection {
         pub id: i64,
         pub name: String,
@@ -1059,6 +1077,61 @@ impl SeerrClient {
                 })
                 .collect(),
             seasons: d.number_of_seasons,
+        })
+    }
+
+    /// IMDb and Rotten Tomatoes scores of a title (movies: both; shows: Rotten Tomatoes).
+    /// Seerr looks them up on each call (slow, best effort): ask after the page shows. None
+    /// found is no scores, not an error.
+    pub async fn ratings(&self, media_type: SeerrMediaType, tmdb_id: i64) -> Result<SeerrRatings> {
+        #[derive(Deserialize, Default)]
+        #[serde(default, rename_all = "camelCase")]
+        struct Rt {
+            critics_rating: Option<String>,
+            critics_score: Option<f32>,
+            audience_rating: Option<String>,
+            audience_score: Option<f32>,
+        }
+        #[derive(Deserialize, Default)]
+        #[serde(default, rename_all = "camelCase")]
+        struct Imdb {
+            critics_score: Option<f32>,
+        }
+        #[derive(Deserialize, Default)]
+        #[serde(default)]
+        struct Combined {
+            rt: Option<Rt>,
+            imdb: Option<Imdb>,
+        }
+        let r = match media_type {
+            SeerrMediaType::Movie => {
+                net::send_json::<Combined>(
+                    self.req(Method::GET, &format!("/movie/{tmdb_id}/ratingscombined")),
+                )
+                .await
+            }
+            SeerrMediaType::Tv => {
+                net::send_json::<Rt>(self.req(Method::GET, &format!("/tv/{tmdb_id}/ratings")))
+                    .await
+                    .map(|rt| Combined {
+                        rt: Some(rt),
+                        imdb: None,
+                    })
+            }
+        };
+        let r = match r {
+            Err(Error::NotFound) => Combined::default(),
+            r => r?,
+        };
+        let rt = r.rt.unwrap_or_default();
+        // A score of 0 or below is Rotten Tomatoes' "no score yet" (-1 in its search results).
+        let pct = |v: Option<f32>| v.filter(|v| *v > 0.0).map(|v| v.round().min(100.0) as u32);
+        Ok(SeerrRatings {
+            imdb: r.imdb.and_then(|i| i.critics_score).filter(|v| *v > 0.0),
+            critics: pct(rt.critics_score),
+            critics_fresh: rt.critics_rating.as_deref() != Some("Rotten"),
+            audience: pct(rt.audience_score),
+            audience_fresh: rt.audience_rating.as_deref() != Some("Spilled"),
         })
     }
 

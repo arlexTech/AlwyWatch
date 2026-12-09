@@ -1,0 +1,51 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+package be.alwyapps.watch.ui
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import be.alwyapps.watch.R
+import be.alwyapps.watch.core.seerr.SeerrRatings
+
+/**
+ * A title's scores, each behind the logo of where it comes from: TMDB (out of 10, shown in
+ * percent as TMDB and Seerr do), IMDb, Rotten Tomatoes critics and audience. Only those known.
+ */
+@Composable
+fun Ratings(
+    tmdb: Float?,
+    more: SeerrRatings?,
+    modifier: Modifier = Modifier,
+) {
+    val scores =
+        buildList {
+            tmdb?.let { add(Triple(R.drawable.rating_tmdb, "TMDB", "${(it * 10).toInt()}%")) }
+            more?.imdb?.let { add(Triple(R.drawable.rating_imdb, "IMDb", "%.1f".format(it))) }
+            more?.critics?.let {
+                val logo = if (more.criticsFresh) R.drawable.rating_rt_fresh else R.drawable.rating_rt_rotten
+                add(Triple(logo, tr("Rotten Tomatoes critics"), "$it%"))
+            }
+            more?.audience?.let {
+                val logo = if (more.audienceFresh) R.drawable.rating_rt_aud_fresh else R.drawable.rating_rt_aud_rotten
+                add(Triple(logo, tr("Rotten Tomatoes audience"), "$it%"))
+            }
+        }
+    if (scores.isEmpty()) return
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        scores.forEach { (logo, source, value) ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Image(painterResource(logo), source, Modifier.height(16.dp))
+                Text(value, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}

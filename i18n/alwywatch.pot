@@ -869,6 +869,18 @@ msgstr ""
 msgid "Leaves in {days} days"
 msgstr ""
 
+#: android/app/src/main/java/be/alwyapps/watch/ui/Ratings.kt
+#: web/src/request.rs
+#: ios/AlwyWatch/Requests.swift
+msgid "Rotten Tomatoes critics"
+msgstr ""
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/Ratings.kt
+#: web/src/request.rs
+#: ios/AlwyWatch/Requests.swift
+msgid "Rotten Tomatoes audience"
+msgstr ""
+
 #: android/app/src/main/java/be/alwyapps/watch/ui/Rows.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
@@ -4329,7 +4341,7 @@ msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/RequestSeasons.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/RequestsScreen.kt
-#: desktop/src/app.rs
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SeerrTitleScreen.kt
 msgid "Requesting…"
 msgstr ""
 
@@ -4436,6 +4448,11 @@ msgstr ""
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/RequestsScreen.kt
 #: ios/AlwyWatch/Requests.swift
 msgid "Could not request {title}: {reason}"
+msgstr ""
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/RequestsScreen.kt
+#: ios/AlwyWatch/Requests.swift
+msgid "Seasons to request"
 msgstr ""
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/RequestsScreen.kt

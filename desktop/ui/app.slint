@@ -199,6 +199,23 @@ export struct SeerrPage {
     saga-name: string,
     backdrop: image,
     poster: image,
+    // Scores behind their source's logo ("" unknown): TMDB "83%", IMDb "7.8", Rotten Tomatoes.
+    tmdb: string,
+    imdb: string,
+    critics: string,
+    critics-fresh: bool,
+    audience: string,
+    audience-fresh: bool,
+}
+
+// One score behind the logo of where it comes from (TMDB, IMDb, Rotten Tomatoes).
+component RatingScore inherits HorizontalLayout {
+    in property <image> logo;
+    in property <length> logo-width: 16px;
+    in property <string> value;
+    spacing: 6px;
+    Image { source: root.logo; width: root.logo-width; height: 16px; image-fit: contain; }
+    Text { text: root.value; color: Palette.text; font-size: 15px; vertical-alignment: center; }
 }
 
 export struct LeavingRow {
@@ -4073,6 +4090,20 @@ export component AppWindow inherits Window {
                                     alignment: start;
                                     Text { text: root.seerr-title.title; color: Palette.text; font-size: 38px; font-weight: 800; letter-spacing: -0.5px; wrap: word-wrap; }
                                     Text { text: root.seerr-title.meta; color: Palette.muted; font-size: 15px; }
+                                    HorizontalLayout {
+                                        spacing: 16px;
+                                        alignment: start;
+                                        if root.seerr-title.tmdb != "" : RatingScore { logo: @image-url("icons/ratings/tmdb.svg"); logo-width: 37px; value: root.seerr-title.tmdb; }
+                                        if root.seerr-title.imdb != "" : RatingScore { logo: @image-url("icons/ratings/imdb.svg"); logo-width: 32px; value: root.seerr-title.imdb; }
+                                        if root.seerr-title.critics != "" : RatingScore {
+                                            logo: root.seerr-title.critics-fresh ? @image-url("icons/ratings/rt_fresh.svg") : @image-url("icons/ratings/rt_rotten.svg");
+                                            value: root.seerr-title.critics;
+                                        }
+                                        if root.seerr-title.audience != "" : RatingScore {
+                                            logo: root.seerr-title.audience-fresh ? @image-url("icons/ratings/rt_aud_fresh.svg") : @image-url("icons/ratings/rt_aud_rotten.svg");
+                                            value: root.seerr-title.audience;
+                                        }
+                                    }
                                     if root.seerr-title.status != "" : HorizontalLayout {
                                         alignment: start;
                                         Badge {

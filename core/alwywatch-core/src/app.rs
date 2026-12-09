@@ -3191,6 +3191,16 @@ impl AlwyWatch {
             .await
     }
 
+    /// IMDb and Rotten Tomatoes scores of a title, looked up by Seerr (slow: after the page).
+    pub async fn seerr_ratings(
+        &self,
+        media_type: SeerrMediaType,
+        tmdb_id: i64,
+    ) -> Result<seerr::SeerrRatings> {
+        self.run(|c| async move { Ok(c.seerr()?.ratings(media_type, tmdb_id).await?) })
+            .await
+    }
+
     /// The movie or show with this TMDB id on a signed-in server (`prefer` first), so a
     /// request or a Seerr result opens the playable library page instead of Seerr's. None: on
     /// no server (yet). Each server's TMDB index is cached a few hours and refetched once

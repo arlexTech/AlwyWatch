@@ -371,3 +371,44 @@ async fn season_info_reads_requests_and_the_download_queue() {
     );
     assert_eq!(plan.missing, vec![4, 5]);
 }
+
+#[tokio::test]
+async fn ratings_from_imdb_and_rotten_tomatoes() {
+    let s = MockServer::start().await;
+    Mock::given(path("/api/v1/movie/1/ratingscombined"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "rt": {"title": "A", "year": 2023, "criticsRating": "Certified Fresh", "criticsScore": 98,
+                   "audienceRating": "Spilled", "audienceScore": 41, "url": "https://example.org/a"},
+            "imdb": {"title": "A", "url": "https://example.org/b", "criticsScore": 7.8, "criticsScoreCount": 9}
+        })))
+        .mount(&s)
+        .await;
+    Mock::given(path("/api/v1/tv/2/ratings"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "title": "B", "year": 2020, "criticsRating": "Rotten", "criticsScore": 30, "url": "https://example.org/c"
+        })))
+        .mount(&s)
+        .await;
+    Mock::given(path("/api/v1/movie/3/ratingscombined"))
+        .respond_with(
+            ResponseTemplate::new(404).set_body_json(json!({"message": "No ratings found."})),
+        )
+        .mount(&s)
+        .await;
+    let c = SeerrClient::new(http(), &s.uri(), "connect.sid=x", false);
+    let m = c.ratings(SeerrMediaType::Movie, 1).await.unwrap();
+    assert_eq!(
+        (m.imdb, m.critics, m.audience),
+        (Some(7.8), Some(98), Some(41))
+    );
+    assert!(m.critics_fresh && !m.audience_fresh);
+    let t = c.ratings(SeerrMediaType::Tv, 2).await.unwrap();
+    assert_eq!((t.imdb, t.critics, t.audience), (None, Some(30), None));
+    assert!(!t.critics_fresh);
+    let none = c.ratings(SeerrMediaType::Movie, 3).await.unwrap();
+    assert_eq!(
+        (none.imdb, none.critics),
+        (None, None),
+        "none found is no scores"
+    );
+}

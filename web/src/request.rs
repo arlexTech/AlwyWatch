@@ -310,8 +310,6 @@ fn TitleView(
             None => tr!("Show"),
         }),
         t.runtime_min.map(runtime),
-        t.rating
-            .map(|r| format!("★ {}", state::decimal(f64::from(r), 1))),
         (!t.genres.is_empty()).then(|| {
             t.genres
                 .iter()
@@ -362,6 +360,7 @@ fn TitleView(
                     }}</p>
                     <h1>{t.title.clone()}</h1>
                     <p class="muted">{meta}</p>
+                    <Ratings tmdb=t.rating kind=t.media_type id=t.tmdb_id />
                     {label.map(|l| view! { <span class="state" class:ok=available>{l}</span> })}
                     {move || {
                         let here = on_server.get();
@@ -391,6 +390,58 @@ fn TitleView(
                 }).collect_view()}
             </crate::ui::RailRow>
         })}
+    }
+}
+
+/// A title's scores behind the logo of their source: TMDB at once (in percent, as TMDB and
+/// Seerr show it), then IMDb and Rotten Tomatoes once Seerr has looked them up (slow).
+#[component]
+fn Ratings(tmdb: Option<f32>, kind: SeerrMediaType, id: i64) -> impl IntoView {
+    let more = RwSignal::new(None::<seerr::SeerrRatings>);
+    spawn_local(async move {
+        let Some(s) = state::ctx().seerr() else {
+            return;
+        };
+        if let Ok(r) = s.ratings(kind, id).await {
+            more.try_set(Some(r));
+        }
+    });
+    move || {
+        let mut scores: Vec<(&str, String, String)> = Vec::new();
+        if let Some(r) = tmdb {
+            scores.push(("tmdb", "TMDB".into(), format!("{}%", (r * 10.0) as u32)));
+        }
+        if let Some(m) = more.get() {
+            if let Some(i) = m.imdb {
+                scores.push(("imdb", "IMDb".into(), state::decimal(f64::from(i), 1)));
+            }
+            if let Some(c) = m.critics {
+                let logo = if m.critics_fresh {
+                    "rt_fresh"
+                } else {
+                    "rt_rotten"
+                };
+                scores.push((logo, tr!("Rotten Tomatoes critics"), format!("{c}%")));
+            }
+            if let Some(a) = m.audience {
+                let logo = if m.audience_fresh {
+                    "rt_aud_fresh"
+                } else {
+                    "rt_aud_rotten"
+                };
+                scores.push((logo, tr!("Rotten Tomatoes audience"), format!("{a}%")));
+            }
+        }
+        (!scores.is_empty()).then(|| view! {
+            <p class="ratings">
+                {scores.into_iter().map(|(logo, source, value)| view! {
+                    <span title=source.clone()>
+                        <img src=format!("/ratings/{logo}.svg") alt=source.clone() height="16" />
+                        {value}
+                    </span>
+                }).collect_view()}
+            </p>
+        })
     }
 }
 

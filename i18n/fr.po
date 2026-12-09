@@ -874,6 +874,18 @@ msgstr "Se connecter"
 msgid "Leaves in {days} days"
 msgstr "Supprimé dans {days} jours"
 
+#: android/app/src/main/java/be/alwyapps/watch/ui/Ratings.kt
+#: web/src/request.rs
+#: ios/AlwyWatch/Requests.swift
+msgid "Rotten Tomatoes critics"
+msgstr "Rotten Tomatoes, critiques"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/Ratings.kt
+#: web/src/request.rs
+#: ios/AlwyWatch/Requests.swift
+msgid "Rotten Tomatoes audience"
+msgstr "Rotten Tomatoes, public"
+
 #: android/app/src/main/java/be/alwyapps/watch/ui/Rows.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/AddServerScreen.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/DetailScreen.kt
@@ -4334,7 +4346,7 @@ msgstr "Sélectionner toutes les manquantes"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/RequestSeasons.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/RequestsScreen.kt
-#: desktop/src/app.rs
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/SeerrTitleScreen.kt
 msgid "Requesting…"
 msgstr "Demande en cours…"
 
@@ -4442,6 +4454,11 @@ msgstr "Demandé : {title}"
 #: ios/AlwyWatch/Requests.swift
 msgid "Could not request {title}: {reason}"
 msgstr "Impossible de demander {title} : {reason}"
+
+#: android/app/src/main/java/be/alwyapps/watch/ui/screens/RequestsScreen.kt
+#: ios/AlwyWatch/Requests.swift
+msgid "Seasons to request"
+msgstr "Saisons à demander"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/RequestsScreen.kt
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SeerrTitleScreen.kt

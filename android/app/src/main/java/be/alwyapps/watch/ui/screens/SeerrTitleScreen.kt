@@ -48,6 +48,7 @@ import be.alwyapps.watch.core.seerr.Availability
 import be.alwyapps.watch.core.seerr.SeerrCollection
 import be.alwyapps.watch.core.seerr.SeerrDetails
 import be.alwyapps.watch.core.seerr.SeerrMediaType
+import be.alwyapps.watch.core.seerr.SeerrRatings
 import be.alwyapps.watch.core.seerr.SeerrResult
 import be.alwyapps.watch.ui.Accent
 import be.alwyapps.watch.ui.ActionButton
@@ -94,6 +95,12 @@ fun SeerrTitleScreen(
     var title by remember { mutableStateOf<SeerrDetails?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var requesting by remember { mutableStateOf(false) }
+    // A movie: asked straight from the page's button (nothing to choose), with its progress there.
+    var sending by remember { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    // IMDb and Rotten Tomatoes: Seerr looks them up on each visit (slow), so after the page.
+    var ratings by remember { mutableStateOf<SeerrRatings?>(null) }
+    LaunchedEffect(tmdbId) { ratings = runCatching { core.seerrRatings(type, tmdbId) }.getOrNull() }
     var message by remember { mutableStateOf<String?>(null) }
     // Shows: season by season (some may be on the server or requested while others are not).
     var seasonPlan by remember { mutableStateOf<be.alwyapps.watch.core.seerr.SeasonPlan?>(null) }
@@ -140,6 +147,20 @@ fun SeerrTitleScreen(
         }
         error?.let { msg -> item { ErrorBanner(msg) { reload++ } } }
         val t = title ?: return@LazyColumn
+        val request = {
+            if (t.mediaType == SeerrMediaType.MOVIE) {
+                if (!sending) {
+                    sending = true
+                    scope.launch {
+                        message = sendSeerrRequest(core, t.asResult(), emptyList())
+                        sending = false
+                        reload++
+                    }
+                }
+            } else {
+                requesting = true
+            }
+        }
         item(key = "head") {
             Row(Modifier.padding(horizontal = d.gutter), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 UrlImage(t.posterUrl, 160.dp, Modifier.width(if (d.isTv) 150.dp else 110.dp).aspectRatio(2f / 3f).clip(RoundedCornerShape(d.radius)))
@@ -150,11 +171,12 @@ fun SeerrTitleScreen(
                             t.year,
                             if (t.mediaType == SeerrMediaType.TV) t.seasons?.let { trn("{n} season", "{n} seasons", it.toLong()) } ?: tr("Show") else null,
                             t.runtimeMin?.let { formatRuntimeMin(it.toInt()) },
-                            t.rating?.let { "★ %.1f".format(it) },
                         ).joinToString(" · "),
                         color = Muted,
                         style = MaterialTheme.typography.bodyMedium,
                     )
+                    be.alwyapps.watch.ui
+                        .Ratings(t.rating, ratings)
                     t.stateLabel()?.let {
                         Badge(
                             it,
@@ -162,19 +184,19 @@ fun SeerrTitleScreen(
                             textColor = if (t.availability == Availability.AVAILABLE) Color.Black else Color.White,
                         )
                     }
-                    if (d.isTv && !requesting) PrimaryAction(t, seasonPlan, onRequest = { requesting = true }, onBack = { nav.pop() })
+                    if (d.isTv && !requesting) PrimaryAction(t, seasonPlan, sending, onRequest = request, onBack = { nav.pop() })
                 }
             }
         }
         item(key = "actions") {
             Column(Modifier.padding(horizontal = d.gutter, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (!d.isTv && !requesting) PrimaryAction(t, seasonPlan, onRequest = { requesting = true }, onBack = { nav.pop() })
+                if (!d.isTv && !requesting) PrimaryAction(t, seasonPlan, sending, onRequest = request, onBack = { nav.pop() })
                 if (requesting) {
                     RequestPanel(t.asResult(), onDone = { msg ->
                         requesting = false
                         message = msg.ifEmpty { null }
                         reload++
-                    })
+                    }, onPage = true)
                 }
                 message?.let { Text(it, color = Accent) }
                 t.tagline?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
@@ -281,13 +303,19 @@ private fun SeerrDetails.whyNoRequest(plan: be.alwyapps.watch.core.seerr.SeasonP
 private fun PrimaryAction(
     t: SeerrDetails,
     plan: be.alwyapps.watch.core.seerr.SeasonPlan?,
+    sending: Boolean,
     onRequest: () -> Unit,
     onBack: () -> Unit,
 ) {
     val d = LocalDimens.current
     // focusOnAppear: it also comes back in place of the request panel (closed, or request sent).
     if (t.canRequest(plan)) {
-        val label = if (t.mediaType == SeerrMediaType.TV && plan?.hasSome == true) tr("Request the missing seasons") else tr("Request")
+        val label =
+            when {
+                sending -> tr("Requesting…")
+                t.mediaType == SeerrMediaType.TV && plan?.hasSome == true -> tr("Request the missing seasons")
+                else -> tr("Request")
+            }
         ActionButton(label, onRequest, Modifier.then(if (d.isTv) Modifier else Modifier.fillMaxWidth()).focusOnAppear(), primary = true, icon = Icons.Add)
     } else {
         Text(t.whyNoRequest(plan), color = Muted, style = MaterialTheme.typography.bodyMedium)

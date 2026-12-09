@@ -1612,6 +1612,30 @@ impl App {
             ui.set_seerr_panel(SeerrPanel::default());
             self.state.borrow_mut().seerr_seasons.clear();
         }
+        // IMDb and Rotten Tomatoes: Seerr looks them up on each call (slow), beside the page.
+        let (core, this, at) = (self.core.clone(), Rc::downgrade(self), key.clone());
+        slint::spawn_local(async move {
+            let Ok(r) = core.seerr_ratings(kind, tmdb).await else {
+                return;
+            };
+            let Some(this) = this.upgrade() else { return };
+            let ui = this.ui();
+            let mut cur = ui.get_seerr_title();
+            if cur.key != at.as_str() {
+                return;
+            }
+            cur.imdb = sstr(
+                r.imdb
+                    .map(|i| crate::localtime::decimal(f64::from(i), 1))
+                    .unwrap_or_default(),
+            );
+            cur.critics = sstr(r.critics.map(|c| format!("{c}%")).unwrap_or_default());
+            cur.critics_fresh = r.critics_fresh;
+            cur.audience = sstr(r.audience.map(|a| format!("{a}%")).unwrap_or_default());
+            cur.audience_fresh = r.audience_fresh;
+            ui.set_seerr_title(cur);
+        })
+        .ok();
         let (core, this) = (self.core.clone(), Rc::downgrade(self));
         slint::spawn_local(async move {
             let r = core.seerr_title(kind, tmdb).await;
@@ -1639,10 +1663,6 @@ impl App {
                     tr!("{minutes} min", minutes = m)
                 }
             }));
-            meta.extend(
-                t.rating
-                    .map(|r| format!("★ {}", crate::localtime::decimal(f64::from(r), 1))),
-            );
             let prev = ui.get_seerr_title();
             ui.set_seerr_title(SeerrPage {
                 key: sstr(&key),
@@ -1672,6 +1692,16 @@ impl App {
                         .map(|c| c.name.clone())
                         .unwrap_or_default(),
                 ),
+                tmdb: sstr(
+                    t.rating
+                        .map(|r| format!("{}%", (r * 10.0) as u32))
+                        .unwrap_or_default(),
+                ),
+                imdb: prev.imdb,
+                critics: prev.critics,
+                critics_fresh: prev.critics_fresh,
+                audience: prev.audience,
+                audience_fresh: prev.audience_fresh,
                 backdrop: prev.backdrop,
                 poster: prev.poster,
             });

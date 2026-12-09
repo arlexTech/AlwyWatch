@@ -255,6 +255,8 @@ struct RequestPanel: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
     let r: SeerrResult
+    /// On the title's own page, which already shows its poster and story: only the choice.
+    var onPage = false
     let done: (String) -> Void
     @State private var seasons: [SeerrSeasonInfo]?
     @State private var chosen = Set<UInt32>()
@@ -264,15 +266,19 @@ struct RequestPanel: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    HStack(alignment: .top, spacing: 16) {
-                        UrlImage(url: r.posterUrl).frame(width: 110, height: 165).clipShape(RoundedRectangle(cornerRadius: 12))
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(r.title).font(.title2.weight(.bold)).lineLimit(2)
-                            Text([r.year, r.mediaType == .tv ? tr("Show") : tr("Movie"), r.stateLabel].compactMap { $0 }.joined(separator: " · "))
-                                .font(.subheadline).foregroundStyle(Palette.muted)
+                    if onPage {
+                        Text(tr("Seasons to request")).font(.headline)
+                    } else {
+                        HStack(alignment: .top, spacing: 16) {
+                            UrlImage(url: r.posterUrl).frame(width: 110, height: 165).clipShape(RoundedRectangle(cornerRadius: 12))
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(r.title).font(.title2.weight(.bold)).lineLimit(2)
+                                Text([r.year, r.mediaType == .tv ? tr("Show") : tr("Movie"), r.stateLabel].compactMap { $0 }.joined(separator: " · "))
+                                    .font(.subheadline).foregroundStyle(Palette.muted)
+                            }
                         }
+                        if let o = r.overview { Text(o).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(4) }
                     }
-                    if let o = r.overview { Text(o).font(.subheadline).foregroundStyle(Palette.muted).lineLimit(4) }
                     if r.mediaType == .movie {
                         if r.availability != .available {
                             Button { send([]) } label: {
@@ -358,6 +364,10 @@ struct SeerrTitleView: View {
     @State private var plan: SeasonPlan?
     @State private var error: String?
     @State private var requesting = false
+    // A movie: asked straight from the page's button (nothing to choose).
+    @State private var sending = false
+    // IMDb and Rotten Tomatoes: Seerr looks them up on each visit (slow), so after the page.
+    @State private var ratings: SeerrRatings?
     @State private var note: String?
     @State private var reload = 0
 
@@ -384,11 +394,14 @@ struct SeerrTitleView: View {
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $requesting) {
             if let t = title {
-                RequestPanel(r: t.asResult) { msg in
+                RequestPanel(r: t.asResult, onPage: true) { msg in
                     note = msg.isEmpty ? nil : msg
                     reload += 1
                 }
             }
+        }
+        .task(id: tmdbId) {
+            ratings = try? await model.core.seerrRatings(mediaType: movie ? .movie : .tv, tmdbId: tmdbId)
         }
         .task(id: reload) {
             let type: SeerrMediaType = movie ? .movie : .tv
@@ -404,6 +417,23 @@ struct SeerrTitleView: View {
         }
     }
 
+    /// A movie is asked for at once; a show opens its seasons.
+    private func request(_ t: SeerrDetails) {
+        guard t.mediaType == .movie else { requesting = true; return }
+        guard !sending else { return }
+        sending = true
+        Task {
+            do {
+                _ = try await model.core.seerrRequest(mediaType: .movie, tmdbId: t.tmdbId, seasons: [])
+                note = tr("Requested: {title}", ["title": t.title])
+            } catch {
+                note = tr("Could not request {title}: {reason}", ["title": t.title, "reason": requestErrorText(error)])
+            }
+            sending = false
+            reload += 1
+        }
+    }
+
     @ViewBuilder private func content(_ t: SeerrDetails) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top, spacing: 16) {
@@ -414,9 +444,9 @@ struct SeerrTitleView: View {
                         t.year,
                         t.mediaType == .tv ? (t.seasons.map { trn("{n} season", "{n} seasons", Int($0)) } ?? tr("Show")) : nil,
                         t.runtimeMin.map { formatRuntimeMin(Int($0)) },
-                        t.rating.map { "★ " + formatDecimal(Double($0)) },
                     ].compactMap { $0 }.joined(separator: " · "))
                         .font(.subheadline).foregroundStyle(Palette.muted)
+                    RatingsRow(tmdb: t.rating, more: ratings)
                     if let s = t.stateLabel {
                         let ok = t.availability == .available
                         Pill(text: s, background: ok ? Palette.success : Palette.surfaceHigh, foreground: ok ? .black : .white)
@@ -424,11 +454,13 @@ struct SeerrTitleView: View {
                 }
             }
             if t.canRequest(plan) {
-                Button { requesting = true } label: {
-                    Label(t.mediaType == .tv && plan?.hasSome == true ? tr("Request the missing seasons") : tr("Request"), systemImage: "plus")
+                Button { request(t) } label: {
+                    Label(sending ? tr("Requesting…")
+                        : t.mediaType == .tv && plan?.hasSome == true ? tr("Request the missing seasons") : tr("Request"), systemImage: "plus")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(ActionButtonStyle(primary: true))
+                .disabled(sending)
             } else {
                 Text(t.whyNoRequest(plan)).foregroundStyle(Palette.muted)
             }
@@ -869,6 +901,32 @@ struct SeerrConnectView: View {
                 }
             }
         default: break
+        }
+    }
+}
+
+/// A title's scores behind the logo of their source: TMDB (in percent, as TMDB and Seerr show
+/// it), IMDb, Rotten Tomatoes critics and audience. Only those known.
+struct RatingsRow: View {
+    let tmdb: Float?
+    let more: SeerrRatings?
+
+    var body: some View {
+        let scores: [(String, String, String)] = [
+            tmdb.map { ("rating_tmdb", "TMDB", "\(Int($0 * 10))%") },
+            more?.imdb.map { ("rating_imdb", "IMDb", formatDecimal(Double($0))) },
+            more?.critics.map { (more?.criticsFresh == false ? "rating_rt_rotten" : "rating_rt_fresh", tr("Rotten Tomatoes critics"), "\($0)%") },
+            more?.audience.map { (more?.audienceFresh == false ? "rating_rt_aud_rotten" : "rating_rt_aud_fresh", tr("Rotten Tomatoes audience"), "\($0)%") },
+        ].compactMap { $0 }
+        if !scores.isEmpty {
+            HStack(spacing: 14) {
+                ForEach(scores, id: \.0) { logo, source, value in
+                    HStack(spacing: 6) {
+                        Image(logo).resizable().scaledToFit().frame(height: 16).accessibilityLabel(source)
+                        Text(value).font(.subheadline)
+                    }
+                }
+            }
         }
     }
 }

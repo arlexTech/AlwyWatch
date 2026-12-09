@@ -205,11 +205,33 @@ private fun MyRequest(
     }
 }
 
-/** Request a movie, or pick seasons of a show (shown by the global search). */
+/** Sends a request (a movie, or these seasons; none: every season) and says how it went. */
+suspend fun sendSeerrRequest(
+    core: be.alwyapps.watch.core.AlwyWatch,
+    r: SeerrResult,
+    numbers: List<UInt>,
+): String =
+    try {
+        core.seerrRequest(r.mediaType, r.tmdbId, numbers)
+        if (numbers.isEmpty()) {
+            tr("Requested: {title}", "title" to r.title)
+        } else {
+            be.alwyapps.watch.core
+                .seasonsRequestedMessage(numbers)
+        }
+    } catch (e: CoreException) {
+        tr("Could not request {title}: {reason}", "title" to r.title, "reason" to requestErrorText(e))
+    }
+
+/**
+ * Request a movie, or pick seasons of a show (shown by the global search). [onPage]: on the
+ * title's own page, which already shows its poster and story: only the seasons.
+ */
 @Composable
 fun RequestPanel(
     r: SeerrResult,
     onDone: (String) -> Unit,
+    onPage: Boolean = false,
 ) {
     val core = LocalCore.current
     val scope = rememberCoroutineScope()
@@ -225,18 +247,7 @@ fun RequestPanel(
         if (busy) return
         busy = true
         scope.launch {
-            val msg =
-                try {
-                    core.seerrRequest(r.mediaType, r.tmdbId, numbers)
-                    if (numbers.isEmpty()) {
-                        tr("Requested: {title}", "title" to r.title)
-                    } else {
-                        be.alwyapps.watch.core
-                            .seasonsRequestedMessage(numbers)
-                    }
-                } catch (e: CoreException) {
-                    tr("Could not request {title}: {reason}", "title" to r.title, "reason" to requestErrorText(e))
-                }
+            val msg = sendSeerrRequest(core, r, numbers)
             busy = false
             onDone(msg)
         }
@@ -250,21 +261,30 @@ fun RequestPanel(
             .padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        UrlImage(r.posterUrl, 160.dp, Modifier.width(if (d.isTv) 160.dp else 110.dp).aspectRatio(2f / 3f).clip(RoundedCornerShape(d.radius)))
+        // On the title's own page: only the choice (its poster, title and story are just above).
+        if (!onPage) {
+            UrlImage(r.posterUrl, 160.dp, Modifier.width(if (d.isTv) 160.dp else 110.dp).aspectRatio(2f / 3f).clip(RoundedCornerShape(d.radius)))
+        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
+            Row(verticalAlignment = if (onPage) Alignment.CenterVertically else Alignment.Top) {
                 Column(Modifier.weight(1f)) {
-                    Text(r.title, style = MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(
-                        listOfNotNull(r.year, if (r.mediaType == SeerrMediaType.TV) tr("Show") else tr("Movie"), r.stateLabel()).joinToString(" · "),
-                        color = Muted,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+                    if (onPage) {
+                        Text(tr("Seasons to request"), style = MaterialTheme.typography.titleMedium)
+                    } else {
+                        Text(r.title, style = MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            listOfNotNull(r.year, if (r.mediaType == SeerrMediaType.TV) tr("Show") else tr("Movie"), r.stateLabel()).joinToString(" · "),
+                            color = Muted,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
                 }
                 be.alwyapps.watch.ui
                     .IconAction(be.alwyapps.watch.ui.Icons.Close, tr("Close"), { onDone("") })
             }
-            r.overview?.let { Text(it, color = Muted, maxLines = 4, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium) }
+            if (!onPage) {
+                r.overview?.let { Text(it, color = Muted, maxLines = 4, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium) }
+            }
             if (r.mediaType == SeerrMediaType.MOVIE) {
                 if (r.availability != Availability.AVAILABLE) {
                     ActionButton(
