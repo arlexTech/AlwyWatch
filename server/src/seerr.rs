@@ -94,6 +94,8 @@ pub fn allowed(method: &Method, path: &str) -> bool {
         ("GET", ["auth", "me"] | ["search"] | ["request"] | ["settings", "public"]) => true,
         ("GET", ["movie" | "tv" | "collection", id]) => num(id),
         ("GET", ["tv", id, "season", n]) => num(id) && num(n),
+        // IMDb and Rotten Tomatoes scores of a title page.
+        ("GET", ["movie", id, "ratingscombined"] | ["tv", id, "ratings"]) => num(id),
         ("GET", ["request", id]) => num(id),
         ("GET", ["discover", "movies" | "tv" | "trending"]) => true,
         ("POST", ["request"]) => true,
@@ -413,6 +415,9 @@ mod tests {
         assert!(allowed(&Method::GET, "search"));
         assert!(allowed(&Method::GET, "tv/1399"));
         assert!(allowed(&Method::GET, "tv/1399/season/2"));
+        assert!(allowed(&Method::GET, "movie/603/ratingscombined"));
+        assert!(allowed(&Method::GET, "tv/1399/ratings"));
+        assert!(!allowed(&Method::GET, "tv/1399/ratingscombined"));
         assert!(allowed(&Method::POST, "request"));
         assert!(allowed(&Method::DELETE, "request/12"));
         assert!(!allowed(&Method::GET, "settings/main"));
