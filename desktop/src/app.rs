@@ -144,6 +144,8 @@ struct State {
     search_results: Option<(String, Vec<Item>, bool)>,
     seerr_url: String,
     seerr_selected: Option<SeerrResult>,
+    /// Scores of library titles (by item id) from Seerr, for the session.
+    scores: HashMap<String, SeerrRatings>,
     /// A request is on its way: a second click would send it twice (Seerr refuses the
     /// second, whose error then replaced "Requested").
     seerr_requesting: bool,
@@ -386,6 +388,7 @@ impl App {
                 search_results: None,
                 seerr_url: String::new(),
                 seerr_selected: None,
+                scores: HashMap::new(),
                 seerr_seasons: vec![],
                 triage: vec![],
                 triage_back: false,
@@ -3439,17 +3442,43 @@ impl App {
     // ----- detail ---------------------------------------------------------------------------
 
     /// Texts of a detail/hero panel (images are filled in asynchronously).
-    fn detail_of(i: &Item) -> Detail {
-        let playable = matches!(i.kind, ItemKind::Movie | ItemKind::Episode);
-        let episode = i.kind == ItemKind::Episode;
+    /// The facts line; `star`: with the server's own rating (until sourced scores replace it).
+    fn detail_meta(i: &Item, star: bool) -> String {
         let mut meta = vec![item_subtitle(i)];
         meta.extend(i.official_rating.clone());
         meta.extend(
             i.community_rating
+                .filter(|_| star)
                 .map(|r| format!("★ {}", crate::localtime::decimal(f64::from(r), 1))),
         );
         meta.extend(i.genres.first().cloned());
         meta.retain(|m| !m.is_empty());
+        meta.join("  ·  ")
+    }
+
+    /// TMDB, IMDb and Rotten Tomatoes scores behind their logos, in place of the star.
+    fn apply_scores(d: &mut Detail, i: &Item, r: &SeerrRatings) {
+        if r.tmdb.is_none() && r.imdb.is_none() && r.critics.is_none() && r.audience.is_none() {
+            return;
+        }
+        d.meta = sstr(Self::detail_meta(i, false));
+        let pct = |v: Option<u32>| sstr(v.map(|v| format!("{v}%")).unwrap_or_default());
+        d.tmdb = pct(r.tmdb.map(|t| (t * 10.0) as u32));
+        d.imdb = sstr(
+            r.imdb
+                .map(|v| crate::localtime::decimal(f64::from(v), 1))
+                .unwrap_or_default(),
+        );
+        d.critics = pct(r.critics);
+        d.critics_fresh = r.critics_fresh;
+        d.audience = pct(r.audience);
+        d.audience_fresh = r.audience_fresh;
+    }
+
+    fn detail_of(i: &Item) -> Detail {
+        let playable = matches!(i.kind, ItemKind::Movie | ItemKind::Episode);
+        let episode = i.kind == ItemKind::Episode;
+        let meta = Self::detail_meta(i, true);
         Detail {
             id: sstr(&i.id),
             title: sstr(if i.kind == ItemKind::Episode {
@@ -3457,7 +3486,7 @@ impl App {
             } else {
                 &i.title
             }),
-            meta: sstr(meta.join("  ·  ")),
+            meta: sstr(meta),
             overview: sstr(i.overview.clone().unwrap_or_default()),
             genres: sstr(i.genres.join(", ")),
             backdrop: Image::default(),
@@ -3497,6 +3526,12 @@ impl App {
                 (true, Some(n)) => sstr(tr!("Season {n}", n = n)),
                 _ => SharedString::default(),
             },
+            tmdb: SharedString::default(),
+            imdb: SharedString::default(),
+            critics: SharedString::default(),
+            critics_fresh: false,
+            audience: SharedString::default(),
+            audience_fresh: false,
             next_id: SharedString::default(),
             next_label: SharedString::default(),
             next_resume_at: SharedString::default(),
@@ -3530,9 +3565,13 @@ impl App {
         } else {
             ui.set_leaving_open(SharedString::new());
         }
+        if let Some(r) = self.state.borrow().scores.get(&i.id) {
+            Self::apply_scores(&mut d, i, r);
+        }
         ui.set_detail(d);
         if !same && i.kind != ItemKind::Episode {
-            self.load_extras(account, i.id.clone());
+            self.load_extras(account.clone(), i.id.clone());
+            self.load_scores(i);
         }
         self.render_keep_panel(i);
         if !same {
@@ -4702,6 +4741,28 @@ impl App {
 
     /// A movie's saga (TMDB collection, through Seerr), once per page. Seerr may connect a
     /// moment after start (through the AlwyWatch server): looks again for a few seconds.
+    /// A library title's scores from Seerr (through its TMDB id), kept for the session.
+    fn load_scores(self: &Rc<Self>, i: &Item) {
+        if !matches!(i.kind, ItemKind::Movie | ItemKind::Series) {
+            return;
+        }
+        let (core, this, item) = (self.core.clone(), Rc::downgrade(self), i.clone());
+        slint::spawn_local(async move {
+            let Ok(Some(r)) = core.title_scores(item.clone()).await else {
+                return;
+            };
+            let Some(this) = this.upgrade() else { return };
+            let ui = this.ui();
+            let mut d = ui.get_detail();
+            if d.id == item.id.as_str() {
+                Self::apply_scores(&mut d, &item, &r);
+                ui.set_detail(d);
+            }
+            this.state.borrow_mut().scores.insert(item.id.clone(), r);
+        })
+        .ok();
+    }
+
     fn load_saga(self: &Rc<Self>, i: &Item) {
         let Some(tmdb) = (i.kind == ItemKind::Movie)
             .then(|| i.provider_ids.tmdb.as_deref()?.parse::<i64>().ok())

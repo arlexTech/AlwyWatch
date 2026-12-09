@@ -49,3 +49,22 @@ fun Ratings(
         }
     }
 }
+
+/** Scores of library titles by TMDB id, for the session: a page shown again has them at once. */
+object TitleScores {
+    private val known = java.util.concurrent.ConcurrentHashMap<String, SeerrRatings>()
+
+    private fun key(item: be.alwyapps.watch.core.media.Item?) = item?.providerIds?.tmdb?.let { "${item.kind}/$it" }
+
+    fun cached(item: be.alwyapps.watch.core.media.Item?): SeerrRatings? = key(item)?.let { known[it] }
+
+    /** From Seerr; null when there is none, the title has no TMDB id, or the lookup failed. */
+    suspend fun load(
+        core: be.alwyapps.watch.core.AlwyWatch,
+        item: be.alwyapps.watch.core.media.Item,
+    ): SeerrRatings? {
+        val r = runCatching { core.titleScores(item) }.getOrNull() ?: return null
+        key(item)?.let { known[it] = r }
+        return r
+    }
+}

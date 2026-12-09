@@ -931,9 +931,14 @@ pub fn Detail() -> impl IntoView {
                     i.year.map(|y| y.to_string()),
                     i.runtime_ms.map(|r| tr!("{minutes} min", minutes = r / 60_000)),
                     i.official_rating.clone(),
-                    i.community_rating.map(|r| format!("★ {}", state::decimal(f64::from(r), 1))),
                     (!i.genres.is_empty()).then(|| i.genres.join(", ")),
                 ].into_iter().flatten().collect::<Vec<_>>().join(" · ");
+                // The server's star, until Seerr's scores (with their sources) replace it.
+                let sourced = RwSignal::new(false);
+                let star = i.community_rating.map(|r| format!("★ {}", state::decimal(f64::from(r), 1)));
+                let has_meta = !meta.is_empty();
+                let star = move || (!sourced.get()).then(|| star.clone().map(|s| if has_meta { format!(" · {s}") } else { s }));
+                let tmdb_id = i.provider_ids.tmdb.as_deref().and_then(|t| t.parse::<i64>().ok());
                 let playable = matches!(i.kind, ItemKind::Movie | ItemKind::Episode);
                 let pos = i.user.position_ms;
                 let base = format!("/play/{acc}/{}", i.id);
@@ -970,7 +975,8 @@ pub fn Detail() -> impl IntoView {
                             <div>
                                 {heading}
                                 <h1>{i.title.clone()}</h1>
-                                <p class="muted">{meta}</p>
+                                <p class="muted">{meta}{star}</p>
+                                <crate::request::LibraryScores kind=i.kind tmdb=tmdb_id found=sourced />
                                 {playable.then(|| view! {
                                     <div class="actions">
                                         {if pos > 0 {

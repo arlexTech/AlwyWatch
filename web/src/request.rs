@@ -406,12 +406,41 @@ fn Ratings(tmdb: Option<f32>, kind: SeerrMediaType, id: i64) -> impl IntoView {
             more.try_set(Some(r));
         }
     });
-    move || {
+    move || score_row(tmdb, more.get())
+}
+
+/// The scores of a library movie or show (its TMDB id), through Seerr. `found`: some came,
+/// so the server's own star can go.
+#[component]
+pub fn LibraryScores(kind: ItemKind, tmdb: Option<i64>, found: RwSignal<bool>) -> impl IntoView {
+    let kind = match kind {
+        ItemKind::Movie => Some(SeerrMediaType::Movie),
+        ItemKind::Series => Some(SeerrMediaType::Tv),
+        _ => None,
+    };
+    let more = RwSignal::new(None::<seerr::SeerrRatings>);
+    if let (Some(kind), Some(id), Some(s)) = (kind, tmdb, state::ctx().seerr()) {
+        spawn_local(async move {
+            if let Ok(r) = s.scores(kind, id).await {
+                let any = r.tmdb.is_some()
+                    || r.imdb.is_some()
+                    || r.critics.is_some()
+                    || r.audience.is_some();
+                more.try_set(Some(r));
+                found.try_set(any);
+            }
+        });
+    }
+    move || more.get().map(|m| score_row(m.tmdb, Some(m)))
+}
+
+fn score_row(tmdb: Option<f32>, more: Option<seerr::SeerrRatings>) -> impl IntoView {
+    {
         let mut scores: Vec<(&str, String, String)> = Vec::new();
         if let Some(r) = tmdb {
             scores.push(("tmdb", "TMDB".into(), format!("{}%", (r * 10.0) as u32)));
         }
-        if let Some(m) = more.get() {
+        if let Some(m) = more {
             if let Some(i) = m.imdb {
                 scores.push(("imdb", "IMDb".into(), state::decimal(f64::from(i), 1)));
             }

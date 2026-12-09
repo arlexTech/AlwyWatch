@@ -65,7 +65,8 @@ pub use remote::{RemotePlay, dash_stream_position, remote_position_now};
 pub use seerr::{
     Availability, QuickConnect as SeerrQuickConnect, RequestStatus, SeasonChoice, SeasonPlan,
     SeasonState, SeerrCast, SeerrCollection, SeerrCollectionRef, SeerrDetails, SeerrInfo,
-    SeerrLogin, SeerrMediaType, SeerrRequest, SeerrResult, SeerrSeason, SeerrSeasonInfo,
+    SeerrLogin, SeerrMediaType, SeerrRatings, SeerrRequest, SeerrResult, SeerrSeason,
+    SeerrSeasonInfo,
 };
 pub use sync::{SyncPair, SyncStatus};
 pub use track_rules::{

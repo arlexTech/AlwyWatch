@@ -734,7 +734,10 @@ fun TitleArt(
 fun HeroMeta(
     item: Item,
     label: String? = null,
+    /** Scores from Seerr (title pages): they replace the server's own star, with their logos. */
+    scores: be.alwyapps.watch.core.seerr.SeerrRatings? = null,
 ) {
+    val sourced = scores != null && (scores.tmdb != null || scores.imdb != null || scores.critics != null || scores.audience != null)
     val parts =
         listOfNotNull(
             if (label != null) {
@@ -755,13 +758,17 @@ fun HeroMeta(
                 item.subtitle().ifEmpty { null }
             },
             item.officialRating,
-            item.communityRating?.let { "★ %.1f".format(it) },
+            item.communityRating?.takeIf { !sourced }?.let { "★ %.1f".format(it) },
             item.genres
                 .take(2)
                 .joinToString(", ")
                 .ifEmpty { null },
         )
     Text(parts.joinToString("  ·  "), style = MaterialTheme.typography.bodyMedium, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    if (sourced) {
+        be.alwyapps.watch.ui
+            .Ratings(scores?.tmdb, scores)
+    }
 }
 
 // ----- TV -------------------------------------------------------------------------------------

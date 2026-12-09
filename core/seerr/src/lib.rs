@@ -182,6 +182,8 @@ record! {
     /// Radarr's proxy, Rotten Tomatoes). Every score is optional: titles found on neither, or
     /// shows (Rotten Tomatoes only), have some or none.
     pub struct SeerrRatings {
+        /// TMDB's users, out of 10 (only from `scores`: a title page has it in its details).
+        pub tmdb: Option<f32>,
         /// IMDb, out of 10.
         pub imdb: Option<f32>,
         /// Rotten Tomatoes critics (Tomatometer), in percent.
@@ -1127,12 +1129,31 @@ impl SeerrClient {
         // A score of 0 or below is Rotten Tomatoes' "no score yet" (-1 in its search results).
         let pct = |v: Option<f32>| v.filter(|v| *v > 0.0).map(|v| v.round().min(100.0) as u32);
         Ok(SeerrRatings {
+            tmdb: None,
             imdb: r.imdb.and_then(|i| i.critics_score).filter(|v| *v > 0.0),
             critics: pct(rt.critics_score),
             critics_fresh: rt.critics_rating.as_deref() != Some("Rotten"),
             audience: pct(rt.audience_score),
             audience_fresh: rt.audience_rating.as_deref() != Some("Spilled"),
         })
+    }
+
+    /// Every score of a title on the servers (its library page): TMDB's, then IMDb and Rotten
+    /// Tomatoes as `ratings` finds them (none of those is no error).
+    pub async fn scores(&self, media_type: SeerrMediaType, tmdb_id: i64) -> Result<SeerrRatings> {
+        #[derive(Deserialize, Default)]
+        #[serde(default, rename_all = "camelCase")]
+        struct V {
+            vote_average: Option<f32>,
+        }
+        let path = match media_type {
+            SeerrMediaType::Movie => format!("/movie/{tmdb_id}"),
+            SeerrMediaType::Tv => format!("/tv/{tmdb_id}"),
+        };
+        let v: V = net::send_json(self.localized(&path)).await?;
+        let mut r = self.ratings(media_type, tmdb_id).await?;
+        r.tmdb = v.vote_average.filter(|v| *v > 0.0);
+        Ok(r)
     }
 
     /// A saga with its films (and whether each is on the server or requested).

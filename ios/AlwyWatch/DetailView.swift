@@ -26,6 +26,8 @@ struct DetailView: View {
     @State private var confirmMarkAll = false
     /// The show's seasons in Seerr ("More seasons"), looked up once the page is shown.
     @State private var seerrSeasons: [SeerrSeasonInfo]?
+    // TMDB, IMDb and Rotten Tomatoes through Seerr: they replace the server's own star.
+    @State private var scores: SeerrRatings?
     @State private var requestingSeasons = false
     @StateObject private var theme = ThemeMusic()
     /// Trailers (the server's extras, else web links) and the cast, loaded with the page.
@@ -53,6 +55,9 @@ struct DetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task(id: "\(itemId)\(changed)") { await load() }
         .task(id: itemId) { await loadExtras() }
+        .task(id: item?.providerIds.tmdb) {
+            if let item { scores = try? await model.core.titleScores(item: item) }
+        }
         .sheet(item: $keepSheet) { KeepSheet(item: $0) { keep = $0 }.environmentObject(model) }
         .pollDownloads($downloads)
         .sheet(item: $sheet) { DownloadSheet(target: $0).environmentObject(model) }
@@ -107,6 +112,7 @@ struct DetailView: View {
                 Text(item.title).font(.largeTitle.weight(.bold))
             }
             Text(meta(item)).font(.subheadline).foregroundStyle(Palette.muted)
+            if sourced { RatingsRow(tmdb: scores?.tmdb, more: scores) }
             playButtons(item)
             if let overview = item.overview, !overview.isEmpty {
                 Text(overview).font(.body).foregroundStyle(Palette.onSurface.opacity(0.9))
@@ -154,6 +160,11 @@ struct DetailView: View {
         .padding(.horizontal, 16)
     }
 
+    private var sourced: Bool {
+        guard let s = scores else { return false }
+        return s.tmdb != nil || s.imdb != nil || s.critics != nil || s.audience != nil
+    }
+
     private func meta(_ item: Item) -> String {
         var parts: [String] = []
         if item.kind == .episode, let s = item.seasonNumber, let e = item.episodeNumber {
@@ -163,7 +174,7 @@ struct DetailView: View {
         if let r = item.officialRating { parts.append(r) }
         if let r = item.runtimeMs, r > 0, item.kind != .series { parts.append(formatRuntime(Int64(r))) }
         if item.kind == .series, let c = item.childCount { parts.append(trn("{n} season", "{n} seasons", Int(c))) }
-        if let c = item.communityRating { parts.append("★ " + formatDecimal(Double(c))) }
+        if !sourced, let c = item.communityRating { parts.append("★ " + formatDecimal(Double(c))) }
         return parts.joined(separator: " · ")
     }
 

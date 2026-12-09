@@ -3201,6 +3201,24 @@ impl AlwyWatch {
             .await
     }
 
+    /// Every score (TMDB, IMDb, Rotten Tomatoes) of a library movie or show, through Seerr and
+    /// the title's TMDB id. None: an episode or a title without one, or no Seerr.
+    pub async fn title_scores(&self, item: Item) -> Result<Option<seerr::SeerrRatings>> {
+        let kind = match item.kind {
+            ItemKind::Movie => SeerrMediaType::Movie,
+            ItemKind::Series => SeerrMediaType::Tv,
+            _ => return Ok(None),
+        };
+        let Some(id) = item.provider_ids.tmdb.and_then(|t| t.parse::<i64>().ok()) else {
+            return Ok(None);
+        };
+        self.run(|c| async move {
+            let Ok(s) = c.seerr() else { return Ok(None) };
+            Ok(Some(s.scores(kind, id).await?))
+        })
+        .await
+    }
+
     /// The movie or show with this TMDB id on a signed-in server (`prefer` first), so a
     /// request or a Seerr result opens the playable library page instead of Seerr's. None: on
     /// no server (yet). Each server's TMDB index is cached a few hours and refetched once

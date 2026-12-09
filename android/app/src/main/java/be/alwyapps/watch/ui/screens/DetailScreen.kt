@@ -179,6 +179,20 @@ fun DetailScreen(
             }
         }
     ThemeMusic(account, itemId, item?.kind == ItemKind.SERIES)
+    // TMDB, IMDb and Rotten Tomatoes through Seerr, kept for the session (shown again at once).
+    var scores by remember(itemId) {
+        mutableStateOf(
+            be.alwyapps.watch.ui.TitleScores
+                .cached(item),
+        )
+    }
+    val tmdb = item?.providerIds?.tmdb
+    LaunchedEffect(itemId, tmdb) {
+        item?.let {
+            scores = be.alwyapps.watch.ui.TitleScores
+                .load(core, it) ?: scores
+        }
+    }
     // Cast and crew: cached first, then the server's.
     var people by remember(itemId) { mutableStateOf(core.cachedPeople(account, itemId).orEmpty()) }
     LaunchedEffect(itemId) { runCatching { core.people(account, itemId) }.onSuccess { people = it } }
@@ -522,7 +536,7 @@ fun DetailScreen(
                                 } else {
                                     TitleArt(item, if (d.isTv) 340.dp else 300.dp)
                                 }
-                                HeroMeta(item)
+                                HeroMeta(item, scores = scores)
                                 // What Play starts: this movie/episode, or the show's episode to continue.
                                 val target: Item? = if (playable) item else nextEp
                                 val resumable = target != null && target.user.positionMs > 0u

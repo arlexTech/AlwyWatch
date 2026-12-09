@@ -95,6 +95,13 @@ export struct Detail {
     has-trailer: bool,
     /// "Directed by …".
     crew: string,
+    /// Scores behind their source's logo ("" unknown), through Seerr: TMDB, IMDb, Rotten Tomatoes.
+    tmdb: string,
+    imdb: string,
+    critics: string,
+    critics-fresh: bool,
+    audience: string,
+    audience-fresh: bool,
     /// A movie's saga (TMDB collection, through Seerr): its id, and its button's label.
     saga-id: string,
     saga-label: string,
@@ -216,6 +223,28 @@ component RatingScore inherits HorizontalLayout {
     spacing: 6px;
     Image { source: root.logo; width: root.logo-width; height: 16px; image-fit: contain; }
     Text { text: root.value; color: Palette.text; font-size: 15px; vertical-alignment: center; }
+}
+
+// The scores of a title, each behind its source's logo; nothing when none is known.
+component ScoreRow inherits HorizontalLayout {
+    in property <string> tmdb;
+    in property <string> imdb;
+    in property <string> critics;
+    in property <bool> critics-fresh;
+    in property <string> audience;
+    in property <bool> audience-fresh;
+    spacing: 16px;
+    alignment: start;
+    if root.tmdb != "" : RatingScore { logo: @image-url("icons/ratings/tmdb.svg"); logo-width: 37px; value: root.tmdb; }
+    if root.imdb != "" : RatingScore { logo: @image-url("icons/ratings/imdb.svg"); logo-width: 32px; value: root.imdb; }
+    if root.critics != "" : RatingScore {
+        logo: root.critics-fresh ? @image-url("icons/ratings/rt_fresh.svg") : @image-url("icons/ratings/rt_rotten.svg");
+        value: root.critics;
+    }
+    if root.audience != "" : RatingScore {
+        logo: root.audience-fresh ? @image-url("icons/ratings/rt_aud_fresh.svg") : @image-url("icons/ratings/rt_aud_rotten.svg");
+        value: root.audience;
+    }
 }
 
 export struct LeavingRow {
@@ -3480,6 +3509,14 @@ export component AppWindow inherits Window {
                                         wrap: word-wrap;
                                     }
                                     Text { text: root.detail.meta; color: Palette.muted; font-size: 15px; }
+                                    if root.detail.tmdb != "" || root.detail.imdb != "" || root.detail.critics != "" || root.detail.audience != "" : ScoreRow {
+                                        tmdb: root.detail.tmdb;
+                                        imdb: root.detail.imdb;
+                                        critics: root.detail.critics;
+                                        critics-fresh: root.detail.critics-fresh;
+                                        audience: root.detail.audience;
+                                        audience-fresh: root.detail.audience-fresh;
+                                    }
                                     HorizontalLayout {
                                         spacing: 10px;
                                         alignment: start;
@@ -4090,19 +4127,13 @@ export component AppWindow inherits Window {
                                     alignment: start;
                                     Text { text: root.seerr-title.title; color: Palette.text; font-size: 38px; font-weight: 800; letter-spacing: -0.5px; wrap: word-wrap; }
                                     Text { text: root.seerr-title.meta; color: Palette.muted; font-size: 15px; }
-                                    HorizontalLayout {
-                                        spacing: 16px;
-                                        alignment: start;
-                                        if root.seerr-title.tmdb != "" : RatingScore { logo: @image-url("icons/ratings/tmdb.svg"); logo-width: 37px; value: root.seerr-title.tmdb; }
-                                        if root.seerr-title.imdb != "" : RatingScore { logo: @image-url("icons/ratings/imdb.svg"); logo-width: 32px; value: root.seerr-title.imdb; }
-                                        if root.seerr-title.critics != "" : RatingScore {
-                                            logo: root.seerr-title.critics-fresh ? @image-url("icons/ratings/rt_fresh.svg") : @image-url("icons/ratings/rt_rotten.svg");
-                                            value: root.seerr-title.critics;
-                                        }
-                                        if root.seerr-title.audience != "" : RatingScore {
-                                            logo: root.seerr-title.audience-fresh ? @image-url("icons/ratings/rt_aud_fresh.svg") : @image-url("icons/ratings/rt_aud_rotten.svg");
-                                            value: root.seerr-title.audience;
-                                        }
+                                    ScoreRow {
+                                        tmdb: root.seerr-title.tmdb;
+                                        imdb: root.seerr-title.imdb;
+                                        critics: root.seerr-title.critics;
+                                        critics-fresh: root.seerr-title.critics-fresh;
+                                        audience: root.seerr-title.audience;
+                                        audience-fresh: root.seerr-title.audience-fresh;
                                     }
                                     if root.seerr-title.status != "" : HorizontalLayout {
                                         alignment: start;
