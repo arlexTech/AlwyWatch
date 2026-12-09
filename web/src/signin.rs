@@ -865,6 +865,104 @@ fn section_title(id: &str) -> String {
     }
 }
 
+/// A section's icon in the list (the apps' icons).
+fn section_icon(id: &str) -> &'static str {
+    use crate::icons;
+    match id {
+        "account" => icons::PERSON,
+        "servers" => icons::LIBRARY,
+        "requests" => icons::ADD,
+        "playback" => icons::PLAY,
+        "audio" => icons::SUBTITLES,
+        "admin" => icons::SETTINGS,
+        _ => icons::PHONE,
+    }
+}
+
+/// What is set in a section now, under its name in the list (as the apps).
+fn section_summary(id: &str, c: &Ctx) -> String {
+    let p = crate::prefs::load();
+    let on = |b: bool| if b { tr!("on") } else { tr!("off") };
+    match id {
+        "account" => match c.keep.get() {
+            Some(k) => {
+                let name = c.me.get().map(|m| m.name).unwrap_or(k.user_name);
+                let host = window().location().host().unwrap_or_default();
+                [name, host]
+                    .into_iter()
+                    .filter(|s| !s.is_empty())
+                    .collect::<Vec<_>>()
+                    .join(" · ")
+            }
+            None => tr!("No AlwyWatch account · connect to AlwyWatch"),
+        },
+        "servers" => {
+            let list: Vec<String> = c
+                .accounts
+                .get()
+                .iter()
+                .map(|a| format!("{} ({:?})", a.server_name, a.kind))
+                .collect();
+            if list.is_empty() {
+                tr!("No server yet")
+            } else {
+                list.join(" · ")
+            }
+        }
+        "requests" => {
+            if c.keep.get().is_some() && c.me.get().is_some_and(|m| m.services.requests) {
+                tr!("Through your AlwyWatch server")
+            } else {
+                tr!("Off")
+            }
+        }
+        "playback" => tr!(
+            "Skip intros {intros} · next episode {next} · −{back} s / +{forward} s",
+            intros = on(p.auto_skip_intro),
+            next = on(p.auto_next),
+            back = p.seek_back_s,
+            forward = p.seek_forward_s
+        ),
+        "audio" => {
+            let audio = if p.audio_lang.is_empty() {
+                tr!("Original audio")
+            } else {
+                crate::prefs::language_name(&p.audio_lang)
+            };
+            let subs = match p.sub_mode.as_str() {
+                "forced" => tr!("subtitles forced only"),
+                "always" => tr!("subtitles always"),
+                "off" => tr!("subtitles off"),
+                _ => tr!("subtitles automatic"),
+            };
+            let size = match p.sub_size.as_str() {
+                "small" => tr!("small"),
+                "large" => tr!("large"),
+                "huge" => tr!("huge"),
+                _ => tr!("normal"),
+            };
+            [audio, subs, size].join(" · ")
+        }
+        "admin" => tr!("People, countdown, invitations, server status"),
+        _ => {
+            let n = crate::profiles::list().len().max(1) as u64;
+            let lang = i18n::languages()
+                .into_iter()
+                .find(|(code, _)| *code == i18n::language())
+                .map(|(_, name)| name.to_owned());
+            [
+                Some(i18n::trn!("{n} profile", "{n} profiles", n)),
+                lang,
+                Some(format!("AlwyWatch {}", env!("CARGO_PKG_VERSION"))),
+            ]
+            .into_iter()
+            .flatten()
+            .collect::<Vec<_>>()
+            .join(" · ")
+        }
+    }
+}
+
 /// Section ids of earlier versions (bookmarks, links in the apps) → today's.
 fn current_section(id: &str) -> &str {
     match id {
@@ -911,9 +1009,37 @@ pub fn Settings() -> impl IntoView {
             .unwrap_or_else(|| "account".into())
     });
     let sub = Memo::new(move |_| params.read().get("sub"));
+    // Phones show the list of sections first, then one section on its own page (as the apps);
+    // wide screens keep the list on the left and a section beside it.
+    let at_list = Memo::new(move |_| params.read().get("section").is_none());
+    let list_c = c.clone();
     view! {
-        <h1>{tr!("Settings")}</h1>
-        <div class="settings">
+        <div class="settings-title" class:at-list=move || at_list.get()>
+            <a href="/settings" class="iconbtn settings-up" aria-label=tr!("Back") title=tr!("Back")>
+                <crate::icons::Icon path=crate::icons::ARROW_BACK />
+            </a>
+            <h1 class="wide-only">{tr!("Settings")}</h1>
+            <h1 class="narrow-only">{move || if at_list.get() { tr!("Settings") } else { section_title(&section.get()) }}</h1>
+        </div>
+        <section class="group settings-list" class:at-list=move || at_list.get()>
+            {SECTIONS.iter().map(|id| {
+                let id = *id;
+                let c = list_c.clone();
+                view! {
+                    <Show when=move || id != "admin" || admin.get()>
+                        {let c = c.clone(); view! {
+                        <a href=format!("/settings/{id}") class="row link-row">
+                            <span class="row-icon"><crate::icons::Icon path=section_icon(id) /></span>
+                            <div class="row-text"><strong>{section_title(id)}</strong>
+                                <div class="muted small">{let c = c.clone(); move || section_summary(id, &c)}</div></div>
+                            <span class="chev"><crate::icons::Icon path=crate::icons::CHEVRON_RIGHT /></span>
+                        </a>
+                        }}
+                    </Show>
+                }
+            }).collect_view()}
+        </section>
+        <div class="settings" class:at-list=move || at_list.get()>
             <nav class="settings-nav" aria-label=tr!("Settings sections")>
                 {SECTIONS.iter().map(|id| {
                     let id = *id;

@@ -4691,6 +4691,7 @@ msgstr[0] "{n} seconde"
 msgstr[1] "{n} secondes"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: web/src/signin.rs
 #: ios/AlwyWatch/SettingsScreen.swift
 msgid "{n} profile"
 msgid_plural "{n} profiles"
@@ -4742,22 +4743,25 @@ msgid "Menu & pages"
 msgstr "Menu et pages"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: web/src/signin.rs
 #: ios/AlwyWatch/SettingsScreen.swift
 msgid "on"
 msgstr "activé"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: web/src/signin.rs
 #: ios/AlwyWatch/SettingsScreen.swift
 msgid "off"
 msgstr "désactivé"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: web/src/signin.rs
 #: ios/AlwyWatch/Account.swift
-#: ios/AlwyWatch/SettingsScreen.swift
 msgid "No AlwyWatch account · connect to AlwyWatch"
 msgstr "Pas de compte AlwyWatch · se connecter à AlwyWatch"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: web/src/signin.rs
 #: ios/AlwyWatch/SettingsScreen.swift
 msgid "No server yet"
 msgstr "Aucun serveur pour l'instant"
@@ -4768,47 +4772,57 @@ msgid "Request site {address}"
 msgstr "Site de demandes {address}"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: web/src/signin.rs
 msgid "Skip intros {intros} · next episode {next} · −{back} s / +{forward} s"
 msgstr "Passer les intros {intros} · épisode suivant {next} · −{back} s / +{forward} s"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: web/src/signin.rs
 #: ios/AlwyWatch/SettingsScreen.swift
 msgid "Original audio"
 msgstr "Audio d'origine"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: web/src/signin.rs
 #: ios/AlwyWatch/SettingsScreen.swift
 msgid "subtitles forced only"
 msgstr "sous-titres forcés uniquement"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: web/src/signin.rs
 #: ios/AlwyWatch/SettingsScreen.swift
 msgid "subtitles always"
 msgstr "sous-titres toujours"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: web/src/signin.rs
 #: ios/AlwyWatch/SettingsScreen.swift
 msgid "subtitles off"
 msgstr "sous-titres désactivés"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: web/src/signin.rs
 #: ios/AlwyWatch/SettingsScreen.swift
 msgid "subtitles automatic"
 msgstr "sous-titres automatiques"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: web/src/signin.rs
 msgid "small"
 msgstr "petits"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: web/src/signin.rs
 msgid "normal"
 msgstr "normaux"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: web/src/signin.rs
 msgid "large"
 msgstr "grands"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: web/src/signin.rs
 msgid "huge"
 msgstr "très grands"
 
@@ -4835,6 +4849,7 @@ msgid "When to delete, manage downloads"
 msgstr "Quand supprimer, gérer les téléchargements"
 
 #: android/app/src/main/java/be/alwyapps/watch/ui/screens/SettingsScreen.kt
+#: web/src/signin.rs
 #: ios/AlwyWatch/SettingsScreen.swift
 msgid "People, countdown, invitations, server status"
 msgstr "Personnes, compte à rebours, invitations, état du serveur"

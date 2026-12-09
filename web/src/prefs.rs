@@ -150,7 +150,7 @@ pub fn lang3(code: &str) -> Option<String> {
     )
 }
 
-fn language_name(code: &str) -> String {
+pub fn language_name(code: &str) -> String {
     let c = lang3(code).unwrap_or_default();
     language_label(&c).unwrap_or(c)
 }
