@@ -109,6 +109,8 @@ impl App {
                         ui.set_player_note(SharedString::default());
                         // Already full screen (the app is): the player's button says so.
                         ui.set_player_fullscreen(ui.window().is_fullscreen());
+                        // The screen's backlight, for the slide on the left half (touch).
+                        crate::brightness::warm();
                         ui.set_player_on(true);
                     }
                 });
@@ -296,6 +298,19 @@ impl App {
             self.player_sub_look(arg);
             return;
         }
+        // A slide up or down on the left half of the picture (touch): its start asks for the
+        // backlight's level (-1: none, the player dims the picture itself), then sets it.
+        if cmd == "brightness-start" {
+            self.ui()
+                .set_player_backlight(crate::brightness::current().unwrap_or(-1.0));
+            return;
+        }
+        if cmd == "brightness" {
+            if let Ok(level) = arg.parse::<f32>() {
+                crate::brightness::set(level);
+            }
+            return;
+        }
         if cmd == "sub-offset" || cmd == "audio-offset" {
             self.player_offset(cmd == "sub-offset", arg);
             return;
@@ -378,6 +393,8 @@ impl App {
         let ui = self.ui();
         if ui.get_player_on() {
             ui.set_player_on(false);
+            // The backlight as it was before a slide changed it.
+            crate::brightness::restore();
             // Back to the app as it was: full screen when it is set so (sidebar, F11).
             let app = ui.get_app_fullscreen();
             if ui.window().is_fullscreen() != app {

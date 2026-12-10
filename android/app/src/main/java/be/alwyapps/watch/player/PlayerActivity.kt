@@ -186,6 +186,8 @@ class PlayerActivity : ComponentActivity() {
         val roomCode = intent.getStringExtra(EXTRA_ROOM)
         val roomMember = intent.getStringExtra(EXTRA_MEMBER)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        // The brightness slid to on an earlier video (SwipeLevels), while the app runs.
+        SwipeLevels.restore(this)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowCompat.getInsetsController(window, window.decorView).apply {
             hide(WindowInsetsCompat.Type.systemBars())

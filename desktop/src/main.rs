@@ -5,6 +5,7 @@
 mod app;
 mod avatars;
 mod awake;
+mod brightness;
 mod headless;
 mod instance;
 mod lang;

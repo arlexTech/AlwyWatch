@@ -347,7 +347,8 @@ fun PlayerOverlay(
             if (tv) runCatching { tracksFocus.requestFocus() }
         }
     }
-    // Touch, in thirds as on the other apps: a double tap on the left third goes back 10 s, on
+    // Touch, in thirds as on the other apps (a slide up or down sets the brightness on the
+    // left half, the sound on the right: SwipeLevels): a double tap on the left third goes back 10 s, on
     // the right third forward 30 s, on the middle one fills the screen or fits the picture
     // again (the phone's full screen). Each further tap on the same side soon after repeats
     // the jump, so taps add up (−10, −20…), counted in the bubble on that side.
@@ -363,9 +364,12 @@ fun PlayerOverlay(
             ui.bubble(forward, (kotlin.math.abs(step) / 1000).toInt())
         }
     }
+    val levels = remember { SwipeLevels() }
+    val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
     Box(
         Modifier
             .fillMaxSize()
+            .swipeLevels(levels, activity, enabled = !tv && !ui.tracksOpen)
             .pointerInput(Unit) {
                 detectTapGestures(
                     onDoubleTap = { o ->
@@ -388,6 +392,7 @@ fun PlayerOverlay(
             },
     ) {
         SeekBubble(ui)
+        SwipeLevelBar(levels)
         AnimatedVisibility(ui.visible, enter = fadeIn(), exit = fadeOut()) {
             LaunchedEffect(Unit) { runCatching { playFocus.requestFocus() } }
             Box(Modifier.fillMaxSize()) {

@@ -1049,6 +1049,9 @@ component PlayerOverlay inherits Rectangle {
     in property <string> ends-at;
     in property <[PlayerTrack]> audio;
     in property <[PlayerTrack]> subtitles;
+    // The screen's backlight (0-1), asked at the start of a slide on the left half; -1: none
+    // to set (a desktop monitor), the picture is dimmed instead (`dim`).
+    in property <float> backlight: -1;
     // 0-100 (mpv's curve is cubic: the slider's middle sounds half as loud), and muted.
     in property <int> volume: 100;
     in property <bool> muted;
@@ -1158,6 +1161,21 @@ component PlayerOverlay inherits Rectangle {
     property <duration> bubble-at;
     property <angle> bubble-spin;
     property <bool> bubble-live;
+    // A finger sliding up or down on the picture (touch, as in VLC): the left half sets the
+    // brightness, the right half the sound. `sw-ok`: it started away from the top and bottom
+    // edges (the desktop's own swipes); `sw-on`: sliding; `sw-ate`: the finger lifted after a
+    // slide, so its click is not a tap; `sw-live`: the level bar shows (fading after `sw-at`).
+    property <bool> sw-ok;
+    property <bool> sw-on;
+    property <bool> sw-ate;
+    property <bool> sw-left;
+    property <bool> sw-live;
+    property <length> sw-y0;
+    property <float> sw-from;
+    property <float> sw-level;
+    property <duration> sw-at;
+    // The picture's own dimming without a backlight (1: none).
+    property <float> dim: 1;
     // The press on the picture is a finger (touch screen), not the mouse.
     property <bool> touched;
     // The last single tap on the picture: when, which half, and the controls before it.
@@ -1249,6 +1267,12 @@ component PlayerOverlay inherits Rectangle {
         }
     }
 
+    // Without a backlight to set, the slide on the left dims the picture itself.
+    if root.dim < 1 : Rectangle {
+        background: #000000;
+        opacity: (1 - root.dim) * 0.85;
+    }
+
     // The picture itself, in thirds for double clicks and double taps alike: the left goes back
     // 10 s, the right forward 30 s (more taps on that side soon after add up), the middle
     // enters or leaves full screen. A single click pauses (mouse); a tap shows or hides the
@@ -1258,12 +1282,56 @@ component PlayerOverlay inherits Rectangle {
         changed mouse-x => { if (!root.touched) { root.idle = 0; } }
         changed mouse-y => { if (!root.touched) { root.idle = 0; } }
         pointer-event(e) => {
-            if (e.kind == PointerEventKind.down) { root.touched = e.touch-finger-id != 0; }
+            if (e.kind == PointerEventKind.down) {
+                root.touched = e.touch-finger-id != 0;
+                root.sw-ate = false;
+                root.sw-on = false;
+                root.sw-y0 = self.mouse-y;
+                root.sw-ok = self.mouse-y > self.height * 0.1 && self.mouse-y < self.height * 0.9;
+            }
+            if (e.kind == PointerEventKind.up && root.sw-on) {
+                // The next title starts as loud.
+                if (!root.sw-left) { root.cmd("volume-keep", round(root.sw-level * 100)); }
+                root.sw-on = false;
+                root.sw-ate = true;
+                root.sw-at = animation-tick();
+            }
+        }
+        moved => {
+            if (!root.touched || root.tracks-open || !root.sw-ok) {
+                // (a mouse drag, or a slide started at an edge: nothing)
+            } else if (!root.sw-on && abs(self.mouse-y - root.sw-y0) > 24px) {
+                root.sw-on = true;
+                root.sw-live = true;
+                root.sw-left = self.pressed-x < self.width / 2;
+                root.sw-y0 = self.mouse-y;
+                if (root.sw-left) {
+                    root.cmd("brightness-start", "");
+                    root.sw-from = root.backlight >= 0 ? root.backlight : root.dim;
+                } else {
+                    if (root.muted) { root.cmd("mute", ""); }
+                    root.sw-from = root.volume / 100;
+                }
+                root.sw-level = root.sw-from;
+            } else if (root.sw-on) {
+                // The whole range in about 60 % of the picture's height.
+                root.sw-level = max(0, min(1, root.sw-from + (root.sw-y0 - self.mouse-y) / (self.height * 0.6)));
+                if (!root.sw-left) {
+                    if (round(root.sw-level * 100) != root.volume) { root.cmd("volume-set", round(root.sw-level * 100)); }
+                } else if (root.backlight >= 0) {
+                    root.cmd("brightness", root.sw-level);
+                } else {
+                    root.dim = root.sw-level;
+                }
+            }
         }
         function zone() -> int { return self.mouse-x < self.width / 3 ? 0 : (self.mouse-x > self.width * 2 / 3 ? 2 : 1); }
         clicked => {
             keys.focus();
-            if (root.tracks-open) {
+            if (root.sw-ate) {
+                // The end of a slide, not a tap.
+                root.sw-ate = false;
+            } else if (root.tracks-open) {
                 root.tracks-open = false;
             } else if (root.touched) {
                 // Two taps on the same third, told by time and place only: fingers land too far
@@ -1300,6 +1368,63 @@ component PlayerOverlay inherits Rectangle {
                 } else {
                     root.cmd("fullscreen", "");
                 }
+            }
+        }
+    }
+
+    // The level bar of a slide, on its side: the icon, how full, the percentage. It fades a
+    // moment after the finger lifts.
+    Timer {
+        interval: 150ms;
+        running: root.sw-live && !root.sw-on;
+        triggered => {
+            if (animation-tick() - root.sw-at > 700ms) { root.sw-live = false; }
+        }
+    }
+    Rectangle {
+        width: 56px;
+        height: 230px;
+        x: root.sw-left ? 40px : root.width - 40px - self.width;
+        y: (root.height - self.height) / 2;
+        border-radius: 28px;
+        background: #0000008c;
+        opacity: root.sw-live ? 1 : 0;
+        animate opacity { duration: root.sw-live ? 90ms : 250ms; }
+        VerticalLayout {
+            padding-top: 14px;
+            padding-bottom: 14px;
+            spacing: 10px;
+            alignment: center;
+            HorizontalLayout {
+                alignment: center;
+                Image {
+                    width: 24px;
+                    height: 24px;
+                    source: root.sw-left ? @image-url("icons/brightness.svg") : @image-url("icons/volume_up.svg");
+                    colorize: #ffffff;
+                }
+            }
+            HorizontalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 6px;
+                    height: 140px;
+                    border-radius: 3px;
+                    background: #ffffff40;
+                    clip: true;
+                    Rectangle {
+                        y: parent.height * (1 - root.sw-level);
+                        height: parent.height * root.sw-level;
+                        background: #ffffff;
+                    }
+                }
+            }
+            Text {
+                text: round(root.sw-level * 100);
+                color: #ffffff;
+                font-size: 15px;
+                font-weight: 600;
+                horizontal-alignment: center;
             }
         }
     }
@@ -3095,6 +3220,7 @@ export component AppWindow inherits Window {
     in property <string> player-room-label;
     in property <int> player-room-count;
     in property <[PlayerTrack]> player-audio;
+    in property <float> player-backlight: -1;
     in property <int> player-volume: 100;
     in property <bool> player-muted;
     in property <[PlayerTrack]> player-outputs;
@@ -6253,6 +6379,7 @@ export component AppWindow inherits Window {
         has-previous: root.player-has-previous;
         audio: root.player-audio;
         subtitles: root.player-subtitles;
+        backlight: root.player-backlight;
         volume: root.player-volume;
         muted: root.player-muted;
         outputs: root.player-outputs;
