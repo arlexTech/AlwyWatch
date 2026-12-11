@@ -556,7 +556,7 @@ private struct AlwyWatchConnectionGroup: View {
         if let base = keep?.baseUrl ?? account?.baseUrl {
             Section(tr("AlwyWatch server")) {
                 NavigationLink(value: Route.addServer) {
-                    TitledRow(title: host(base), subtitle: status(keep, account), icon: "hourglass", tint: problem != nil ? Palette.danger : Palette.accent)
+                    TitledRow(title: urlHost(base), subtitle: status(keep, account), icon: "hourglass", tint: problem != nil ? Palette.danger : Palette.accent)
                 }
                 .task(id: "\(base)|\(keep?.accountId ?? "")") { await check(keep != nil) }
                 // The account itself is managed on the server's website (one place for every app).
@@ -564,7 +564,7 @@ private struct AlwyWatchConnectionGroup: View {
                     Link(destination: page) {
                         TitledRow(
                             title: tr("Password & passkeys"),
-                            subtitle: tr("Opens {address}", ["address": host(page.absoluteString) + "/account"]),
+                            subtitle: tr("Opens {address}", ["address": urlHost(page.absoluteString) + "/account"]),
                             icon: "gearshape"
                         )
                     }
@@ -573,7 +573,7 @@ private struct AlwyWatchConnectionGroup: View {
                         Link(destination: delete) {
                             TitledRow(
                                 title: tr("Delete account"),
-                                subtitle: tr("Opens {address}", ["address": host(page.absoluteString) + "/account"]),
+                                subtitle: tr("Opens {address}", ["address": urlHost(page.absoluteString) + "/account"]),
                                 icon: "trash",
                                 tint: Palette.danger
                             )

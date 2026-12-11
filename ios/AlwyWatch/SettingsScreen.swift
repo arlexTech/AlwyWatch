@@ -186,6 +186,9 @@ struct SettingsScreen: View {
     }
 }
 
+/// `host(_:)` under another name, for views whose `host` is their ProfileHost.
+func urlHost(_ url: String) -> String { host(url) }
+
 func host(_ url: String) -> String {
     var s = url
     if let r = s.range(of: "://") { s = String(s[r.upperBound...]) }
