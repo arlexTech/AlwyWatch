@@ -15,6 +15,15 @@ server and ask to keep it for N days, until you have watched it, or forever.
   devices, signing a new device in with a code, optional AlwyWatch accounts, and Seerr for
   both Jellyfin and Plex users.
 
+<p align="center">
+  <img src="android/play/screenshots/tv-1-home.png" width="100%" alt="Home screen on Android TV" />
+</p>
+<p align="center">
+  <img src="android/play/screenshots/phone-3-home.png" width="19%" alt="Home on a phone" />
+  <img src="android/play/screenshots/phone-4-detail.png" width="19%" alt="Title page on a phone" />
+  <img src="android/play/screenshots/tablet-3-detail.png" width="59%" alt="Title page on a tablet" />
+</p>
+
 > AlwyWatch is in beta. The first stable release isn't out yet, so take a **Beta** file for now.
 
 ## Which file do I download?
@@ -96,13 +105,15 @@ apps: [docs/deploy.md](docs/deploy.md).
 | Plex Home user switch | yes | yes | no | no |
 | Home rails, libraries (genres, collections), title pages, search | yes | yes | yes | yes |
 | Renders from a local cache first | SQLite | SQLite | SQLite | `localStorage` copies of a few pages |
-| Player | Media3/ExoPlayer: HW decoding, HDR, passthrough, FFmpeg audio, libass | same | libmpv (own window) | browser `<video>`, HLS fallback |
+| Player | Media3/ExoPlayer: HW decoding, HDR, passthrough, FFmpeg audio, libass | same | libmpv, in the app's window | browser `<video>`, HLS fallback |
 | Direct play, server conversion as fallback | yes | yes | always direct | yes |
 | Audio and subtitle choice, remembered per title | yes | yes | yes | text subtitles only, no audio choice |
 | Skip intro/credits, next episode | yes | yes | yes | yes |
+| Slide up/down on the picture for brightness (left) and sound (right) | yes | no (remote) | touch screens | no |
 | Resumable downloads | yes | no | yes | no |
 | My list (Jellyfin favorites, Plex watchlist), trailers, cast | yes | yes | yes | My list and cast |
 | Seerr search and requests (direct or through the server) | yes | yes | yes | through the server only |
+| TMDB, IMDb and Rotten Tomatoes scores (through Seerr), choose which | yes | yes | yes | yes |
 | Leaving soon, keep choices, one-by-one sorting, reminders | yes | yes | yes | yes, no reminders |
 | Admin: rights, countdown, kept-forever stats | yes | yes | yes | yes |
 | Admin: link users to existing Seerr users | yes | yes | no | yes |
